@@ -1,0 +1,551 @@
+package com.findyourtrain.app.ui.screens
+
+import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.findyourtrain.app.R
+import com.findyourtrain.app.core.monetization.AdPlacement
+import com.findyourtrain.app.core.monetization.ProPassManager
+import com.findyourtrain.app.core.tracking.TelephonyTrackerService
+import com.findyourtrain.app.core.util.PlatformConsensus
+import com.findyourtrain.app.data.timetable.RouteMatchRow
+import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.timetable.TrainEntity
+import com.findyourtrain.app.data.user.RecentSearchEntity
+import com.findyourtrain.app.data.user.UserDataDatabase
+import com.findyourtrain.app.ui.components.AdBannerPlaceholder
+import kotlinx.coroutines.launch
+
+private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+@Composable
+fun SearchScreen(
+    timetableDb: TimetableDatabase,
+    userDb: UserDataDatabase,
+    onSelectTrain: (Int) -> Unit,
+    onOpenPnrs: () -> Unit = {}
+) {
+    val scope = rememberCoroutineScope()
+    var activeTab by remember { mutableIntStateOf(0) } // 0 = Between Stations, 1 = Train No/Name
+    var fromQuery by remember { mutableStateOf("SBC") }
+    var toQuery by remember { mutableStateOf("MYS") }
+    var trainQuery by remember { mutableStateOf("") }
+    var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
+    var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
+    var trainResults by remember { mutableStateOf<List<TrainEntity>>(emptyList()) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("find_your_train_ui", Context.MODE_PRIVATE) }
+    var heroExpanded by remember { mutableStateOf(prefs.getBoolean("hero_expanded", false)) }
+
+    fun setHeroOpen(open: Boolean) {
+        heroExpanded = open
+        prefs.edit().putBoolean("hero_expanded", open).apply()
+    }
+
+    fun collapseHero() {
+        if (heroExpanded) setHeroOpen(false)
+    }
+
+    val proPass = remember { ProPassManager(context) }
+    val trackingState by TelephonyTrackerService.state.collectAsState()
+    val recentSearches by userDb.dao().observeRecentSearches().collectAsState(initial = emptyList())
+
+    fun performRouteSearch() {
+        collapseHero()
+        val from = fromQuery.trim().uppercase()
+        val to = toQuery.trim().uppercase()
+        if (from.isBlank() || to.isBlank() || from == to) {
+            errorMsg = "Enter two different station codes (e.g. SBC and MYS)."
+            return
+        }
+        errorMsg = null
+        scope.launch {
+            // Try SQLite FTS5 prefix lookup first, falling back to LIKE match
+            val fromMatch = runCatching {
+                timetableDb.dao().searchStationsFts("$from*", limit = 1)
+            }.getOrNull()?.firstOrNull()
+                ?: timetableDb.dao().searchStationsFallback(from, limit = 1).firstOrNull()
+
+            val toMatch = runCatching {
+                timetableDb.dao().searchStationsFts("$to*", limit = 1)
+            }.getOrNull()?.firstOrNull()
+                ?: timetableDb.dao().searchStationsFallback(to, limit = 1).firstOrNull()
+
+            val resolvedFrom = fromMatch?.code ?: from
+            val resolvedTo = toMatch?.code ?: to
+            routeResults = timetableDb.dao().findTrainsBetweenStations(resolvedFrom, resolvedTo)
+            userDb.dao().insertRecentSearch(
+                RecentSearchEntity(
+                    queryType = "ROUTE",
+                    queryValue = "$resolvedFrom-$resolvedTo",
+                    searchedAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    fun performTrainSearch(query: String) {
+        trainQuery = query
+        scope.launch {
+            trainResults = timetableDb.dao().searchTrains(query.trim())
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Spacer(modifier = Modifier.height(6.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { setHeroOpen(!heroExpanded) }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.hero_toggle)} (54 · 24)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ExpandMore,
+                            contentDescription = if (heroExpanded) "Collapse intro" else "Expand intro",
+                            modifier = Modifier.rotate(if (heroExpanded) 180f else 0f)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpenPnrs() }
+                            .padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ConfirmationNumber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.open_pnr_vault),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = heroExpanded,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            HorizontalDivider(modifier = Modifier.padding(bottom = 4.dp))
+                            Text(
+                                text = stringResource(R.string.hero_eyebrow),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = stringResource(R.string.hero_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(R.string.hero_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Segmented toggle matching web SearchView (Stations / Train No. / Name)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(
+                            0 to stringResource(R.string.tab_stations),
+                            1 to stringResource(R.string.tab_train_no)
+                        ).forEach { (idx, label) ->
+                            val selected = activeTab == idx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.surface
+                                        else androidx.compose.ui.graphics.Color.Transparent
+                                    )
+                                    .clickable {
+                                        activeTab = idx
+                                        if (idx == 1) performTrainSearch(trainQuery)
+                                    }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (selected) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    if (activeTab == 0) {
+                        OutlinedTextField(
+                            value = fromQuery,
+                            onValueChange = {
+                                fromQuery = it
+                                errorMsg = null
+                            },
+                            label = { Text(stringResource(R.string.from_station)) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { if (it.isFocused) collapseHero() }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    val tmp = fromQuery
+                                    fromQuery = toQuery
+                                    toQuery = tmp
+                                }
+                            ) {
+                                Icon(Icons.Default.SwapVert, contentDescription = "Swap stations")
+                            }
+                        }
+                        OutlinedTextField(
+                            value = toQuery,
+                            onValueChange = {
+                                toQuery = it
+                                errorMsg = null
+                            },
+                            label = { Text(stringResource(R.string.to_station)) },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { if (it.isFocused) collapseHero() }
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        // Day-of-week filter chips matching web SearchView
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FilterChip(
+                                selected = selectedDayBit == null,
+                                onClick = { selectedDayBit = null },
+                                label = { Text(stringResource(R.string.any_day)) }
+                            )
+                            DAY_LABELS.forEachIndexed { idx, day ->
+                                val bit = 1 shl idx
+                                FilterChip(
+                                    selected = selectedDayBit == bit,
+                                    onClick = { selectedDayBit = if (selectedDayBit == bit) null else bit },
+                                    label = { Text(day) }
+                                )
+                            }
+                        }
+
+                        if (errorMsg != null) {
+                            Text(
+                                text = errorMsg.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(top = 6.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(
+                            onClick = { performRouteSearch() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(4.dp))
+                            Text(stringResource(R.string.find_trains))
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = trainQuery,
+                            onValueChange = { performTrainSearch(it) },
+                            label = { Text(stringResource(R.string.tab_train_no_full)) },
+                            placeholder = { Text("e.g. 12627 or Kaveri") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { if (it.isFocused) collapseHero() }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (recentSearches.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.recent_searches),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    TextButton(onClick = { scope.launch { userDb.dao().clearRecentSearches() } }) {
+                        Text(stringResource(R.string.clear))
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    recentSearches.forEach { item ->
+                        AssistChip(
+                            onClick = {
+                                if (item.queryType == "ROUTE") {
+                                    val parts = item.queryValue.split("-")
+                                    if (parts.size == 2) {
+                                        fromQuery = parts[0]
+                                        toQuery = parts[1]
+                                        activeTab = 0
+                                        performRouteSearch()
+                                    }
+                                } else {
+                                    item.queryValue.toIntOrNull()?.let(onSelectTrain)
+                                }
+                            },
+                            label = { Text(item.queryValue.replace("-", " → ")) }
+                        )
+                    }
+                }
+            }
+        }
+
+        val visibleRouteResults = if (selectedDayBit == null) routeResults else {
+            routeResults.filter { (it.runDays and selectedDayBit!!) != 0 }
+        }
+
+        if (activeTab == 0) {
+            if (visibleRouteResults.isEmpty()) {
+                item {
+                    Text(
+                        text = "Tap Find Trains to query bundled offline schedules via SQLite FTS5.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                }
+            } else {
+                items(visibleRouteResults, key = { it.trainNo }) { row ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelectTrain(row.trainNo) }
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "${row.trainNo.toString().padStart(5, '0')} · ${row.name}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = row.type ?: "EXP",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "${PlatformConsensus.formatMinutes(row.departureMin)} ${row.fromCode} → ${PlatformConsensus.formatMinutes(row.arrivalMin)} ${row.toCode}",
+                                    fontFamily = FontFamily.Monospace,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = "${"%.1f".format(row.distanceKm)} km",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                            Text(
+                                text = "${PlatformConsensus.decodeRunDays(row.runDays)} · ${row.intermediateStops} stops · Tap to track live",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            items(trainResults, key = { it.trainNo }) { train ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectTrain(train.trainNo) }
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = train.trainNo.toString().padStart(5, '0'),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = train.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${train.type ?: "EXP"} · ${PlatformConsensus.decodeRunDays(train.runDays)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "Track",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            AdBannerPlaceholder(
+                placement = AdPlacement.SEARCH_LIST,
+                isProActive = proPass.isProActive(),
+                isDestinationAlarmActive = trackingState.activeAlarmStation != null && !trackingState.alarmTriggered
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}

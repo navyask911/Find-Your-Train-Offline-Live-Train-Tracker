@@ -1,0 +1,344 @@
+package com.findyourtrain.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.findyourtrain.app.R
+import com.findyourtrain.app.core.util.LocaleHelper
+import com.findyourtrain.app.core.util.UserSettingsData
+import com.findyourtrain.app.ui.theme.SignalGreen
+import com.findyourtrain.app.ui.theme.ThemeMode
+
+private data class AlarmPreset(val label: String, val mode: String, val threshold: Int)
+
+private val ALARM_PRESETS = listOf(
+    AlarmPreset("5 km", "DISTANCE", 5),
+    AlarmPreset("10 km", "DISTANCE", 10),
+    AlarmPreset("15 km", "DISTANCE", 15),
+    AlarmPreset("10 min", "TIME", 10),
+    AlarmPreset("20 min", "TIME", 20)
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SettingsDialog(
+    settings: UserSettingsData,
+    onSettingsChange: (UserSettingsData) -> Unit,
+    onClearRecentSearches: () -> Unit,
+    onClearPnrHistory: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var localeMenuExpanded by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val selectedLocale = LocaleHelper.SUPPORTED_LOCALES
+        .firstOrNull { it.code == settings.localeCode }
+        ?: LocaleHelper.SUPPORTED_LOCALES.first()
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 24.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 4.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+                }
+
+                HorizontalDivider()
+
+                // 22-Language Selector
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.language_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    ExposedDropdownMenuBox(
+                        expanded = localeMenuExpanded,
+                        onExpandedChange = { localeMenuExpanded = !localeMenuExpanded }
+                    ) {
+                        OutlinedTextField(
+                            value = "${selectedLocale.nativeName} (${selectedLocale.englishName})",
+                            onValueChange = {},
+                            readOnly = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = localeMenuExpanded) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = localeMenuExpanded,
+                            onDismissRequest = { localeMenuExpanded = false }
+                        ) {
+                            LocaleHelper.SUPPORTED_LOCALES.forEach { option ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text("${option.nativeName} — ${option.englishName}${if (option.isRtl) " (RTL)" else ""}")
+                                    },
+                                    onClick = {
+                                        localeMenuExpanded = false
+                                        onSettingsChange(settings.copy(localeCode = option.code))
+                                        LocaleHelper.applyLocale(option.code)
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (selectedLocale.isRtl) {
+                        Text(
+                            text = stringResource(R.string.rtl_notice),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                // Theme Selector (System / Light / OLED Dark)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.theme_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val options = listOf(
+                            Triple(ThemeMode.SYSTEM, stringResource(R.string.theme_system), Icons.Default.SettingsBrightness),
+                            Triple(ThemeMode.LIGHT, stringResource(R.string.theme_light), Icons.Default.LightMode),
+                            Triple(ThemeMode.OLED, stringResource(R.string.theme_oled), Icons.Default.DarkMode)
+                        )
+                        options.forEach { (mode, label, icon) ->
+                            FilterChip(
+                                selected = settings.themeMode == mode,
+                                onClick = { onSettingsChange(settings.copy(themeMode = mode)) },
+                                label = { Text(label, maxLines = 1) },
+                                leadingIcon = { Icon(icon, contentDescription = null) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // Default Destination Alarm Threshold
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.NotificationsActive,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.alarm_default_label),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ALARM_PRESETS.forEach { preset ->
+                            val selected = settings.defaultAlarmMode == preset.mode &&
+                                settings.defaultAlarmThreshold == preset.threshold
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    onSettingsChange(
+                                        settings.copy(
+                                            defaultAlarmMode = preset.mode,
+                                            defaultAlarmThreshold = preset.threshold
+                                        )
+                                    )
+                                },
+                                label = { Text(preset.label) }
+                            )
+                        }
+                    }
+                }
+
+                // Opt-in Live Status Sharing Default
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = stringResource(R.string.share_default_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.share_default_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = settings.shareLiveStatusDefault,
+                            onCheckedChange = {
+                                onSettingsChange(settings.copy(shareLiveStatusDefault = it))
+                            }
+                        )
+                    }
+                }
+
+                // Local Data Controls
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.data_controls_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onClearRecentSearches()
+                                feedback = "Recent searches cleared."
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(2.dp))
+                            Text(stringResource(R.string.clear_recent_btn), maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                onClearPnrHistory()
+                                feedback = "Local PNR history cleared."
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(2.dp))
+                            Text(stringResource(R.string.clear_pnr_btn), maxLines = 1)
+                        }
+                    }
+                    if (feedback != null) {
+                        Text(
+                            text = feedback.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SignalGreen
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        }
+    }
+}

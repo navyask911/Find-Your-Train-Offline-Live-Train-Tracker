@@ -1,0 +1,1329 @@
+#!/usr/bin/env python3
+"""
+Find Your Train — Offline SQLite Database Pipeline (Python 3 stdlib only)
+
+Generates Room-compatible SQLite databases ready for bundling in Android assets/
+and zero-cost delta hosting on GitHub Releases + GitHub Pages:
+  - timetable.db / timetable.db.gz (stations + FTS5, trains, schedules, coach_layouts, platform_data)
+  - towers.db    / towers.db.gz    (cell_towers filtered within 2–3 km of railway tracks)
+  - manifest.json
+
+Data sources supported in --mode real:
+  - OpenCelliD India CSV(.gz) dumps (MCC 404 / 405)
+  - Public Indian Railways JSON/CSV schedule datasets
+  - Humanitarian Data Exchange (HDX) India Railways (HOT OSM):
+    https://data.humdata.org/dataset/hotosm_ind_railways
+    Supports GeoJSON (.geojson/.json/.geojson.gz), zipped HDX archives (.zip),
+    GeoPackage (.gpkg), and basic ESRI Shapefile (.shp) geometry!
+  - Optional standalone OSM Overpass JSON/GeoJSON railway=platform dump.
+
+Example (seed):
+  python3 scripts/build_databases.py --mode seed \\
+    --seed-json scripts/seed_indian_railways.json \\
+    --out-dir scripts/out \\
+    --copy-assets-dir android/app/src/main/assets \\
+    --version 202612
+
+Example (real India data with HDX hotosm_ind_railways):
+  python3 scripts/build_databases.py --mode real \\
+    --opencellid data/404.csv.gz data/405.csv.gz \\
+    --schedules data/schedules.json \\
+    --stations data/stations.json \\
+    --hdx-railways data/hotosm_ind_railways_lines_geojson.zip data/hotosm_ind_railways_points_geojson.zip \\
+    --max-dist-km 2.5 \\
+    --repo-url https://github.com/<your-username>/<your-repo> \\
+    --version 202613 \\
+    --out-dir dist_db
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import math
+import re
+import shutil
+import sqlite3
+import struct
+import sys
+import tempfile
+import time
+import zipfile
+from collections import defaultdict
+from pathlib import Path
+from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
+
+EARTH_RADIUS_KM = 6371.0088
+GRID_CELL_DEG = 0.05  # ~5.5 km spatial grid bucket for fast tower-to-track matching
+INDIA_MCCS = {404, 405}
+DAY_BIT_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+TrackEdge = Tuple[float, float, float, float]  # (alat, alon, blat, blon)
+ScheduleSegment = Tuple[int, float, float, float, float, float]  # (seg_id, alat, alon, blat, blon, seg_len_km)
+HdxFeature = Tuple[str, object, dict]  # (geom_type, coords_or_edges, properties)
+
+
+def open_text_auto(path: Path):
+    if path.suffix.lower() == ".gz":
+        return gzip.open(path, mode="rt", encoding="utf-8", errors="replace", newline="")
+    return path.open(mode="r", encoding="utf-8", errors="replace", newline="")
+
+
+def normalize_name(text: str) -> str:
+    cleaned = re.sub(r"\b(jn|junction|railway|station|central|cantt|cantonment|terminus|terminal|road)\b", "", text.lower())
+    cleaned = re.sub(r"[^a-z0-9]+", " ", cleaned).strip()
+    return cleaned
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp * 0.5) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl * 0.5) ** 2
+    return 2.0 * EARTH_RADIUS_KM * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+
+def project_point_to_segment(
+    plat: float,
+    plon: float,
+    alat: float,
+    alon: float,
+    blat: float,
+    blon: float,
+    seg_len_km: float,
+) -> Tuple[float, float]:
+    """
+    Approximate local equirectangular projection of point P onto segment A->B.
+    Returns (distance_km, offset_from_a_km).
+    """
+    ref_lat = math.radians((alat + blat + plat) / 3.0)
+    cos_lat = math.cos(ref_lat)
+    km_per_deg_lat = 111.195
+    km_per_deg_lon = 111.195 * cos_lat
+
+    ax, ay = alon * km_per_deg_lon, alat * km_per_deg_lat
+    bx, by = blon * km_per_deg_lon, blat * km_per_deg_lat
+    px, py = plon * km_per_deg_lon, plat * km_per_deg_lat
+
+    dx, dy = bx - ax, by - ay
+    denom = dx * dx + dy * dy
+    if denom <= 1e-12:
+        dist = math.hypot(px - ax, py - ay)
+        return dist, 0.0
+
+    t = ((px - ax) * dx + (py - ay) * dy) / denom
+    t_clamped = max(0.0, min(1.0, t))
+    cx = ax + t_clamped * dx
+    cy = ay + t_clamped * dy
+    dist = math.hypot(px - cx, py - cy)
+    offset_km = round(t_clamped * seg_len_km, 2)
+    return dist, offset_km
+
+
+def distance_point_to_edge_km(plat: float, plon: float, edge: TrackEdge) -> float:
+    alat, alon, blat, blon = edge
+    dist, _ = project_point_to_segment(plat, plon, alat, alon, blat, blon, 1.0)
+    return dist
+
+
+def parse_time_to_min(raw: object, default_day_offset: int = 0) -> Optional[int]:
+    if raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        return int(round(raw))
+    text = str(raw).strip()
+    if not text or text in {"--", "None", "Source", "Destination", "NULL", "null"}:
+        return None
+    if text.isdigit():
+        return int(text)
+    parts = text.split(":")
+    if len(parts) >= 2 and parts[0].isdigit() and parts[1].isdigit():
+        return default_day_offset * 1440 + int(parts[0]) * 60 + int(parts[1])
+    return None
+
+
+def parse_run_days(raw: object) -> int:
+    if raw is None:
+        return 127
+    if isinstance(raw, int):
+        return raw if 0 < raw <= 127 else 127
+    text = str(raw).strip().lower()
+    if text.isdigit():
+        val = int(text)
+        return val if 0 < val <= 127 else 127
+    if text in {"daily", "all", "every day", "1111111"}:
+        return 127
+    if len(text) == 7 and set(text).issubset({"0", "1"}):
+        mask = 0
+        for idx, ch in enumerate(text):
+            if ch == "1":
+                mask |= 1 << idx
+        return mask or 127
+    mask = 0
+    for idx, day in enumerate(DAY_BIT_ORDER):
+        if day in text:
+            mask |= 1 << idx
+    return mask or 127
+
+
+# ---------------------------------------------------------------------------
+# HDX hotosm_ind_railways parsers (GeoJSON, ZIP, GeoPackage .gpkg, .shp)
+# ---------------------------------------------------------------------------
+
+def _centroid_of_ring(ring: Sequence[Sequence[float]]) -> Optional[Tuple[float, float]]:
+    if not ring:
+        return None
+    valid = [pt for pt in ring if isinstance(pt, (list, tuple)) and len(pt) >= 2]
+    if not valid:
+        return None
+    avg_lon = sum(float(pt[0]) for pt in valid) / len(valid)
+    avg_lat = sum(float(pt[1]) for pt in valid) / len(valid)
+    return avg_lat, avg_lon
+
+
+def _iter_geojson_payload(payload: dict) -> Iterator[HdxFeature]:
+    features = payload.get("features")
+    if isinstance(features, list):
+        for feat in features:
+            if not isinstance(feat, dict):
+                continue
+            geom = feat.get("geometry") or {}
+            props = feat.get("properties") or {}
+            gtype = geom.get("type")
+            coords = geom.get("coordinates")
+            if gtype and coords is not None:
+                yield (gtype, coords, props)
+    elif "elements" in payload and isinstance(payload["elements"], list):
+        # Also supports Overpass JSON seamlessly
+        for el in payload["elements"]:
+            tags = el.get("tags") or {}
+            if "lat" in el and "lon" in el:
+                yield ("Point", [float(el["lon"]), float(el["lat"])], tags)
+            elif "center" in el and isinstance(el["center"], dict):
+                yield ("Point", [float(el["center"]["lon"]), float(el["center"]["lat"])], tags)
+
+
+def _parse_wkb_geometry(wkb: bytes, offset: int = 0) -> Tuple[Optional[str], object, int]:
+    """Minimal pure-stdlib WKB parser for GeoPackage (Point, LineString, MultiLineString, Polygon)."""
+    if offset + 5 > len(wkb):
+        return None, None, len(wkb)
+    endian = "<" if wkb[offset] == 1 else ">"
+    gtype_raw = struct.unpack_from(f"{endian}I", wkb, offset + 1)[0]
+    offset += 5
+
+    # Strip ISO Z/M/ZM or EWKB SRID flags
+    has_z = False
+    has_m = False
+    if gtype_raw & 0x20000000:  # EWKB SRID flag
+        offset += 4
+        gtype_raw &= ~0x20000000
+    if gtype_raw & 0x80000000:
+        has_z = True
+        gtype_raw &= ~0x80000000
+    if gtype_raw & 0x40000000:
+        has_m = True
+        gtype_raw &= ~0x40000000
+
+    base_type = gtype_raw % 1000
+    if gtype_raw >= 1000:
+        iso_dim = gtype_raw // 1000
+        has_z = iso_dim in (1, 3)
+        has_m = iso_dim in (2, 3)
+
+    coord_stride = 2 + (1 if has_z else 0) + (1 if has_m else 0)
+    pt_fmt = f"{endian}{coord_stride}d"
+    pt_bytes = coord_stride * 8
+
+    if base_type == 1:  # Point
+        if offset + pt_bytes > len(wkb):
+            return None, None, len(wkb)
+        vals = struct.unpack_from(pt_fmt, wkb, offset)
+        return "Point", [vals[0], vals[1]], offset + pt_bytes
+
+    if base_type == 2:  # LineString
+        num_pts = struct.unpack_from(f"{endian}I", wkb, offset)[0]
+        offset += 4
+        pts = []
+        for _ in range(num_pts):
+            if offset + pt_bytes > len(wkb):
+                break
+            vals = struct.unpack_from(pt_fmt, wkb, offset)
+            pts.append([vals[0], vals[1]])
+            offset += pt_bytes
+        return "LineString", pts, offset
+
+    if base_type == 3:  # Polygon
+        num_rings = struct.unpack_from(f"{endian}I", wkb, offset)[0]
+        offset += 4
+        rings = []
+        for _ in range(num_rings):
+            num_pts = struct.unpack_from(f"{endian}I", wkb, offset)[0]
+            offset += 4
+            ring = []
+            for _ in range(num_pts):
+                if offset + pt_bytes > len(wkb):
+                    break
+                vals = struct.unpack_from(pt_fmt, wkb, offset)
+                ring.append([vals[0], vals[1]])
+                offset += pt_bytes
+            rings.append(ring)
+        return "Polygon", rings, offset
+
+    if base_type == 5:  # MultiLineString
+        num_lines = struct.unpack_from(f"{endian}I", wkb, offset)[0]
+        offset += 4
+        lines = []
+        for _ in range(num_lines):
+            sub_t, sub_c, offset = _parse_wkb_geometry(wkb, offset)
+            if sub_t == "LineString" and sub_c:
+                lines.append(sub_c)
+        return "MultiLineString", lines, offset
+
+    if base_type == 6:  # MultiPolygon
+        num_polys = struct.unpack_from(f"{endian}I", wkb, offset)[0]
+        offset += 4
+        polys = []
+        for _ in range(num_polys):
+            sub_t, sub_c, offset = _parse_wkb_geometry(wkb, offset)
+            if sub_t == "Polygon" and sub_c:
+                polys.append(sub_c)
+        return "MultiPolygon", polys, offset
+
+    return None, None, len(wkb)
+
+
+def _decode_gpkg_geom(blob: Optional[bytes]) -> Tuple[Optional[str], object]:
+    """Strips GeoPackage GP binary header and parses WKB geometry."""
+    if not blob or len(blob) < 8 or blob[:2] != b"GP":
+        return None, None
+    flags = blob[3]
+    envelope_indicator = (flags >> 1) & 0x07
+    envelope_bytes = {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}.get(envelope_indicator, 0)
+    wkb_start = 8 + envelope_bytes
+    if wkb_start >= len(blob):
+        return None, None
+    gtype, coords, _ = _parse_wkb_geometry(blob, wkb_start)
+    return gtype, coords
+
+
+def _iter_gpkg_features(gpkg_path: Path) -> Iterator[HdxFeature]:
+    conn = sqlite3.connect(str(gpkg_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        tables = conn.execute(
+            "SELECT table_name, column_name FROM gpkg_geometry_columns"
+        ).fetchall()
+    except sqlite3.Error as exc:
+        print(f"[hdx] WARNING: Could not read gpkg_geometry_columns in {gpkg_path}: {exc}")
+        conn.close()
+        return
+
+    for table_row in tables:
+        table_name = table_row["table_name"]
+        geom_col = table_row["column_name"]
+        try:
+            cursor = conn.execute(f'SELECT * FROM "{table_name}"')
+            for row in cursor:
+                blob = row[geom_col]
+                gtype, coords = _decode_gpkg_geom(blob)
+                if not gtype or coords is None:
+                    continue
+                props = {k: row[k] for k in row.keys() if k != geom_col}
+                yield (gtype, coords, props)
+        except sqlite3.Error as exc:
+            print(f"[hdx] WARNING: Failed reading layer {table_name} in {gpkg_path}: {exc}")
+    conn.close()
+
+
+def _parse_dbf_records(dbf_path: Path) -> List[dict]:
+    """Minimal stdlib DBF attribute reader companion for ESRI Shapefiles."""
+    if not dbf_path.exists():
+        return []
+    data = dbf_path.read_bytes()
+    if len(data) < 32:
+        return []
+    num_records, header_len, record_len = struct.unpack_from("<IHH", data, 4)
+    fields: List[Tuple[str, int]] = []
+    pos = 32
+    while pos < header_len - 1 and data[pos] != 0x0D:
+        raw_name = data[pos : pos + 11].split(b"\x00", 1)[0].decode("ascii", errors="ignore").strip()
+        flen = data[pos + 16]
+        fields.append((raw_name, flen))
+        pos += 32
+
+    records: List[dict] = []
+    rec_pos = header_len
+    for _ in range(num_records):
+        if rec_pos + record_len > len(data):
+            break
+        rec_bytes = data[rec_pos : rec_pos + record_len]
+        rec_pos += record_len
+        if rec_bytes[0:1] == b"*":  # deleted record
+            continue
+        cur = 1
+        row: dict = {}
+        for name, flen in fields:
+            val = rec_bytes[cur : cur + flen].decode("utf-8", errors="replace").strip()
+            cur += flen
+            if val:
+                row[name] = val
+        records.append(row)
+    return records
+
+
+def _iter_shp_features(shp_path: Path) -> Iterator[HdxFeature]:
+    """Minimal pure-stdlib ESRI Shapefile reader (Point=1, PolyLine=3, Polygon=5)."""
+    dbf_records = _parse_dbf_records(shp_path.with_suffix(".dbf"))
+    raw = shp_path.read_bytes()
+    if len(raw) < 100:
+        return
+
+    pos = 100
+    rec_idx = 0
+    while pos + 8 <= len(raw):
+        _rec_no, content_len_words = struct.unpack_from(">II", raw, pos)
+        pos += 8
+        content_len = content_len_words * 2
+        if pos + content_len > len(raw):
+            break
+        rec = raw[pos : pos + content_len]
+        pos += content_len
+        props = dbf_records[rec_idx] if rec_idx < len(dbf_records) else {}
+        rec_idx += 1
+
+        if len(rec) < 4:
+            continue
+        shape_type = struct.unpack_from("<i", rec, 0)[0]
+        if shape_type == 1 and len(rec) >= 20:  # Point
+            lon, lat = struct.unpack_from("<dd", rec, 4)
+            yield ("Point", [lon, lat], props)
+        elif shape_type in (3, 5) and len(rec) >= 44:  # PolyLine / Polygon
+            num_parts, num_pts = struct.unpack_from("<ii", rec, 36)
+            parts_off = 44
+            pts_off = parts_off + num_parts * 4
+            if pts_off + num_pts * 16 > len(rec):
+                continue
+            part_starts = list(struct.unpack_from(f"<{num_parts}i", rec, parts_off))
+            part_starts.append(num_pts)
+            pts = [
+                list(struct.unpack_from("<dd", rec, pts_off + i * 16))
+                for i in range(num_pts)
+            ]
+            lines = [pts[part_starts[i] : part_starts[i + 1]] for i in range(num_parts)]
+            if shape_type == 3:
+                yield ("MultiLineString", lines, props)
+            else:
+                yield ("Polygon", lines, props)
+
+
+def _expand_hdx_inputs(paths: Sequence[Path]) -> List[Path]:
+    expanded: List[Path] = []
+    supported = {".geojson", ".json", ".gz", ".zip", ".gpkg", ".shp"}
+    for p in paths:
+        if not p.exists():
+            print(f"[hdx] WARNING: Path does not exist: {p}")
+            continue
+        if p.is_dir():
+            for child in sorted(p.rglob("*")):
+                if child.is_file() and child.suffix.lower() in supported:
+                    expanded.append(child)
+        else:
+            expanded.append(p)
+    return expanded
+
+
+def load_hdx_railways(
+    hdx_paths: Sequence[Path],
+    stations: List[dict],
+    schedules: Sequence[dict],
+) -> Tuple[List[TrackEdge], List[dict], int]:
+    """
+    Ingests HDX `hotosm_ind_railways` datasets (GeoJSON, ZIP, GeoPackage, Shapefile).
+    Returns:
+      - track_edges: real polyline segments [(alat, alon, blat, blon), ...] for tower filtering
+      - osm_platform_records: platform_data rows seeded from railway=platform / local_ref tags
+      - backfilled_stations: count of stations whose missing lat/lon were filled via HDX points
+    """
+    files = _expand_hdx_inputs(hdx_paths)
+    if not files:
+        return [], [], 0
+
+    track_edges: List[TrackEdge] = []
+    platform_by_station: Dict[str, str] = {}
+
+    station_by_code: Dict[str, dict] = {str(s["code"]).upper(): s for s in stations}
+    station_by_norm_name: Dict[str, dict] = {
+        normalize_name(str(s["name"])): s for s in stations if normalize_name(str(s["name"]))
+    }
+    station_grid: Dict[Tuple[int, int], List[dict]] = defaultdict(list)
+
+    def _reindex_station_grid():
+        station_grid.clear()
+        for s in stations:
+            lat, lon = float(s["lat"]), float(s["lon"])
+            if lat == 0.0 and lon == 0.0:
+                continue
+            station_grid[(int(math.floor(lat / 0.05)), int(math.floor(lon / 0.05)))].append(s)
+
+    _reindex_station_grid()
+    backfilled = 0
+
+    def _handle_feature(gtype: str, coords: object, props: dict) -> None:
+        nonlocal backfilled
+        if gtype == "LineString" and isinstance(coords, list):
+            for i in range(len(coords) - 1):
+                a, b = coords[i], coords[i + 1]
+                if len(a) >= 2 and len(b) >= 2:
+                    track_edges.append((float(a[1]), float(a[0]), float(b[1]), float(b[0])))
+        elif gtype == "MultiLineString" and isinstance(coords, list):
+            for line in coords:
+                if not isinstance(line, list):
+                    continue
+                for i in range(len(line) - 1):
+                    a, b = line[i], line[i + 1]
+                    if len(a) >= 2 and len(b) >= 2:
+                        track_edges.append((float(a[1]), float(a[0]), float(b[1]), float(b[0])))
+
+        # Extract centroid point for Point / Polygon / MultiPolygon tags
+        pt: Optional[Tuple[float, float]] = None
+        if gtype == "Point" and isinstance(coords, list) and len(coords) >= 2:
+            pt = (float(coords[1]), float(coords[0]))
+        elif gtype == "Polygon" and isinstance(coords, list) and coords:
+            pt = _centroid_of_ring(coords[0])
+        elif gtype == "MultiPolygon" and isinstance(coords, list) and coords and isinstance(coords[0], list) and coords[0]:
+            pt = _centroid_of_ring(coords[0][0])
+
+        if pt is None:
+            return
+        lat, lon = pt
+        rw_type = str(props.get("railway") or props.get("type") or "").strip().lower()
+        name = str(props.get("name") or props.get("name:en") or props.get("int_name") or "").strip()
+        ref = str(props.get("ref") or props.get("local_ref") or props.get("railway:ref") or props.get("station_code") or "").strip()
+
+        # 1. Cross-match stations/halts to backfill missing lat/lon coordinates
+        if rw_type in {"station", "halt", "junction", "stop"} or props.get("public_transport") == "station":
+            matched: Optional[dict] = None
+            if ref and ref.upper() in station_by_code:
+                matched = station_by_code[ref.upper()]
+            elif name:
+                norm = normalize_name(name)
+                if norm in station_by_norm_name:
+                    matched = station_by_norm_name[norm]
+            if matched and float(matched["lat"]) == 0.0 and float(matched["lon"]) == 0.0:
+                matched["lat"] = lat
+                matched["lon"] = lon
+                backfilled += 1
+                station_grid[(int(math.floor(lat / 0.05)), int(math.floor(lon / 0.05)))].append(matched)
+
+        # 2. Extract platform numbers (OSM railway=platform / platform_edge)
+        if rw_type in {"platform", "platform_edge"} or (props.get("public_transport") == "platform" and ref):
+            pf = ref.split(";")[0].strip().upper()
+            if not pf or len(pf) > 6:
+                return
+            gx, gy = int(math.floor(lat / 0.05)), int(math.floor(lon / 0.05))
+            nearest_code = None
+            nearest_dist = 0.8
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for st in station_grid.get((gx + dx, gy + dy), ()):
+                        d = haversine_km(lat, lon, float(st["lat"]), float(st["lon"]))
+                        if d < nearest_dist:
+                            nearest_dist = d
+                            nearest_code = str(st["code"]).upper()
+            if nearest_code and nearest_code not in platform_by_station:
+                platform_by_station[nearest_code] = pf
+
+    for fpath in files:
+        lower = fpath.name.lower()
+        print(f"[hdx] Loading {fpath} ...")
+        try:
+            if lower.endswith(".zip"):
+                with zipfile.ZipFile(fpath, "r") as zf:
+                    names = zf.namelist()
+                    # Prefer GeoJSON inside HDX ZIP, then GeoPackage, then Shapefile
+                    geojson_names = [n for n in names if n.lower().endswith((".geojson", ".json"))]
+                    gpkg_names = [n for n in names if n.lower().endswith(".gpkg")]
+                    shp_names = [n for n in names if n.lower().endswith(".shp")]
+
+                    if geojson_names:
+                        for n in geojson_names:
+                            with zf.open(n) as member:
+                                payload = json.load(io.TextIOWrapper(member, encoding="utf-8", errors="replace"))
+                                for feat in _iter_geojson_payload(payload):
+                                    _handle_feature(*feat)
+                    elif gpkg_names:
+                        with tempfile.TemporaryDirectory() as tmp:
+                            for n in gpkg_names:
+                                extracted = Path(zf.extract(n, path=tmp))
+                                for feat in _iter_gpkg_features(extracted):
+                                    _handle_feature(*feat)
+                    elif shp_names:
+                        with tempfile.TemporaryDirectory() as tmp:
+                            zf.extractall(path=tmp)
+                            for n in shp_names:
+                                for feat in _iter_shp_features(Path(tmp) / n):
+                                    _handle_feature(*feat)
+                    else:
+                        print(f"[hdx] WARNING: No GeoJSON/GPKG/SHP layer found inside {fpath}")
+            elif lower.endswith((".geojson", ".json", ".gz")):
+                with open_text_auto(fpath) as f:
+                    payload = json.load(f)
+                    for feat in _iter_geojson_payload(payload):
+                        _handle_feature(*feat)
+            elif lower.endswith(".gpkg"):
+                for feat in _iter_gpkg_features(fpath):
+                    _handle_feature(*feat)
+            elif lower.endswith(".shp"):
+                for feat in _iter_shp_features(fpath):
+                    _handle_feature(*feat)
+        except Exception as exc:
+            print(
+                f"[hdx] WARNING: Failed to parse {fpath}: {exc}. "
+                "Tip: download the GeoJSON ZIP export from https://data.humdata.org/dataset/hotosm_ind_railways"
+            )
+
+    station_by_id = {int(s["id"]): s for s in stations}
+    now_ms = int(time.time() * 1000)
+    osm_platform_records: List[dict] = []
+    seen: set[Tuple[int, str]] = set()
+    for sc in schedules:
+        st = station_by_id.get(int(sc["station_id"]))
+        if not st:
+            continue
+        code = str(st["code"]).upper()
+        pf = platform_by_station.get(code)
+        if not pf:
+            continue
+        key = (int(sc["train_no"]), code)
+        if key in seen:
+            continue
+        seen.add(key)
+        osm_platform_records.append(
+            {
+                "train_no": key[0],
+                "station_code": code,
+                "platform_no": pf,
+                "source": "OSM",
+                "confidence_count": 1,
+                "last_verified_at": now_ms,
+            }
+        )
+
+    print(
+        f"[hdx] Parsed {len(track_edges):,} track polyline edges, "
+        f"backfilled {backfilled:,} station coords, "
+        f"seeded {len(osm_platform_records):,} OSM platform hints."
+    )
+    return track_edges, osm_platform_records, backfilled
+
+
+# ---------------------------------------------------------------------------
+# SQLite Schema & Builders
+# ---------------------------------------------------------------------------
+
+def create_timetable_schema(conn: sqlite3.Connection) -> None:
+    """Schema matches Android Room TimetableEntities.kt column-for-column."""
+    cur = conn.cursor()
+    cur.executescript(
+        """
+        PRAGMA journal_mode = DELETE;
+        PRAGMA page_size = 4096;
+
+        DROP TABLE IF EXISTS stations_fts;
+        DROP TABLE IF EXISTS stations;
+        DROP TABLE IF EXISTS trains;
+        DROP TABLE IF EXISTS schedules;
+        DROP TABLE IF EXISTS coach_layouts;
+        DROP TABLE IF EXISTS platform_data;
+
+        CREATE TABLE stations (
+            id INTEGER PRIMARY KEY NOT NULL,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL
+        );
+
+        CREATE TABLE trains (
+            train_no INTEGER PRIMARY KEY NOT NULL,
+            name TEXT NOT NULL,
+            run_days INTEGER NOT NULL,
+            type TEXT
+        );
+
+        CREATE TABLE schedules (
+            train_no INTEGER NOT NULL,
+            station_id INTEGER NOT NULL,
+            stop_seq INTEGER NOT NULL,
+            arrival_min INTEGER NOT NULL,
+            departure_min INTEGER NOT NULL,
+            distance_km REAL NOT NULL,
+            platform_hint TEXT,
+            PRIMARY KEY (train_no, stop_seq)
+        );
+
+        CREATE TABLE coach_layouts (
+            train_no INTEGER PRIMARY KEY NOT NULL,
+            composition TEXT NOT NULL
+        );
+
+        CREATE TABLE platform_data (
+            train_no INTEGER NOT NULL,
+            station_code TEXT NOT NULL,
+            platform_no TEXT NOT NULL,
+            source TEXT NOT NULL,
+            confidence_count INTEGER NOT NULL,
+            last_verified_at INTEGER,
+            PRIMARY KEY (train_no, station_code)
+        );
+
+        CREATE VIRTUAL TABLE stations_fts
+            USING fts5(code, name, content='stations', content_rowid='id');
+
+        CREATE TRIGGER stations_ai AFTER INSERT ON stations BEGIN
+            INSERT INTO stations_fts(rowid, code, name) VALUES (new.id, new.code, new.name);
+        END;
+
+        PRAGMA user_version = 1;
+        """
+    )
+    conn.commit()
+
+
+def create_towers_schema(conn: sqlite3.Connection) -> None:
+    """Schema matches Android Room CellTowerEntities.kt column-for-column."""
+    cur = conn.cursor()
+    cur.executescript(
+        """
+        PRAGMA journal_mode = DELETE;
+        PRAGMA page_size = 4096;
+
+        DROP TABLE IF EXISTS cell_towers;
+
+        CREATE TABLE cell_towers (
+            cid INTEGER NOT NULL,
+            lac INTEGER NOT NULL,
+            mnc INTEGER NOT NULL,
+            route_segment_id INTEGER NOT NULL,
+            offset_km REAL NOT NULL,
+            PRIMARY KEY (cid, lac, mnc)
+        );
+
+        CREATE INDEX idx_segment ON cell_towers(route_segment_id);
+
+        PRAGMA user_version = 1;
+        """
+    )
+    conn.commit()
+
+
+def finalize_and_compress(db_path: Path, gz_path: Path) -> Dict[str, object]:
+    """VACUUM SQLite DB and compress with gzip -9; return size & sha256 metadata."""
+    conn = sqlite3.connect(str(db_path))
+    conn.execute("VACUUM;")
+    conn.close()
+
+    with db_path.open("rb") as src, gzip.open(gz_path, "wb", compresslevel=9) as dst:
+        shutil.copyfileobj(src, dst, length=65536)
+
+    sha = hashlib.sha256()
+    with gz_path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            sha.update(chunk)
+
+    return {
+        "raw_bytes": db_path.stat().st_size,
+        "gz_bytes": gz_path.stat().st_size,
+        "sha256": sha.hexdigest(),
+    }
+
+
+def write_timetable_db(
+    out_path: Path,
+    stations: Sequence[dict],
+    trains: Sequence[dict],
+    schedules: Sequence[dict],
+    coach_layouts: Sequence[dict],
+    platform_data: Sequence[dict],
+) -> None:
+    if out_path.exists():
+        out_path.unlink()
+    conn = sqlite3.connect(str(out_path))
+    create_timetable_schema(conn)
+    cur = conn.cursor()
+
+    cur.executemany(
+        "INSERT OR REPLACE INTO stations (id, code, name, lat, lon) VALUES (?, ?, ?, ?, ?)",
+        [(int(s["id"]), str(s["code"]).upper(), str(s["name"]), float(s["lat"]), float(s["lon"])) for s in stations],
+    )
+    cur.executemany(
+        "INSERT OR REPLACE INTO trains (train_no, name, run_days, type) VALUES (?, ?, ?, ?)",
+        [(int(t["train_no"]), str(t["name"]), int(t["run_days"]), t.get("type")) for t in trains],
+    )
+    cur.executemany(
+        """
+        INSERT OR REPLACE INTO schedules
+            (train_no, station_id, stop_seq, arrival_min, departure_min, distance_km, platform_hint)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                int(sc["train_no"]),
+                int(sc["station_id"]),
+                int(sc["stop_seq"]),
+                int(sc["arrival_min"]),
+                int(sc["departure_min"]),
+                float(sc["distance_km"]),
+                str(sc["platform_hint"]) if sc.get("platform_hint") is not None else None,
+            )
+            for sc in schedules
+        ],
+    )
+    cur.executemany(
+        "INSERT OR REPLACE INTO coach_layouts (train_no, composition) VALUES (?, ?)",
+        [(int(c["train_no"]), str(c["composition"])) for c in coach_layouts],
+    )
+    cur.executemany(
+        """
+        INSERT OR REPLACE INTO platform_data
+            (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        [
+            (
+                int(p["train_no"]),
+                str(p["station_code"]).upper(),
+                str(p["platform_no"]),
+                str(p.get("source", "OSM")),
+                int(p.get("confidence_count", 1)),
+                int(p["last_verified_at"]) if p.get("last_verified_at") is not None else None,
+            )
+            for p in platform_data
+        ],
+    )
+
+    cur.execute("INSERT INTO stations_fts(stations_fts) VALUES('rebuild');")
+    conn.commit()
+    conn.close()
+
+
+def write_towers_db(out_path: Path, towers: Sequence[Tuple[int, int, int, int, float]]) -> None:
+    if out_path.exists():
+        out_path.unlink()
+    conn = sqlite3.connect(str(out_path))
+    create_towers_schema(conn)
+    conn.executemany(
+        """
+        INSERT OR REPLACE INTO cell_towers
+            (cid, lac, mnc, route_segment_id, offset_km)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        towers,
+    )
+    conn.commit()
+    conn.close()
+
+
+def load_real_schedules(
+    schedules_path: Path,
+    stations_csv_path: Optional[Path] = None,
+) -> Tuple[List[dict], List[dict], List[dict], List[dict]]:
+    stations_by_code: Dict[str, dict] = {}
+    trains_by_no: Dict[int, dict] = {}
+    schedules: List[dict] = []
+    coach_layouts: List[dict] = []
+
+    if stations_csv_path and stations_csv_path.exists():
+        with open_text_auto(stations_csv_path) as f:
+            suffix = stations_csv_path.name.lower()
+            if suffix.endswith((".json", ".geojson", ".json.gz")):
+                payload = json.load(f)
+                rows = payload.get("features", payload) if isinstance(payload, dict) else payload
+                for item in rows:
+                    props = item.get("properties", item) if isinstance(item, dict) else {}
+                    geom = item.get("geometry", {}) if isinstance(item, dict) else {}
+                    coords = geom.get("coordinates") if isinstance(geom, dict) else None
+                    code = str(props.get("code") or props.get("station_code") or "").strip().upper()
+                    if not code:
+                        continue
+                    lat = float(coords[1] if coords and len(coords) >= 2 else props.get("lat") or props.get("latitude") or 0)
+                    lon = float(coords[0] if coords and len(coords) >= 2 else props.get("lon") or props.get("longitude") or 0)
+                    if lat == 0 and lon == 0:
+                        continue
+                    stations_by_code[code] = {
+                        "id": len(stations_by_code) + 1,
+                        "code": code,
+                        "name": str(props.get("name") or props.get("station_name") or code).strip(),
+                        "lat": lat,
+                        "lon": lon,
+                    }
+            else:
+                reader = csv.DictReader(f)
+                for row in reader:
+                    code = str(row.get("code") or row.get("station_code") or row.get("CODE") or "").strip().upper()
+                    if not code:
+                        continue
+                    try:
+                        lat = float(row.get("lat") or row.get("latitude") or row.get("LAT") or 0)
+                        lon = float(row.get("lon") or row.get("longitude") or row.get("LNG") or row.get("LON") or 0)
+                    except ValueError:
+                        continue
+                    if lat == 0 and lon == 0:
+                        continue
+                    stations_by_code[code] = {
+                        "id": len(stations_by_code) + 1,
+                        "code": code,
+                        "name": str(row.get("name") or row.get("station_name") or row.get("NAME") or code).strip(),
+                        "lat": lat,
+                        "lon": lon,
+                    }
+
+    raw_rows: List[dict] = []
+    with open_text_auto(schedules_path) as f:
+        lower = schedules_path.name.lower()
+        if lower.endswith((".json", ".json.gz")):
+            payload = json.load(f)
+            if isinstance(payload, dict) and "stations" in payload and "schedules" in payload:
+                return (
+                    payload["stations"],
+                    payload.get("trains", []),
+                    payload["schedules"],
+                    payload.get("coach_layouts", []),
+                )
+            if isinstance(payload, list):
+                raw_rows = payload
+        else:
+            raw_rows = list(csv.DictReader(f))
+
+    seq_counter: Dict[int, int] = defaultdict(int)
+    last_time_by_train: Dict[int, int] = {}
+    day_offset_by_train: Dict[int, int] = defaultdict(int)
+
+    for row in raw_rows:
+        tno_raw = (
+            row.get("train_no")
+            or row.get("train_number")
+            or row.get("Train No")
+            or row.get("trainNo")
+            or ""
+        )
+        tno_digits = "".join(ch for ch in str(tno_raw) if ch.isdigit())
+        if not tno_digits:
+            continue
+        train_no = int(tno_digits)
+
+        code = str(
+            row.get("station_code")
+            or row.get("Station Code")
+            or row.get("code")
+            or ""
+        ).strip().upper()
+        if not code:
+            continue
+
+        if code not in stations_by_code:
+            try:
+                lat = float(row.get("lat") or row.get("latitude") or 0)
+                lon = float(row.get("lon") or row.get("longitude") or 0)
+            except ValueError:
+                lat, lon = 0.0, 0.0
+            stations_by_code[code] = {
+                "id": len(stations_by_code) + 1,
+                "code": code,
+                "name": str(row.get("station_name") or row.get("Station Name") or code).strip(),
+                "lat": lat,
+                "lon": lon,
+            }
+
+        if train_no not in trains_by_no:
+            trains_by_no[train_no] = {
+                "train_no": train_no,
+                "name": str(row.get("train_name") or row.get("Train Name") or f"Train {train_no}").strip(),
+                "run_days": parse_run_days(row.get("run_days") or row.get("days")),
+                "type": str(row.get("train_type") or row.get("type") or "EXP").strip(),
+            }
+
+        seq_counter[train_no] += 1
+        seq_raw = row.get("stop_seq") or row.get("seq") or row.get("SEQ")
+        stop_seq = int(seq_raw) if str(seq_raw).isdigit() else seq_counter[train_no]
+
+        day_raw = row.get("day") or row.get("DAY")
+        if day_raw is not None and str(day_raw).isdigit():
+            day_offset = max(0, int(day_raw) - 1)
+        else:
+            day_offset = day_offset_by_train[train_no]
+
+        arr_min = parse_time_to_min(
+            row.get("arrival_min") or row.get("arrival") or row.get("Arrival time"),
+            default_day_offset=day_offset,
+        )
+        dep_min = parse_time_to_min(
+            row.get("departure_min") or row.get("departure") or row.get("Departure Time"),
+            default_day_offset=day_offset,
+        )
+        if arr_min is None and dep_min is None:
+            continue
+        if arr_min is None:
+            arr_min = dep_min
+        if dep_min is None:
+            dep_min = arr_min
+
+        prev_t = last_time_by_train.get(train_no)
+        if prev_t is not None and day_raw is None:
+            while arr_min < prev_t:
+                arr_min += 1440
+                dep_min += 1440
+                day_offset_by_train[train_no] += 1
+        last_time_by_train[train_no] = max(arr_min, dep_min)
+
+        try:
+            dist_km = float(row.get("distance_km") or row.get("distance") or row.get("Distance") or 0)
+        except ValueError:
+            dist_km = 0.0
+
+        platform_hint = row.get("platform_hint") or row.get("platform")
+        schedules.append(
+            {
+                "train_no": train_no,
+                "station_id": stations_by_code[code]["id"],
+                "stop_seq": stop_seq,
+                "arrival_min": int(arr_min),
+                "departure_min": int(dep_min),
+                "distance_km": dist_km,
+                "platform_hint": str(platform_hint).strip() if platform_hint else None,
+            }
+        )
+
+    return list(stations_by_code.values()), list(trains_by_no.values()), schedules, coach_layouts
+
+
+def build_edge_grid(edges: Sequence[TrackEdge], max_dist_km: float) -> Dict[Tuple[int, int], List[int]]:
+    grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+    pad_deg = (max_dist_km / 100.0) + 0.01
+    for idx, (alat, alon, blat, blon) in enumerate(edges):
+        min_gx = int(math.floor((min(alat, blat) - pad_deg) / GRID_CELL_DEG))
+        max_gx = int(math.floor((max(alat, blat) + pad_deg) / GRID_CELL_DEG))
+        min_gy = int(math.floor((min(alon, blon) - pad_deg) / GRID_CELL_DEG))
+        max_gy = int(math.floor((max(alon, blon) + pad_deg) / GRID_CELL_DEG))
+        for gx in range(min_gx, max_gx + 1):
+            for gy in range(min_gy, max_gy + 1):
+                grid[(gx, gy)].append(idx)
+    return grid
+
+
+def build_rail_segment_index(
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    max_dist_km: float,
+) -> Tuple[List[ScheduleSegment], Dict[Tuple[int, int], List[int]]]:
+    station_by_id = {int(s["id"]): s for s in stations}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for sc in schedules:
+        stops_by_train[int(sc["train_no"])].append(sc)
+
+    segments: List[ScheduleSegment] = []
+    grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
+    pad_deg = (max_dist_km / 100.0) + 0.01
+
+    for train_no, stops in stops_by_train.items():
+        stops.sort(key=lambda r: int(r["stop_seq"]))
+        for i in range(len(stops) - 1):
+            a_st = station_by_id.get(int(stops[i]["station_id"]))
+            b_st = station_by_id.get(int(stops[i + 1]["station_id"]))
+            if not a_st or not b_st:
+                continue
+            alat, alon = float(a_st["lat"]), float(a_st["lon"])
+            blat, blon = float(b_st["lat"]), float(b_st["lon"])
+            if (alat == 0.0 and alon == 0.0) or (blat == 0.0 and blon == 0.0):
+                continue
+
+            seg_id = train_no * 100 + int(stops[i]["stop_seq"])
+            seg_len_km = max(
+                0.5,
+                float(stops[i + 1]["distance_km"]) - float(stops[i]["distance_km"]),
+                haversine_km(alat, alon, blat, blon),
+            )
+            seg_idx = len(segments)
+            segments.append((seg_id, alat, alon, blat, blon, seg_len_km))
+
+            min_gx = int(math.floor((min(alat, blat) - pad_deg) / GRID_CELL_DEG))
+            max_gx = int(math.floor((max(alat, blat) + pad_deg) / GRID_CELL_DEG))
+            min_gy = int(math.floor((min(alon, blon) - pad_deg) / GRID_CELL_DEG))
+            max_gy = int(math.floor((max(alon, blon) + pad_deg) / GRID_CELL_DEG))
+
+            for gx in range(min_gx, max_gx + 1):
+                for gy in range(min_gy, max_gy + 1):
+                    grid[(gx, gy)].append(seg_idx)
+
+    return segments, grid
+
+
+def filter_opencellid_towers(
+    csv_paths: Iterable[Path],
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    hdx_track_edges: Sequence[TrackEdge] = (),
+    max_dist_km: float = 2.5,
+) -> List[Tuple[int, int, int, int, float]]:
+    """
+    Streams OpenCelliD India CSV(.gz) rows (MCC 404/405).
+    - When HDX track polylines are supplied, towers must lie within max_dist_km of
+      actual OSM/HOT railway track geometry AND then snap to the nearest
+      (Station A -> Station B) segment (using a wider snap radius so curved tracks match).
+    - When no HDX lines are provided, filters directly against straight-line
+      station-to-station segments within max_dist_km.
+    """
+    use_hdx = len(hdx_track_edges) > 0
+    snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
+
+    segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
+    track_grid = build_edge_grid(hdx_track_edges, max_dist_km) if use_hdx else {}
+
+    print(
+        f"[towers] Indexed {len(segments):,} schedule segments"
+        + (f" and {len(hdx_track_edges):,} HDX track edges (curved-track filter active)." if use_hdx else ".")
+    )
+
+    best_match: Dict[Tuple[int, int, int], Tuple[float, int, float]] = {}
+    scanned = 0
+    india_rows = 0
+    track_hits = 0
+
+    for csv_path in csv_paths:
+        print(f"[towers] Scanning {csv_path} ...")
+        with open_text_auto(csv_path) as f:
+            sample = f.readline()
+            f.seek(0)
+            has_header = "mcc" in sample.lower() or "radio" in sample.lower()
+            reader = csv.reader(f)
+            if has_header:
+                header = [h.strip().lower() for h in next(reader)]
+                col = {name: idx for idx, name in enumerate(header)}
+                i_mcc = col.get("mcc", 1)
+                i_mnc = col.get("net", col.get("mnc", 2))
+                i_lac = col.get("area", col.get("lac", 3))
+                i_cid = col.get("cell", col.get("cid", 4))
+                i_lon = col.get("lon", 6)
+                i_lat = col.get("lat", 7)
+            else:
+                i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = 1, 2, 3, 4, 6, 7
+
+            for row in reader:
+                scanned += 1
+                if len(row) <= max(i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat):
+                    continue
+                try:
+                    mcc = int(row[i_mcc])
+                    if mcc not in INDIA_MCCS:
+                        continue
+                    india_rows += 1
+                    lat = float(row[i_lat])
+                    lon = float(row[i_lon])
+                except ValueError:
+                    continue
+
+                cell_key = (int(math.floor(lat / GRID_CELL_DEG)), int(math.floor(lon / GRID_CELL_DEG)))
+
+                if use_hdx:
+                    edge_bucket = track_grid.get(cell_key)
+                    if not edge_bucket:
+                        continue
+                    near_track = False
+                    for e_idx in edge_bucket:
+                        if distance_point_to_edge_km(lat, lon, hdx_track_edges[e_idx]) <= max_dist_km:
+                            near_track = True
+                            break
+                    if not near_track:
+                        continue
+                    track_hits += 1
+
+                seg_bucket = seg_grid.get(cell_key)
+                if not seg_bucket:
+                    continue
+
+                try:
+                    mnc = int(row[i_mnc])
+                    lac = int(row[i_lac])
+                    cid = int(row[i_cid])
+                except ValueError:
+                    continue
+
+                best_d = snap_radius_km
+                best_seg: Optional[int] = None
+                best_off = 0.0
+
+                for seg_idx in seg_bucket:
+                    seg_id, alat, alon, blat, blon, seg_len_km = segments[seg_idx]
+                    d, off_km = project_point_to_segment(lat, lon, alat, alon, blat, blon, seg_len_km)
+                    if d < best_d:
+                        best_d = d
+                        best_seg = seg_id
+                        best_off = off_km
+
+                if best_seg is not None:
+                    key = (cid, lac, mnc)
+                    prev = best_match.get(key)
+                    if prev is None or best_d < prev[0]:
+                        best_match[key] = (best_d, best_seg, best_off)
+
+    print(
+        f"[towers] Scanned {scanned:,} rows ({india_rows:,} India MCC 404/405"
+        + (f", {track_hits:,} near HDX tracks" if use_hdx else "")
+        + f"); kept {len(best_match):,} towers snapped to schedule segments."
+    )
+    return [
+        (cid, lac, mnc, seg_id, off_km)
+        for (cid, lac, mnc), (_, seg_id, off_km) in best_match.items()
+    ]
+
+
+def write_manifest(
+    out_dir: Path,
+    version: int,
+    repo_url: str,
+    timetable_meta: Dict[str, object],
+    towers_meta: Dict[str, object],
+) -> Path:
+    base = repo_url.rstrip("/")
+    tag = f"v{version // 100}.{version % 100:02d}"
+    manifest = {
+        "timetable_version": version,
+        "timetable_url": f"{base}/releases/download/{tag}/timetable.db.gz",
+        "timetable_size_bytes": timetable_meta["gz_bytes"],
+        "timetable_sha256": timetable_meta["sha256"],
+        "towers_version": version,
+        "towers_url": f"{base}/releases/download/{tag}/towers.db.gz",
+        "towers_size_bytes": towers_meta["gz_bytes"],
+        "towers_sha256": towers_meta["sha256"],
+        "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    manifest_path = out_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest_path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Build offline timetable.db(.gz), towers.db(.gz), and manifest.json for Find Your Train."
+    )
+    parser.add_argument("--mode", choices=["seed", "real"], default="seed", help="Data source mode")
+    parser.add_argument(
+        "--seed-json",
+        type=Path,
+        default=Path("scripts/seed_indian_railways.json"),
+        help="Path to exported seed JSON (used in --mode seed)",
+    )
+    parser.add_argument(
+        "--opencellid",
+        type=Path,
+        nargs="+",
+        default=[],
+        help="One or more OpenCelliD India CSV or .csv.gz dumps (MCC 404 & 405)",
+    )
+    parser.add_argument("--schedules", type=Path, help="Indian Railways schedules JSON/CSV(.gz)")
+    parser.add_argument("--stations", type=Path, help="Optional separate stations CSV/GeoJSON")
+    parser.add_argument(
+        "--hdx-railways",
+        type=Path,
+        nargs="+",
+        default=[],
+        help=(
+            "HDX hotosm_ind_railways file(s) or folder (GeoJSON, .zip, .gpkg, or .shp) "
+            "from https://data.humdata.org/dataset/hotosm_ind_railways"
+        ),
+    )
+    parser.add_argument(
+        "--osm-platforms",
+        type=Path,
+        help="Optional extra OSM Overpass JSON/GeoJSON railway=platform dump",
+    )
+    parser.add_argument("--max-dist-km", type=float, default=2.5, help="Rail corridor buffer in km (default: 2.5)")
+    parser.add_argument("--out-dir", type=Path, default=Path("scripts/out"), help="Output directory")
+    parser.add_argument(
+        "--copy-assets-dir",
+        type=Path,
+        help="Optional Android assets directory to copy uncompressed timetable.db & towers.db into",
+    )
+    parser.add_argument("--version", type=int, default=202612, help="Integer version (e.g. YYYYMM)")
+    parser.add_argument(
+        "--repo-url",
+        default="https://github.com/<your-username>/<your-repo>",
+        help="GitHub repository URL for manifest.json release download links",
+    )
+    args = parser.parse_args()
+
+    out_dir: Path = args.out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.mode == "seed":
+        if not args.seed_json.exists():
+            print(f"ERROR: Seed JSON not found at {args.seed_json}", file=sys.stderr)
+            return 1
+        data = json.loads(args.seed_json.read_text(encoding="utf-8"))
+        stations = data["stations"]
+        trains = data["trains"]
+        schedules = data["schedules"]
+        coach_layouts = data.get("coach_layouts", [])
+        platform_data = data.get("platform_data", [])
+        towers = [
+            (int(t["cid"]), int(t["lac"]), int(t["mnc"]), int(t["route_segment_id"]), float(t["offset_km"]))
+            for t in data["cell_towers"]
+        ]
+    else:
+        if not args.schedules or not args.schedules.exists():
+            print("ERROR: --schedules is required in --mode real", file=sys.stderr)
+            return 1
+        if not args.opencellid:
+            print("ERROR: --opencellid CSV(.gz) file(s) required in --mode real", file=sys.stderr)
+            return 1
+
+        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations)
+
+        hdx_inputs: List[Path] = list(args.hdx_railways)
+        if args.osm_platforms and args.osm_platforms.exists():
+            hdx_inputs.append(args.osm_platforms)
+
+        hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
+        towers = filter_opencellid_towers(
+            args.opencellid,
+            stations,
+            schedules,
+            hdx_track_edges=hdx_track_edges,
+            max_dist_km=args.max_dist_km,
+        )
+
+    timetable_db = out_dir / "timetable.db"
+    towers_db = out_dir / "towers.db"
+
+    print(
+        f"[build] Writing timetable.db: {len(stations):,} stations, "
+        f"{len(trains):,} trains, {len(schedules):,} stops, {len(platform_data):,} platform hints"
+    )
+    write_timetable_db(timetable_db, stations, trains, schedules, coach_layouts, platform_data)
+
+    print(f"[build] Writing towers.db: {len(towers):,} cell towers")
+    write_towers_db(towers_db, towers)
+
+    tt_meta = finalize_and_compress(timetable_db, out_dir / "timetable.db.gz")
+    tw_meta = finalize_and_compress(towers_db, out_dir / "towers.db.gz")
+    manifest_path = write_manifest(out_dir, args.version, args.repo_url, tt_meta, tw_meta)
+
+    if args.copy_assets_dir:
+        args.copy_assets_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(timetable_db, args.copy_assets_dir / "timetable.db")
+        shutil.copy2(towers_db, args.copy_assets_dir / "towers.db")
+        print(f"[assets] Copied uncompressed DBs to {args.copy_assets_dir}")
+
+    print(f"[done] timetable.db: {tt_meta['raw_bytes']:,} B raw -> {tt_meta['gz_bytes']:,} B .gz")
+    print(f"[done] towers.db:    {tw_meta['raw_bytes']:,} B raw -> {tw_meta['gz_bytes']:,} B .gz")
+    print(f"[done] manifest:     {manifest_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

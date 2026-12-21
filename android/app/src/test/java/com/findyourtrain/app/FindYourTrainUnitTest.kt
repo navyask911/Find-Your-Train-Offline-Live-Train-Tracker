@@ -1,0 +1,146 @@
+package com.findyourtrain.app
+
+import com.findyourtrain.app.core.tracking.AlarmMode
+import com.findyourtrain.app.core.tracking.CellPing
+import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
+import com.findyourtrain.app.core.tracking.RollingCellTracker
+import com.findyourtrain.app.core.tracking.TravelDirection
+import com.findyourtrain.app.core.util.PlatformConsensus
+import com.findyourtrain.app.data.user.UserDataDatabase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Pure JVM unit tests for Find Your Train core logic (Phase 6).
+ */
+class FindYourTrainUnitTest {
+
+    @Test
+    fun rollingBuffer_capsAtFiveAndDetectsForwardDirection() {
+        val tracker = RollingCellTracker(maxBufferSize = 5)
+        val baseTime = 1_700_000_000_000L
+        for (i in 1..7) {
+            tracker.push(
+                CellPing(
+                    cid = 20000 + i,
+                    lac = 4040,
+                    mnc = 45,
+                    signalDbm = -80,
+                    routeSegmentId = 1260901,
+                    offsetKm = i * 5.0,
+                    totalTrainKm = i * 5.0,
+                    timestampMs = baseTime + i * 300_000L // 5 min intervals -> ~60 km/h
+                )
+            )
+        }
+        val snapshot = tracker.snapshot()
+        assertEquals(5, snapshot.size)
+        val est = tracker.analyze(defaultSpeedKmh = 60)
+        assertEquals(TravelDirection.FORWARD, est.direction)
+        assertEquals("High", est.confidenceLabel)
+        assertTrue(est.speedKmh in 55..65)
+    }
+
+    @Test
+    fun deadReckoning_extrapolatesWithinRouteBounds() {
+        val extrapolated = RollingCellTracker.extrapolateDeadReckoningKm(
+            lastKnownKm = 100.0,
+            elapsedMinutes = 15.0,
+            avgSegmentSpeedKmh = 60,
+            maxRouteKm = 138.8
+        )
+        assertEquals(115.0, extrapolated, 0.01)
+
+        val clamped = RollingCellTracker.extrapolateDeadReckoningKm(
+            lastKnownKm = 130.0,
+            elapsedMinutes = 30.0,
+            avgSegmentSpeedKmh = 80,
+            maxRouteKm = 138.8
+        )
+        assertEquals(138.8, clamped, 0.01)
+    }
+
+    @Test
+    fun destinationAlarm_triggersByDistanceAndTime() {
+        val kmAlarm = DestinationAlarmConfig(
+            trainNo = 12609,
+            stationCode = "MYS",
+            stationName = "Mysuru Jn",
+            targetDistanceKm = 138.8,
+            mode = AlarmMode.DISTANCE_KM,
+            threshold = 15
+        )
+        assertFalse(RollingCellTracker.shouldTriggerAlarm(kmAlarm, currentKm = 110.0, speedKmh = 60))
+        assertTrue(RollingCellTracker.shouldTriggerAlarm(kmAlarm, currentKm = 125.0, speedKmh = 60))
+
+        val timeAlarm = kmAlarm.copy(mode = AlarmMode.TIME_MIN, threshold = 20)
+        assertFalse(RollingCellTracker.shouldTriggerAlarm(timeAlarm, currentKm = 100.0, speedKmh = 60))
+        assertTrue(RollingCellTracker.shouldTriggerAlarm(timeAlarm, currentKm = 120.0, speedKmh = 60))
+    }
+
+    @Test
+    fun platformConsensus_requiresThreeMatchingReportsBeforeSwitching() {
+        val now = 1_700_000_000_000L
+        val r1 = PlatformConsensus.applyReport("4", "OSM", 2, "7", pendingMatchCount = 0, nowMs = now)
+        assertFalse(r1.promoted)
+        assertEquals("4", r1.platformNo)
+
+        val r2 = PlatformConsensus.applyReport("4", "OSM", 2, "7", pendingMatchCount = 1, nowMs = now)
+        assertFalse(r2.promoted)
+        assertEquals("4", r2.platformNo)
+
+        val r3 = PlatformConsensus.applyReport("4", "OSM", 2, "7", pendingMatchCount = 2, nowMs = now)
+        assertTrue(r3.promoted)
+        assertEquals("7", r3.platformNo)
+        assertEquals("USER_CONFIRMED", r3.source)
+        assertEquals(3, r3.confidenceCount)
+    }
+
+    @Test
+    fun platformTrustBadge_turnsGreenOnlyWhenConfirmedWithinSevenDays() {
+        val now = 1_700_000_000_000L
+        val fresh = PlatformConsensus.evaluateBadge(
+            platformNo = "5",
+            fallbackHint = "4",
+            source = "USER_CONFIRMED",
+            confidenceCount = 6,
+            lastVerifiedAt = now - 2 * 86_400_000L,
+            nowMs = now
+        )
+        assertTrue(fresh.isVerifiedRecent)
+        assertTrue(fresh.label.contains("✓"))
+
+        val stale = PlatformConsensus.evaluateBadge(
+            platformNo = "5",
+            fallbackHint = "4",
+            source = "USER_CONFIRMED",
+            confidenceCount = 6,
+            lastVerifiedAt = now - 9 * 86_400_000L,
+            nowMs = now
+        )
+        assertFalse(stale.isVerifiedRecent)
+        assertTrue(stale.label.contains("~"))
+    }
+
+    @Test
+    fun pnrArchiveThreshold_isExactly48Hours() {
+        assertEquals(48L * 3_600_000L, UserDataDatabase.ARCHIVE_THRESHOLD_MS)
+        val now = 1_700_000_000_000L
+        val cutoff = now - UserDataDatabase.ARCHIVE_THRESHOLD_MS
+        val activeJourney = now - 12 * 3_600_000L
+        val pastJourney = now - 72 * 3_600_000L
+        assertTrue(activeJourney >= cutoff)
+        assertTrue(pastJourney < cutoff)
+    }
+
+    @Test
+    fun formatMinutesAndRunDays_decodeOffsetsAndBitmasks() {
+        assertEquals("08:05", PlatformConsensus.formatMinutes(485))
+        assertEquals("00:15 +1d", PlatformConsensus.formatMinutes(1455))
+        assertEquals("Daily", PlatformConsensus.decodeRunDays(127))
+        assertEquals("Mon–Sat", PlatformConsensus.decodeRunDays(63))
+        assertEquals("Except Tue", PlatformConsensus.decodeRunDays(125))
+    }
+}

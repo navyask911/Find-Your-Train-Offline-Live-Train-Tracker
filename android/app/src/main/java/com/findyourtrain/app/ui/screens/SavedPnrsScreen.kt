@@ -1,0 +1,294 @@
+package com.findyourtrain.app.ui.screens
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.findyourtrain.app.core.pnr.PnrWebViewActivity
+import com.findyourtrain.app.core.work.PnrReminderWorker
+import com.findyourtrain.app.data.user.SavedPnrEntity
+import com.findyourtrain.app.data.user.UserDataDatabase
+import com.findyourtrain.app.ui.theme.SignalGreen
+import kotlinx.coroutines.launch
+
+@Composable
+fun SavedPnrsScreen(
+    userDb: UserDataDatabase,
+    onTrackTrain: (Int) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cutoff = System.currentTimeMillis() - UserDataDatabase.ARCHIVE_THRESHOLD_MS
+
+    val activePnrs by userDb.dao().observeActivePnrs(cutoff).collectAsState(initial = emptyList())
+    val pastPnrs by userDb.dao().observePastPnrs(cutoff).collectAsState(initial = emptyList())
+
+    var selectedTab by remember { mutableIntStateOf(0) }
+    var showAddDialog by remember { mutableStateOf(false) }
+
+    val displayed = if (selectedTab == 0) activePnrs else pastPnrs
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+    ) {
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "100% On-Device (user_data.db) · Never Uploaded",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = SignalGreen
+                )
+                Text(
+                    text = "Saved PNRs",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Button(onClick = { showAddDialog = true }) {
+                Text("Add PNR")
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        TabRow(selectedTabIndex = selectedTab) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                text = { Text("Active (${activePnrs.size})") }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                text = { Text("Past Trips (${pastPnrs.size})") }
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (displayed.isEmpty()) {
+                item {
+                    Text(
+                        text = if (selectedTab == 0) {
+                            "No active PNRs yet. Add a 10-digit PNR for offline storage and one-tap WebView autofill."
+                        } else {
+                            "Trips older than 48 hours automatically archive here."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp)
+                    )
+                }
+            }
+
+            items(displayed, key = { it.pnrNumber }) { pnr ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "${pnr.label ?: "Saved Trip"} · ${pnr.fromStation ?: "—"} → ${pnr.toStation ?: "—"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = pnr.pnrNumber,
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Status note: ${pnr.lastStatus ?: "Not checked yet"}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(context, PnrWebViewActivity::class.java).apply {
+                                            putExtra(PnrWebViewActivity.EXTRA_INITIAL_PNR, pnr.pnrNumber)
+                                        }
+                                    )
+                                }
+                            ) {
+                                Text("Autofill")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(ClipData.newPlainText("PNR", pnr.pnrNumber))
+                                    Toast.makeText(context, "Copied ${pnr.pnrNumber}", Toast.LENGTH_SHORT).show()
+                                }
+                            ) {
+                                Text("Copy")
+                            }
+                            pnr.trainNo?.let { trainNo ->
+                                TextButton(onClick = { onTrackTrain(trainNo) }) {
+                                    Text("Track")
+                                }
+                            }
+                            TextButton(
+                                onClick = { scope.launch { userDb.dao().deletePnr(pnr.pnrNumber) } }
+                            ) {
+                                Text("Delete")
+                            }
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
+    }
+
+    if (showAddDialog) {
+        var pnrText by remember { mutableStateOf("") }
+        var labelText by remember { mutableStateOf("") }
+        var trainText by remember { mutableStateOf("12609") }
+        var fromText by remember { mutableStateOf("SBC") }
+        var toText by remember { mutableStateOf("MYS") }
+        var error by remember { mutableStateOf<String?>(null) }
+
+        AlertDialog(
+            onDismissRequest = { showAddDialog = false },
+            title = { Text("Save PNR Locally") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = pnrText,
+                        onValueChange = {
+                            pnrText = it.filter(Char::isDigit).take(10)
+                            error = null
+                        },
+                        label = { Text("10-digit PNR *") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = labelText,
+                        onValueChange = { labelText = it },
+                        label = { Text("Trip label") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = trainText,
+                        onValueChange = { trainText = it.filter(Char::isDigit).take(5) },
+                        label = { Text("Train number") },
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = fromText,
+                            onValueChange = { fromText = it.uppercase().take(5) },
+                            label = { Text("From") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = toText,
+                            onValueChange = { toText = it.uppercase().take(5) },
+                            label = { Text("To") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+                    if (error != null) {
+                        Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (pnrText.length != 10) {
+                            error = "PNR must be exactly 10 digits."
+                            return@Button
+                        }
+                        val journeyMs = System.currentTimeMillis() + 86_400_000L
+                        scope.launch {
+                            userDb.dao().upsertPnr(
+                                SavedPnrEntity(
+                                    pnrNumber = pnrText,
+                                    label = labelText.ifBlank { "Saved Trip" },
+                                    trainNo = trainText.toIntOrNull(),
+                                    journeyDate = journeyMs,
+                                    fromStation = fromText.ifBlank { "SBC" },
+                                    toStation = toText.ifBlank { "MYS" },
+                                    lastStatus = "Not checked yet",
+                                    lastCheckedAt = System.currentTimeMillis(),
+                                    isPinned = false
+                                )
+                            )
+                            PnrReminderWorker.schedule(
+                                context = context,
+                                pnrNumber = pnrText,
+                                label = labelText.ifBlank { "Saved Trip" },
+                                route = "$fromText → $toText",
+                                journeyDateMs = journeyMs
+                            )
+                        }
+                        showAddDialog = false
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+}

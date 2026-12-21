@@ -1,0 +1,6171 @@
+{
+  "stations": [
+    {
+      "id": 1,
+      "code": "SBC",
+      "name": "KSR Bengaluru City Jn",
+      "lat": 12.9781,
+      "lon": 77.5695
+    },
+    {
+      "id": 2,
+      "code": "BNC",
+      "name": "Bengaluru Cantt",
+      "lat": 12.9936,
+      "lon": 77.5979
+    },
+    {
+      "id": 3,
+      "code": "KJM",
+      "name": "Krishnarajapuram",
+      "lat": 13.0007,
+      "lon": 77.6766
+    },
+    {
+      "id": 4,
+      "code": "BWT",
+      "name": "Bangarapet Jn",
+      "lat": 12.9901,
+      "lon": 78.1818
+    },
+    {
+      "id": 5,
+      "code": "JTJ",
+      "name": "Jolarpettai Jn",
+      "lat": 12.5666,
+      "lon": 78.5735
+    },
+    {
+      "id": 6,
+      "code": "MAS",
+      "name": "MGR Chennai Central",
+      "lat": 13.0827,
+      "lon": 80.2755
+    },
+    {
+      "id": 7,
+      "code": "MYA",
+      "name": "Mandya",
+      "lat": 12.5218,
+      "lon": 76.8951
+    },
+    {
+      "id": 8,
+      "code": "MYS",
+      "name": "Mysuru Jn",
+      "lat": 12.3168,
+      "lon": 76.6448
+    },
+    {
+      "id": 9,
+      "code": "YPR",
+      "name": "Yesvantpur Jn",
+      "lat": 13.0238,
+      "lon": 77.5504
+    },
+    {
+      "id": 10,
+      "code": "TK",
+      "name": "Tumakuru",
+      "lat": 13.3409,
+      "lon": 77.101
+    },
+    {
+      "id": 11,
+      "code": "ASK",
+      "name": "Arsikere Jn",
+      "lat": 13.3142,
+      "lon": 76.2564
+    },
+    {
+      "id": 12,
+      "code": "DVG",
+      "name": "Davanagere",
+      "lat": 14.4644,
+      "lon": 75.9218
+    },
+    {
+      "id": 13,
+      "code": "UBL",
+      "name": "SSS Hubballi Jn",
+      "lat": 15.3497,
+      "lon": 75.1436
+    },
+    {
+      "id": 14,
+      "code": "DWR",
+      "name": "Dharwad",
+      "lat": 15.4589,
+      "lon": 75.0078
+    },
+    {
+      "id": 15,
+      "code": "DMM",
+      "name": "Dharmavaram Jn",
+      "lat": 14.4136,
+      "lon": 77.7219
+    },
+    {
+      "id": 16,
+      "code": "GTL",
+      "name": "Guntakal Jn",
+      "lat": 15.1667,
+      "lon": 77.3667
+    },
+    {
+      "id": 17,
+      "code": "WADI",
+      "name": "Wadi Jn",
+      "lat": 17.0537,
+      "lon": 76.9937
+    },
+    {
+      "id": 18,
+      "code": "PUNE",
+      "name": "Pune Jn",
+      "lat": 18.5289,
+      "lon": 73.8744
+    },
+    {
+      "id": 19,
+      "code": "SC",
+      "name": "Secunderabad Jn",
+      "lat": 17.4344,
+      "lon": 78.5013
+    },
+    {
+      "id": 20,
+      "code": "BPL",
+      "name": "Bhopal Jn",
+      "lat": 23.2683,
+      "lon": 77.4126
+    },
+    {
+      "id": 21,
+      "code": "NDLS",
+      "name": "New Delhi",
+      "lat": 28.6429,
+      "lon": 77.2195
+    },
+    {
+      "id": 22,
+      "code": "KPN",
+      "name": "Kuppam",
+      "lat": 12.7478,
+      "lon": 78.3484
+    },
+    {
+      "id": 23,
+      "code": "KEN",
+      "name": "Kengeri",
+      "lat": 12.9076,
+      "lon": 77.4848
+    },
+    {
+      "id": 24,
+      "code": "CPT",
+      "name": "Channapatna",
+      "lat": 12.6518,
+      "lon": 77.2089
+    },
+    {
+      "id": 25,
+      "code": "RMGM",
+      "name": "Ramanagaram",
+      "lat": 12.7209,
+      "lon": 77.2812
+    },
+    {
+      "id": 26,
+      "code": "WFD",
+      "name": "Whitefield",
+      "lat": 12.9964,
+      "lon": 77.7611
+    },
+    {
+      "id": 27,
+      "code": "CSMT",
+      "name": "Mumbai CSMT",
+      "lat": 18.9398,
+      "lon": 72.8355
+    },
+    {
+      "id": 28,
+      "code": "MMCT",
+      "name": "Mumbai Central",
+      "lat": 18.969,
+      "lon": 72.8193
+    },
+    {
+      "id": 29,
+      "code": "TNA",
+      "name": "Thane",
+      "lat": 19.186,
+      "lon": 72.9759
+    },
+    {
+      "id": 30,
+      "code": "KYN",
+      "name": "Kalyan Jn",
+      "lat": 19.235,
+      "lon": 73.1305
+    },
+    {
+      "id": 31,
+      "code": "LNL",
+      "name": "Lonavala",
+      "lat": 18.7481,
+      "lon": 73.4072
+    },
+    {
+      "id": 32,
+      "code": "ST",
+      "name": "Surat",
+      "lat": 21.2049,
+      "lon": 72.8407
+    },
+    {
+      "id": 33,
+      "code": "BRC",
+      "name": "Vadodara Jn",
+      "lat": 22.3106,
+      "lon": 73.1812
+    },
+    {
+      "id": 34,
+      "code": "ADI",
+      "name": "Ahmedabad Jn",
+      "lat": 23.0268,
+      "lon": 72.6012
+    },
+    {
+      "id": 35,
+      "code": "KOTA",
+      "name": "Kota Jn",
+      "lat": 25.2237,
+      "lon": 75.8797
+    },
+    {
+      "id": 36,
+      "code": "AGC",
+      "name": "Agra Cantt",
+      "lat": 27.1578,
+      "lon": 77.9901
+    },
+    {
+      "id": 37,
+      "code": "CNB",
+      "name": "Kanpur Central",
+      "lat": 26.4539,
+      "lon": 80.3511
+    },
+    {
+      "id": 38,
+      "code": "PRYJ",
+      "name": "Prayagraj Jn",
+      "lat": 25.4472,
+      "lon": 81.8291
+    },
+    {
+      "id": 39,
+      "code": "PNBE",
+      "name": "Patna Jn",
+      "lat": 25.603,
+      "lon": 85.1376
+    },
+    {
+      "id": 40,
+      "code": "DDU",
+      "name": "Pt DD Upadhyaya Jn",
+      "lat": 25.2799,
+      "lon": 83.1194
+    },
+    {
+      "id": 41,
+      "code": "DHN",
+      "name": "Dhanbad Jn",
+      "lat": 23.7916,
+      "lon": 86.4275
+    },
+    {
+      "id": 42,
+      "code": "HWH",
+      "name": "Howrah Jn",
+      "lat": 22.5839,
+      "lon": 88.3426
+    },
+    {
+      "id": 43,
+      "code": "NGP",
+      "name": "Nagpur Jn",
+      "lat": 21.1518,
+      "lon": 79.0882
+    },
+    {
+      "id": 44,
+      "code": "BZA",
+      "name": "Vijayawada Jn",
+      "lat": 16.5186,
+      "lon": 80.6199
+    },
+    {
+      "id": 45,
+      "code": "VSKP",
+      "name": "Visakhapatnam",
+      "lat": 17.7215,
+      "lon": 83.2896
+    },
+    {
+      "id": 46,
+      "code": "BBS",
+      "name": "Bhubaneswar",
+      "lat": 20.2669,
+      "lon": 85.8435
+    },
+    {
+      "id": 47,
+      "code": "CBE",
+      "name": "Coimbatore Jn",
+      "lat": 10.9969,
+      "lon": 76.9665
+    },
+    {
+      "id": 48,
+      "code": "KPD",
+      "name": "Katpadi Jn",
+      "lat": 12.9718,
+      "lon": 79.1378
+    },
+    {
+      "id": 49,
+      "code": "SA",
+      "name": "Salem Jn",
+      "lat": 11.6695,
+      "lon": 78.1118
+    },
+    {
+      "id": 50,
+      "code": "TBM",
+      "name": "Tambaram",
+      "lat": 12.9249,
+      "lon": 80.1275
+    },
+    {
+      "id": 51,
+      "code": "MS",
+      "name": "Chennai Egmore",
+      "lat": 13.0785,
+      "lon": 80.2614
+    },
+    {
+      "id": 52,
+      "code": "MDU",
+      "name": "Madurai Jn",
+      "lat": 9.9195,
+      "lon": 78.1107
+    },
+    {
+      "id": 53,
+      "code": "HYB",
+      "name": "Hyderabad Deccan",
+      "lat": 17.3924,
+      "lon": 78.4673
+    },
+    {
+      "id": 54,
+      "code": "BSB",
+      "name": "Varanasi Jn",
+      "lat": 25.3266,
+      "lon": 82.9863
+    }
+  ],
+  "trains": [
+    {
+      "train_no": 12627,
+      "name": "Karnataka Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 16022,
+      "name": "Kaveri Express",
+      "run_days": 127,
+      "type": "EXP"
+    },
+    {
+      "train_no": 12609,
+      "name": "Chennai – Mysuru SF Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 12007,
+      "name": "Chennai – Mysuru Shatabdi",
+      "run_days": 125,
+      "type": "SHATABDI"
+    },
+    {
+      "train_no": 16216,
+      "name": "Chamundi Express",
+      "run_days": 127,
+      "type": "EXP"
+    },
+    {
+      "train_no": 16591,
+      "name": "Hampi Express",
+      "run_days": 127,
+      "type": "EXP"
+    },
+    {
+      "train_no": 20661,
+      "name": "KSR Bengaluru – Dharwad Vande Bharat",
+      "run_days": 125,
+      "type": "VB"
+    },
+    {
+      "train_no": 17325,
+      "name": "Vishwamanava Express",
+      "run_days": 127,
+      "type": "EXP"
+    },
+    {
+      "train_no": 6519,
+      "name": "Bengaluru Cantt – Bangarapet MEMU",
+      "run_days": 63,
+      "type": "MEMU"
+    },
+    {
+      "train_no": 12785,
+      "name": "Kacheguda – Mysuru SF Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 20607,
+      "name": "Chennai – Mysuru Vande Bharat",
+      "run_days": 123,
+      "type": "VB"
+    },
+    {
+      "train_no": 12123,
+      "name": "Deccan Queen SF Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 12951,
+      "name": "Mumbai – New Delhi Tejas Rajdhani",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 20901,
+      "name": "Mumbai – Gandhinagar Vande Bharat",
+      "run_days": 123,
+      "type": "VB"
+    },
+    {
+      "train_no": 11013,
+      "name": "Mumbai – Coimbatore Express",
+      "run_days": 127,
+      "type": "EXP"
+    },
+    {
+      "train_no": 90105,
+      "name": "CSMT – Kalyan Suburban Fast",
+      "run_days": 127,
+      "type": "LOCAL"
+    },
+    {
+      "train_no": 12302,
+      "name": "New Delhi – Howrah Rajdhani",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 22436,
+      "name": "New Delhi – Varanasi Vande Bharat",
+      "run_days": 119,
+      "type": "VB"
+    },
+    {
+      "train_no": 12002,
+      "name": "New Delhi – Bhopal Shatabdi",
+      "run_days": 127,
+      "type": "SHATABDI"
+    },
+    {
+      "train_no": 12840,
+      "name": "Howrah – Chennai Mail",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 12723,
+      "name": "Telangana Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 20834,
+      "name": "Secunderabad – Visakhapatnam Vande Bharat",
+      "run_days": 125,
+      "type": "VB"
+    },
+    {
+      "train_no": 12637,
+      "name": "Pandian SF Express",
+      "run_days": 127,
+      "type": "SF"
+    },
+    {
+      "train_no": 66011,
+      "name": "Chennai – Katpadi MEMU",
+      "run_days": 63,
+      "type": "MEMU"
+    }
+  ],
+  "schedules": [
+    {
+      "train_no": 12627,
+      "station_id": 1,
+      "stop_seq": 1,
+      "arrival_min": 1160,
+      "departure_min": 1160,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 2,
+      "stop_seq": 2,
+      "arrival_min": 1170,
+      "departure_min": 1172,
+      "distance_km": 4.5,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 9,
+      "stop_seq": 3,
+      "arrival_min": 1190,
+      "departure_min": 1195,
+      "distance_km": 12.1,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 15,
+      "stop_seq": 4,
+      "arrival_min": 1375,
+      "departure_min": 1380,
+      "distance_km": 178.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 16,
+      "stop_seq": 5,
+      "arrival_min": 1505,
+      "departure_min": 1510,
+      "distance_km": 279,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 17,
+      "stop_seq": 6,
+      "arrival_min": 1765,
+      "departure_min": 1770,
+      "distance_km": 508.6,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 18,
+      "stop_seq": 7,
+      "arrival_min": 2050,
+      "departure_min": 2060,
+      "distance_km": 794,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 20,
+      "stop_seq": 8,
+      "arrival_min": 2810,
+      "departure_min": 2820,
+      "distance_km": 1701.2,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12627,
+      "station_id": 21,
+      "stop_seq": 9,
+      "arrival_min": 3420,
+      "departure_min": 3420,
+      "distance_km": 2406.5,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 8,
+      "stop_seq": 1,
+      "arrival_min": 1260,
+      "departure_min": 1260,
+      "distance_km": 0,
+      "platform_hint": "6"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 7,
+      "stop_seq": 2,
+      "arrival_min": 1300,
+      "departure_min": 1302,
+      "distance_km": 45.2,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 24,
+      "stop_seq": 3,
+      "arrival_min": 1335,
+      "departure_min": 1336,
+      "distance_km": 83.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 25,
+      "stop_seq": 4,
+      "arrival_min": 1347,
+      "departure_min": 1348,
+      "distance_km": 94.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 23,
+      "stop_seq": 5,
+      "arrival_min": 1384,
+      "departure_min": 1385,
+      "distance_km": 126.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 1,
+      "stop_seq": 6,
+      "arrival_min": 1410,
+      "departure_min": 1430,
+      "distance_km": 138.8,
+      "platform_hint": "7"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 2,
+      "stop_seq": 7,
+      "arrival_min": 1442,
+      "departure_min": 1444,
+      "distance_km": 143.3,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 3,
+      "stop_seq": 8,
+      "arrival_min": 1456,
+      "departure_min": 1458,
+      "distance_km": 152.8,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 26,
+      "stop_seq": 9,
+      "arrival_min": 1470,
+      "departure_min": 1471,
+      "distance_km": 162.4,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 4,
+      "stop_seq": 10,
+      "arrival_min": 1515,
+      "departure_min": 1517,
+      "distance_km": 209.1,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 22,
+      "stop_seq": 11,
+      "arrival_min": 1545,
+      "departure_min": 1546,
+      "distance_km": 243.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 5,
+      "stop_seq": 12,
+      "arrival_min": 1585,
+      "departure_min": 1590,
+      "distance_km": 286,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 48,
+      "stop_seq": 13,
+      "arrival_min": 1660,
+      "departure_min": 1662,
+      "distance_km": 370.1,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16022,
+      "station_id": 6,
+      "stop_seq": 14,
+      "arrival_min": 1845,
+      "departure_min": 1845,
+      "distance_km": 499.6,
+      "platform_hint": "9"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 6,
+      "stop_seq": 1,
+      "arrival_min": 815,
+      "departure_min": 815,
+      "distance_km": 0,
+      "platform_hint": "8"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 48,
+      "stop_seq": 2,
+      "arrival_min": 930,
+      "departure_min": 932,
+      "distance_km": 129.5,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 5,
+      "stop_seq": 3,
+      "arrival_min": 1020,
+      "departure_min": 1025,
+      "distance_km": 213.6,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 22,
+      "stop_seq": 4,
+      "arrival_min": 1060,
+      "departure_min": 1061,
+      "distance_km": 256.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 4,
+      "stop_seq": 5,
+      "arrival_min": 1094,
+      "departure_min": 1096,
+      "distance_km": 290.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 26,
+      "stop_seq": 6,
+      "arrival_min": 1138,
+      "departure_min": 1140,
+      "distance_km": 337.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 3,
+      "stop_seq": 7,
+      "arrival_min": 1152,
+      "departure_min": 1154,
+      "distance_km": 346.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 2,
+      "stop_seq": 8,
+      "arrival_min": 1168,
+      "departure_min": 1170,
+      "distance_km": 356.3,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 1,
+      "stop_seq": 9,
+      "arrival_min": 1200,
+      "departure_min": 1215,
+      "distance_km": 360.8,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 23,
+      "stop_seq": 10,
+      "arrival_min": 1235,
+      "departure_min": 1236,
+      "distance_km": 373.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 25,
+      "stop_seq": 11,
+      "arrival_min": 1268,
+      "departure_min": 1269,
+      "distance_km": 405,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 24,
+      "stop_seq": 12,
+      "arrival_min": 1280,
+      "departure_min": 1281,
+      "distance_km": 416.2,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 7,
+      "stop_seq": 13,
+      "arrival_min": 1320,
+      "departure_min": 1322,
+      "distance_km": 454.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12609,
+      "station_id": 8,
+      "stop_seq": 14,
+      "arrival_min": 1380,
+      "departure_min": 1380,
+      "distance_km": 499.6,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 6,
+      "stop_seq": 1,
+      "arrival_min": 360,
+      "departure_min": 360,
+      "distance_km": 0,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 48,
+      "stop_seq": 2,
+      "arrival_min": 458,
+      "departure_min": 460,
+      "distance_km": 129.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 5,
+      "stop_seq": 3,
+      "arrival_min": 525,
+      "departure_min": 527,
+      "distance_km": 213.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 4,
+      "stop_seq": 4,
+      "arrival_min": 590,
+      "departure_min": 591,
+      "distance_km": 290.5,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 3,
+      "stop_seq": 5,
+      "arrival_min": 632,
+      "departure_min": 633,
+      "distance_km": 346.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 1,
+      "stop_seq": 6,
+      "arrival_min": 660,
+      "departure_min": 665,
+      "distance_km": 360.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12007,
+      "station_id": 8,
+      "stop_seq": 7,
+      "arrival_min": 785,
+      "departure_min": 785,
+      "distance_km": 499.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20607,
+      "station_id": 6,
+      "stop_seq": 1,
+      "arrival_min": 350,
+      "departure_min": 350,
+      "distance_km": 0,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 20607,
+      "station_id": 48,
+      "stop_seq": 2,
+      "arrival_min": 443,
+      "departure_min": 445,
+      "distance_km": 129.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20607,
+      "station_id": 1,
+      "stop_seq": 3,
+      "arrival_min": 620,
+      "departure_min": 625,
+      "distance_km": 360.8,
+      "platform_hint": "7"
+    },
+    {
+      "train_no": 20607,
+      "station_id": 8,
+      "stop_seq": 4,
+      "arrival_min": 740,
+      "departure_min": 740,
+      "distance_km": 499.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 8,
+      "stop_seq": 1,
+      "arrival_min": 405,
+      "departure_min": 405,
+      "distance_km": 0,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 7,
+      "stop_seq": 2,
+      "arrival_min": 444,
+      "departure_min": 445,
+      "distance_km": 45.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 24,
+      "stop_seq": 3,
+      "arrival_min": 480,
+      "departure_min": 481,
+      "distance_km": 83.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 25,
+      "stop_seq": 4,
+      "arrival_min": 492,
+      "departure_min": 493,
+      "distance_km": 94.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 23,
+      "stop_seq": 5,
+      "arrival_min": 530,
+      "departure_min": 531,
+      "distance_km": 126.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16216,
+      "station_id": 1,
+      "stop_seq": 6,
+      "arrival_min": 565,
+      "departure_min": 565,
+      "distance_km": 138.8,
+      "platform_hint": "6"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 13,
+      "stop_seq": 1,
+      "arrival_min": 1100,
+      "departure_min": 1100,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 16,
+      "stop_seq": 2,
+      "arrival_min": 1450,
+      "departure_min": 1460,
+      "distance_km": 257.4,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 15,
+      "stop_seq": 3,
+      "arrival_min": 1570,
+      "departure_min": 1575,
+      "distance_km": 358,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 9,
+      "stop_seq": 4,
+      "arrival_min": 1765,
+      "departure_min": 1770,
+      "distance_km": 524.2,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 1,
+      "stop_seq": 5,
+      "arrival_min": 1800,
+      "departure_min": 1815,
+      "distance_km": 536.3,
+      "platform_hint": "8"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 23,
+      "stop_seq": 6,
+      "arrival_min": 1835,
+      "departure_min": 1836,
+      "distance_km": 549,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 7,
+      "stop_seq": 7,
+      "arrival_min": 1905,
+      "departure_min": 1907,
+      "distance_km": 630,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 16591,
+      "station_id": 8,
+      "stop_seq": 8,
+      "arrival_min": 1965,
+      "departure_min": 1965,
+      "distance_km": 675.1,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 20661,
+      "station_id": 1,
+      "stop_seq": 1,
+      "arrival_min": 345,
+      "departure_min": 345,
+      "distance_km": 0,
+      "platform_hint": "7"
+    },
+    {
+      "train_no": 20661,
+      "station_id": 9,
+      "stop_seq": 2,
+      "arrival_min": 360,
+      "departure_min": 362,
+      "distance_km": 12.1,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20661,
+      "station_id": 12,
+      "stop_seq": 3,
+      "arrival_min": 545,
+      "departure_min": 547,
+      "distance_km": 325.4,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 20661,
+      "station_id": 13,
+      "stop_seq": 4,
+      "arrival_min": 670,
+      "departure_min": 675,
+      "distance_km": 469.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20661,
+      "station_id": 14,
+      "stop_seq": 5,
+      "arrival_min": 705,
+      "departure_min": 705,
+      "distance_km": 489.7,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 13,
+      "stop_seq": 1,
+      "arrival_min": 525,
+      "departure_min": 525,
+      "distance_km": 0,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 12,
+      "stop_seq": 2,
+      "arrival_min": 660,
+      "departure_min": 662,
+      "distance_km": 144.1,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 11,
+      "stop_seq": 3,
+      "arrival_min": 805,
+      "departure_min": 808,
+      "distance_km": 303.6,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 10,
+      "stop_seq": 4,
+      "arrival_min": 895,
+      "departure_min": 897,
+      "distance_km": 399.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 9,
+      "stop_seq": 5,
+      "arrival_min": 970,
+      "departure_min": 975,
+      "distance_km": 457.4,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 1,
+      "stop_seq": 6,
+      "arrival_min": 1005,
+      "departure_min": 1020,
+      "distance_km": 469.5,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 7,
+      "stop_seq": 7,
+      "arrival_min": 1125,
+      "departure_min": 1127,
+      "distance_km": 563.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 17325,
+      "station_id": 8,
+      "stop_seq": 8,
+      "arrival_min": 1185,
+      "departure_min": 1185,
+      "distance_km": 608.3,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 6519,
+      "station_id": 2,
+      "stop_seq": 1,
+      "arrival_min": 485,
+      "departure_min": 485,
+      "distance_km": 0,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 6519,
+      "station_id": 3,
+      "stop_seq": 2,
+      "arrival_min": 500,
+      "departure_min": 501,
+      "distance_km": 9.5,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 6519,
+      "station_id": 26,
+      "stop_seq": 3,
+      "arrival_min": 515,
+      "departure_min": 516,
+      "distance_km": 19.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 6519,
+      "station_id": 4,
+      "stop_seq": 4,
+      "arrival_min": 575,
+      "departure_min": 575,
+      "distance_km": 65.8,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 19,
+      "stop_seq": 1,
+      "arrival_min": 1145,
+      "departure_min": 1145,
+      "distance_km": 0,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 15,
+      "stop_seq": 2,
+      "arrival_min": 1620,
+      "departure_min": 1625,
+      "distance_km": 482.5,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 9,
+      "stop_seq": 3,
+      "arrival_min": 1815,
+      "departure_min": 1820,
+      "distance_km": 648.7,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 2,
+      "stop_seq": 4,
+      "arrival_min": 1835,
+      "departure_min": 1837,
+      "distance_km": 656.3,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 1,
+      "stop_seq": 5,
+      "arrival_min": 1855,
+      "departure_min": 1865,
+      "distance_km": 660.8,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 23,
+      "stop_seq": 6,
+      "arrival_min": 1882,
+      "departure_min": 1883,
+      "distance_km": 673.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 7,
+      "stop_seq": 7,
+      "arrival_min": 1945,
+      "departure_min": 1947,
+      "distance_km": 754.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12785,
+      "station_id": 8,
+      "stop_seq": 8,
+      "arrival_min": 2010,
+      "departure_min": 2010,
+      "distance_km": 799.7,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12123,
+      "station_id": 27,
+      "stop_seq": 1,
+      "arrival_min": 1030,
+      "departure_min": 1030,
+      "distance_km": 0,
+      "platform_hint": "9"
+    },
+    {
+      "train_no": 12123,
+      "station_id": 30,
+      "stop_seq": 2,
+      "arrival_min": 1085,
+      "departure_min": 1087,
+      "distance_km": 53.3,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 12123,
+      "station_id": 31,
+      "stop_seq": 3,
+      "arrival_min": 1170,
+      "departure_min": 1172,
+      "distance_km": 127.8,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12123,
+      "station_id": 18,
+      "stop_seq": 4,
+      "arrival_min": 1225,
+      "departure_min": 1225,
+      "distance_km": 191.7,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12951,
+      "station_id": 28,
+      "stop_seq": 1,
+      "arrival_min": 1020,
+      "departure_min": 1020,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12951,
+      "station_id": 32,
+      "stop_seq": 2,
+      "arrival_min": 1188,
+      "departure_min": 1193,
+      "distance_km": 263.1,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12951,
+      "station_id": 33,
+      "stop_seq": 3,
+      "arrival_min": 1280,
+      "departure_min": 1290,
+      "distance_km": 392.8,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12951,
+      "station_id": 35,
+      "stop_seq": 4,
+      "arrival_min": 1640,
+      "departure_min": 1650,
+      "distance_km": 919.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12951,
+      "station_id": 21,
+      "stop_seq": 5,
+      "arrival_min": 1952,
+      "departure_min": 1952,
+      "distance_km": 1384.4,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 20901,
+      "station_id": 28,
+      "stop_seq": 1,
+      "arrival_min": 360,
+      "departure_min": 360,
+      "distance_km": 0,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 20901,
+      "station_id": 32,
+      "stop_seq": 2,
+      "arrival_min": 502,
+      "departure_min": 505,
+      "distance_km": 263.1,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20901,
+      "station_id": 33,
+      "stop_seq": 3,
+      "arrival_min": 587,
+      "departure_min": 590,
+      "distance_km": 392.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20901,
+      "station_id": 34,
+      "stop_seq": 4,
+      "arrival_min": 675,
+      "departure_min": 675,
+      "distance_km": 493,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 27,
+      "stop_seq": 1,
+      "arrival_min": 1355,
+      "departure_min": 1355,
+      "distance_km": 0,
+      "platform_hint": "15"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 29,
+      "stop_seq": 2,
+      "arrival_min": 1385,
+      "departure_min": 1387,
+      "distance_km": 33.4,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 30,
+      "stop_seq": 3,
+      "arrival_min": 1410,
+      "departure_min": 1413,
+      "distance_km": 53.3,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 18,
+      "stop_seq": 4,
+      "arrival_min": 1580,
+      "departure_min": 1585,
+      "distance_km": 191.7,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 17,
+      "stop_seq": 5,
+      "arrival_min": 1945,
+      "departure_min": 1950,
+      "distance_km": 604.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 16,
+      "stop_seq": 6,
+      "arrival_min": 2210,
+      "departure_min": 2220,
+      "distance_km": 833.8,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 15,
+      "stop_seq": 7,
+      "arrival_min": 2340,
+      "departure_min": 2345,
+      "distance_km": 934.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 1,
+      "stop_seq": 8,
+      "arrival_min": 2635,
+      "departure_min": 2650,
+      "distance_km": 1112.8,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 49,
+      "stop_seq": 9,
+      "arrival_min": 2880,
+      "departure_min": 2885,
+      "distance_km": 1338.1,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 11013,
+      "station_id": 47,
+      "stop_seq": 10,
+      "arrival_min": 3055,
+      "departure_min": 3055,
+      "distance_km": 1502.4,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 90105,
+      "station_id": 27,
+      "stop_seq": 1,
+      "arrival_min": 510,
+      "departure_min": 510,
+      "distance_km": 0,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 90105,
+      "station_id": 29,
+      "stop_seq": 2,
+      "arrival_min": 544,
+      "departure_min": 545,
+      "distance_km": 33.4,
+      "platform_hint": "6"
+    },
+    {
+      "train_no": 90105,
+      "station_id": 30,
+      "stop_seq": 3,
+      "arrival_min": 568,
+      "departure_min": 568,
+      "distance_km": 53.3,
+      "platform_hint": "3"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 21,
+      "stop_seq": 1,
+      "arrival_min": 1010,
+      "departure_min": 1010,
+      "distance_km": 0,
+      "platform_hint": "12"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 37,
+      "stop_seq": 2,
+      "arrival_min": 1297,
+      "departure_min": 1302,
+      "distance_km": 440.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 38,
+      "stop_seq": 3,
+      "arrival_min": 1418,
+      "departure_min": 1420,
+      "distance_km": 635.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 40,
+      "stop_seq": 4,
+      "arrival_min": 1518,
+      "departure_min": 1528,
+      "distance_km": 787.6,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 41,
+      "stop_seq": 5,
+      "arrival_min": 1795,
+      "departure_min": 1800,
+      "distance_km": 1190,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12302,
+      "station_id": 42,
+      "stop_seq": 6,
+      "arrival_min": 2035,
+      "departure_min": 2035,
+      "distance_km": 1451.4,
+      "platform_hint": "9"
+    },
+    {
+      "train_no": 22436,
+      "station_id": 21,
+      "stop_seq": 1,
+      "arrival_min": 360,
+      "departure_min": 360,
+      "distance_km": 0,
+      "platform_hint": "16"
+    },
+    {
+      "train_no": 22436,
+      "station_id": 37,
+      "stop_seq": 2,
+      "arrival_min": 608,
+      "departure_min": 610,
+      "distance_km": 440.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 22436,
+      "station_id": 38,
+      "stop_seq": 3,
+      "arrival_min": 728,
+      "departure_min": 730,
+      "distance_km": 635.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 22436,
+      "station_id": 54,
+      "stop_seq": 4,
+      "arrival_min": 840,
+      "departure_min": 840,
+      "distance_km": 758.9,
+      "platform_hint": "4"
+    },
+    {
+      "train_no": 12002,
+      "station_id": 21,
+      "stop_seq": 1,
+      "arrival_min": 360,
+      "departure_min": 360,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12002,
+      "station_id": 36,
+      "stop_seq": 2,
+      "arrival_min": 477,
+      "departure_min": 482,
+      "distance_km": 194.6,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12002,
+      "station_id": 20,
+      "stop_seq": 3,
+      "arrival_min": 865,
+      "departure_min": 865,
+      "distance_km": 701.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12840,
+      "station_id": 42,
+      "stop_seq": 1,
+      "arrival_min": 1430,
+      "departure_min": 1430,
+      "distance_km": 0,
+      "platform_hint": "21"
+    },
+    {
+      "train_no": 12840,
+      "station_id": 46,
+      "stop_seq": 2,
+      "arrival_min": 1815,
+      "departure_min": 1820,
+      "distance_km": 437.3,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12840,
+      "station_id": 45,
+      "stop_seq": 3,
+      "arrival_min": 2225,
+      "departure_min": 2245,
+      "distance_km": 881.2,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12840,
+      "station_id": 44,
+      "stop_seq": 4,
+      "arrival_min": 2620,
+      "departure_min": 2630,
+      "distance_km": 1230.6,
+      "platform_hint": "6"
+    },
+    {
+      "train_no": 12840,
+      "station_id": 6,
+      "stop_seq": 5,
+      "arrival_min": 3060,
+      "departure_min": 3060,
+      "distance_km": 1662.1,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 53,
+      "stop_seq": 1,
+      "arrival_min": 360,
+      "departure_min": 360,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 19,
+      "stop_seq": 2,
+      "arrival_min": 382,
+      "departure_min": 385,
+      "distance_km": 9.8,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 43,
+      "stop_seq": 3,
+      "arrival_min": 920,
+      "departure_min": 925,
+      "distance_km": 583.4,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 20,
+      "stop_seq": 4,
+      "arrival_min": 1245,
+      "departure_min": 1255,
+      "distance_km": 974.9,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 36,
+      "stop_seq": 5,
+      "arrival_min": 1630,
+      "departure_min": 1632,
+      "distance_km": 1482.1,
+      "platform_hint": "2"
+    },
+    {
+      "train_no": 12723,
+      "station_id": 21,
+      "stop_seq": 6,
+      "arrival_min": 1840,
+      "departure_min": 1840,
+      "distance_km": 1676.7,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 20834,
+      "station_id": 19,
+      "stop_seq": 1,
+      "arrival_min": 900,
+      "departure_min": 900,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20834,
+      "station_id": 44,
+      "stop_seq": 2,
+      "arrival_min": 1140,
+      "departure_min": 1145,
+      "distance_km": 350.5,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 20834,
+      "station_id": 45,
+      "stop_seq": 3,
+      "arrival_min": 1410,
+      "departure_min": 1410,
+      "distance_km": 699.9,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12637,
+      "station_id": 51,
+      "stop_seq": 1,
+      "arrival_min": 1280,
+      "departure_min": 1280,
+      "distance_km": 0,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 12637,
+      "station_id": 50,
+      "stop_seq": 2,
+      "arrival_min": 1308,
+      "departure_min": 1310,
+      "distance_km": 24.8,
+      "platform_hint": "5"
+    },
+    {
+      "train_no": 12637,
+      "station_id": 52,
+      "stop_seq": 3,
+      "arrival_min": 1765,
+      "departure_min": 1765,
+      "distance_km": 493.4,
+      "platform_hint": "1"
+    },
+    {
+      "train_no": 66011,
+      "station_id": 6,
+      "stop_seq": 1,
+      "arrival_min": 460,
+      "departure_min": 460,
+      "distance_km": 0,
+      "platform_hint": "12"
+    },
+    {
+      "train_no": 66011,
+      "station_id": 48,
+      "stop_seq": 2,
+      "arrival_min": 615,
+      "departure_min": 615,
+      "distance_km": 129.5,
+      "platform_hint": "3"
+    }
+  ],
+  "coach_layouts": [
+    {
+      "train_no": 12627,
+      "composition": "ENG,SLR,GEN,GEN,S1,S2,S3,S4,S5,PC,B1,B2,B3,B4,A1,A2,HA1,SLR"
+    },
+    {
+      "train_no": 16022,
+      "composition": "ENG,EOG,GEN,GEN,S1,S2,S3,S4,S5,S6,B1,B2,B3,A1,A2,GEN,SLR"
+    },
+    {
+      "train_no": 12609,
+      "composition": "ENG,SLR,GEN,D1,D2,D3,D4,C1,C2,GEN,GEN,SLR"
+    },
+    {
+      "train_no": 12007,
+      "composition": "ENG,EOG,EC1,EC2,C1,C2,C3,C4,C5,C6,C7,C8,EOG"
+    },
+    {
+      "train_no": 20607,
+      "composition": "ENG,C1,C2,C3,EC1,C4,C5,C6,C7,TR"
+    },
+    {
+      "train_no": 16216,
+      "composition": "ENG,SLR,GEN,GEN,D1,D2,D3,D4,C1,GEN,GEN,SLR"
+    },
+    {
+      "train_no": 16591,
+      "composition": "ENG,SLR,GEN,S1,S2,S3,S4,S5,S6,B1,B2,B3,A1,A2,GEN,SLR"
+    },
+    {
+      "train_no": 20661,
+      "composition": "ENG,C1,C2,C3,EC1,C4,C5,C6,C7,TR"
+    },
+    {
+      "train_no": 17325,
+      "composition": "ENG,SLR,GEN,GEN,D1,D2,D3,D4,D5,D6,C1,GEN,SLR"
+    },
+    {
+      "train_no": 6519,
+      "composition": "ENG,MEMU-1,MEMU-2,MEMU-3,MEMU-4,MEMU-5,MEMU-6,TR"
+    },
+    {
+      "train_no": 12785,
+      "composition": "ENG,EOG,GEN,S1,S2,S3,S4,S5,B1,B2,B3,A1,A2,GEN,EOG"
+    },
+    {
+      "train_no": 12123,
+      "composition": "ENG,SLR,D1,D2,D3,D4,D5,D6,C1,C2,C3,C4,PC,D7,D8,SLR"
+    },
+    {
+      "train_no": 12951,
+      "composition": "ENG,EOG,B1,B2,B3,B4,B5,B6,B7,B8,PC,A1,A2,A3,A4,H1,EOG"
+    },
+    {
+      "train_no": 20901,
+      "composition": "ENG,C1,C2,C3,C4,C5,C6,EC1,EC2,C7,C8,C9,C10,C11,C12,TR"
+    },
+    {
+      "train_no": 11013,
+      "composition": "ENG,SLR,GEN,S1,S2,S3,S4,S5,S6,S7,B1,B2,B3,A1,A2,GEN,SLR"
+    },
+    {
+      "train_no": 90105,
+      "composition": "ENG,EMU-1,EMU-2,EMU-3,EMU-4,FC-1,EMU-5,EMU-6,FC-2,EMU-7,EMU-8,TR"
+    },
+    {
+      "train_no": 12302,
+      "composition": "ENG,EOG,B1,B2,B3,B4,B5,B6,B7,B8,PC,A1,A2,A3,A4,H1,EOG"
+    },
+    {
+      "train_no": 22436,
+      "composition": "ENG,C1,C2,C3,C4,C5,C6,EC1,EC2,C7,C8,C9,C10,C11,C12,TR"
+    },
+    {
+      "train_no": 12002,
+      "composition": "ENG,EOG,EC1,EC2,C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,EOG"
+    },
+    {
+      "train_no": 12840,
+      "composition": "ENG,SLR,GEN,S1,S2,S3,S4,S5,S6,S7,B1,B2,B3,B4,A1,A2,GEN,SLR"
+    },
+    {
+      "train_no": 12723,
+      "composition": "ENG,EOG,GEN,S1,S2,S3,S4,S5,S6,PC,B1,B2,B3,B4,A1,A2,H1,EOG"
+    },
+    {
+      "train_no": 20834,
+      "composition": "ENG,C1,C2,C3,C4,C5,C6,EC1,C7,C8,C9,TR"
+    },
+    {
+      "train_no": 12637,
+      "composition": "ENG,EOG,GEN,S1,S2,S3,S4,S5,S6,B1,B2,B3,A1,A2,H1,GEN,EOG"
+    },
+    {
+      "train_no": 66011,
+      "composition": "ENG,MEMU-1,MEMU-2,MEMU-3,MEMU-4,MEMU-5,MEMU-6,TR"
+    }
+  ],
+  "platform_data": [
+    {
+      "train_no": 12609,
+      "station_code": "SBC",
+      "platform_no": "5",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 6,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 12609,
+      "station_code": "MYS",
+      "platform_no": "4",
+      "source": "OSM",
+      "confidence_count": 2,
+      "last_verified_at": 1796631869090
+    },
+    {
+      "train_no": 12609,
+      "station_code": "KJM",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 4,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12609,
+      "station_code": "BWT",
+      "platform_no": "1",
+      "source": "ESTIMATED",
+      "confidence_count": 1,
+      "last_verified_at": 1796113469090
+    },
+    {
+      "train_no": 12627,
+      "station_code": "SBC",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 9,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12627,
+      "station_code": "YPR",
+      "platform_no": "4",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 5,
+      "last_verified_at": 1797582269090
+    },
+    {
+      "train_no": 12627,
+      "station_code": "PUNE",
+      "platform_no": "1",
+      "source": "OSM",
+      "confidence_count": 2,
+      "last_verified_at": 1796804669090
+    },
+    {
+      "train_no": 12627,
+      "station_code": "NDLS",
+      "platform_no": "4",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 11,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 16022,
+      "station_code": "MYS",
+      "platform_no": "6",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 5,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 16022,
+      "station_code": "SBC",
+      "platform_no": "7",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 8,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 16216,
+      "station_code": "MYS",
+      "platform_no": "3",
+      "source": "OSM",
+      "confidence_count": 2,
+      "last_verified_at": 1796545469090
+    },
+    {
+      "train_no": 16216,
+      "station_code": "SBC",
+      "platform_no": "6",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 4,
+      "last_verified_at": 1797582269090
+    },
+    {
+      "train_no": 12007,
+      "station_code": "SBC",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 12,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 20661,
+      "station_code": "SBC",
+      "platform_no": "7",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 7,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 6519,
+      "station_code": "BNC",
+      "platform_no": "3",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 4,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 12123,
+      "station_code": "CSMT",
+      "platform_no": "9",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 14,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12123,
+      "station_code": "PUNE",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 10,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 12951,
+      "station_code": "MMCT",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 18,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12951,
+      "station_code": "NDLS",
+      "platform_no": "3",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 13,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 12302,
+      "station_code": "NDLS",
+      "platform_no": "12",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 15,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12302,
+      "station_code": "HWH",
+      "platform_no": "9",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 17,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 22436,
+      "station_code": "NDLS",
+      "platform_no": "16",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 11,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12840,
+      "station_code": "HWH",
+      "platform_no": "21",
+      "source": "OSM",
+      "confidence_count": 3,
+      "last_verified_at": 1797063869090
+    },
+    {
+      "train_no": 12723,
+      "station_code": "SC",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 8,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 20834,
+      "station_code": "SC",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 9,
+      "last_verified_at": 1797755069090
+    },
+    {
+      "train_no": 12637,
+      "station_code": "MS",
+      "platform_no": "1",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 10,
+      "last_verified_at": 1797668669090
+    },
+    {
+      "train_no": 90105,
+      "station_code": "CSMT",
+      "platform_no": "4",
+      "source": "USER_CONFIRMED",
+      "confidence_count": 7,
+      "last_verified_at": 1797755069090
+    }
+  ],
+  "cell_towers": [
+    {
+      "cid": 59227,
+      "lac": 4067,
+      "mnc": 857,
+      "route_segment_id": 1262701,
+      "offset_km": 0
+    },
+    {
+      "cid": 59754,
+      "lac": 4067,
+      "mnc": 45,
+      "route_segment_id": 1262701,
+      "offset_km": 2.3
+    },
+    {
+      "cid": 60281,
+      "lac": 4068,
+      "mnc": 45,
+      "route_segment_id": 1262702,
+      "offset_km": 0
+    },
+    {
+      "cid": 60808,
+      "lac": 4068,
+      "mnc": 86,
+      "route_segment_id": 1262702,
+      "offset_km": 3.8
+    },
+    {
+      "cid": 61335,
+      "lac": 4069,
+      "mnc": 86,
+      "route_segment_id": 1262703,
+      "offset_km": 0
+    },
+    {
+      "cid": 61862,
+      "lac": 4069,
+      "mnc": 71,
+      "route_segment_id": 1262703,
+      "offset_km": 27.7
+    },
+    {
+      "cid": 62389,
+      "lac": 4069,
+      "mnc": 857,
+      "route_segment_id": 1262703,
+      "offset_km": 55.4
+    },
+    {
+      "cid": 62916,
+      "lac": 4069,
+      "mnc": 45,
+      "route_segment_id": 1262703,
+      "offset_km": 83.2
+    },
+    {
+      "cid": 63443,
+      "lac": 4069,
+      "mnc": 86,
+      "route_segment_id": 1262703,
+      "offset_km": 110.9
+    },
+    {
+      "cid": 63970,
+      "lac": 4069,
+      "mnc": 71,
+      "route_segment_id": 1262703,
+      "offset_km": 138.6
+    },
+    {
+      "cid": 64497,
+      "lac": 4070,
+      "mnc": 71,
+      "route_segment_id": 1262704,
+      "offset_km": 0
+    },
+    {
+      "cid": 20024,
+      "lac": 4070,
+      "mnc": 857,
+      "route_segment_id": 1262704,
+      "offset_km": 16.8
+    },
+    {
+      "cid": 20551,
+      "lac": 4070,
+      "mnc": 45,
+      "route_segment_id": 1262704,
+      "offset_km": 33.5
+    },
+    {
+      "cid": 21078,
+      "lac": 4070,
+      "mnc": 86,
+      "route_segment_id": 1262704,
+      "offset_km": 50.3
+    },
+    {
+      "cid": 21605,
+      "lac": 4070,
+      "mnc": 71,
+      "route_segment_id": 1262704,
+      "offset_km": 67.1
+    },
+    {
+      "cid": 22132,
+      "lac": 4070,
+      "mnc": 857,
+      "route_segment_id": 1262704,
+      "offset_km": 83.8
+    },
+    {
+      "cid": 22659,
+      "lac": 4071,
+      "mnc": 857,
+      "route_segment_id": 1262705,
+      "offset_km": 0
+    },
+    {
+      "cid": 23186,
+      "lac": 4071,
+      "mnc": 45,
+      "route_segment_id": 1262705,
+      "offset_km": 38.3
+    },
+    {
+      "cid": 23713,
+      "lac": 4071,
+      "mnc": 86,
+      "route_segment_id": 1262705,
+      "offset_km": 76.5
+    },
+    {
+      "cid": 24240,
+      "lac": 4071,
+      "mnc": 71,
+      "route_segment_id": 1262705,
+      "offset_km": 114.8
+    },
+    {
+      "cid": 24767,
+      "lac": 4071,
+      "mnc": 857,
+      "route_segment_id": 1262705,
+      "offset_km": 153.1
+    },
+    {
+      "cid": 25294,
+      "lac": 4071,
+      "mnc": 45,
+      "route_segment_id": 1262705,
+      "offset_km": 191.3
+    },
+    {
+      "cid": 25821,
+      "lac": 4072,
+      "mnc": 45,
+      "route_segment_id": 1262706,
+      "offset_km": 0
+    },
+    {
+      "cid": 26348,
+      "lac": 4072,
+      "mnc": 86,
+      "route_segment_id": 1262706,
+      "offset_km": 47.6
+    },
+    {
+      "cid": 26875,
+      "lac": 4072,
+      "mnc": 71,
+      "route_segment_id": 1262706,
+      "offset_km": 95.1
+    },
+    {
+      "cid": 27402,
+      "lac": 4072,
+      "mnc": 857,
+      "route_segment_id": 1262706,
+      "offset_km": 142.7
+    },
+    {
+      "cid": 27929,
+      "lac": 4072,
+      "mnc": 45,
+      "route_segment_id": 1262706,
+      "offset_km": 190.3
+    },
+    {
+      "cid": 28456,
+      "lac": 4072,
+      "mnc": 86,
+      "route_segment_id": 1262706,
+      "offset_km": 237.8
+    },
+    {
+      "cid": 28983,
+      "lac": 4073,
+      "mnc": 86,
+      "route_segment_id": 1262707,
+      "offset_km": 0
+    },
+    {
+      "cid": 29510,
+      "lac": 4073,
+      "mnc": 71,
+      "route_segment_id": 1262707,
+      "offset_km": 151.2
+    },
+    {
+      "cid": 30037,
+      "lac": 4073,
+      "mnc": 857,
+      "route_segment_id": 1262707,
+      "offset_km": 302.4
+    },
+    {
+      "cid": 30564,
+      "lac": 4073,
+      "mnc": 45,
+      "route_segment_id": 1262707,
+      "offset_km": 453.6
+    },
+    {
+      "cid": 31091,
+      "lac": 4073,
+      "mnc": 86,
+      "route_segment_id": 1262707,
+      "offset_km": 604.8
+    },
+    {
+      "cid": 31618,
+      "lac": 4073,
+      "mnc": 71,
+      "route_segment_id": 1262707,
+      "offset_km": 756
+    },
+    {
+      "cid": 32145,
+      "lac": 4074,
+      "mnc": 71,
+      "route_segment_id": 1262708,
+      "offset_km": 0
+    },
+    {
+      "cid": 32672,
+      "lac": 4074,
+      "mnc": 857,
+      "route_segment_id": 1262708,
+      "offset_km": 117.5
+    },
+    {
+      "cid": 33199,
+      "lac": 4074,
+      "mnc": 45,
+      "route_segment_id": 1262708,
+      "offset_km": 235.1
+    },
+    {
+      "cid": 33726,
+      "lac": 4074,
+      "mnc": 86,
+      "route_segment_id": 1262708,
+      "offset_km": 352.6
+    },
+    {
+      "cid": 34253,
+      "lac": 4074,
+      "mnc": 71,
+      "route_segment_id": 1262708,
+      "offset_km": 470.2
+    },
+    {
+      "cid": 34780,
+      "lac": 4074,
+      "mnc": 857,
+      "route_segment_id": 1262708,
+      "offset_km": 587.8
+    },
+    {
+      "cid": 53727,
+      "lac": 4042,
+      "mnc": 857,
+      "route_segment_id": 1602201,
+      "offset_km": 0
+    },
+    {
+      "cid": 54254,
+      "lac": 4042,
+      "mnc": 45,
+      "route_segment_id": 1602201,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 54781,
+      "lac": 4042,
+      "mnc": 86,
+      "route_segment_id": 1602201,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 55308,
+      "lac": 4042,
+      "mnc": 71,
+      "route_segment_id": 1602201,
+      "offset_km": 33.9
+    },
+    {
+      "cid": 55835,
+      "lac": 4043,
+      "mnc": 45,
+      "route_segment_id": 1602202,
+      "offset_km": 0
+    },
+    {
+      "cid": 56362,
+      "lac": 4043,
+      "mnc": 86,
+      "route_segment_id": 1602202,
+      "offset_km": 9.6
+    },
+    {
+      "cid": 56889,
+      "lac": 4043,
+      "mnc": 71,
+      "route_segment_id": 1602202,
+      "offset_km": 19.1
+    },
+    {
+      "cid": 57416,
+      "lac": 4043,
+      "mnc": 857,
+      "route_segment_id": 1602202,
+      "offset_km": 28.7
+    },
+    {
+      "cid": 57943,
+      "lac": 4044,
+      "mnc": 86,
+      "route_segment_id": 1602203,
+      "offset_km": 0
+    },
+    {
+      "cid": 58470,
+      "lac": 4044,
+      "mnc": 71,
+      "route_segment_id": 1602203,
+      "offset_km": 3.7
+    },
+    {
+      "cid": 58997,
+      "lac": 4044,
+      "mnc": 857,
+      "route_segment_id": 1602203,
+      "offset_km": 7.5
+    },
+    {
+      "cid": 59524,
+      "lac": 4045,
+      "mnc": 71,
+      "route_segment_id": 1602204,
+      "offset_km": 0
+    },
+    {
+      "cid": 60051,
+      "lac": 4045,
+      "mnc": 857,
+      "route_segment_id": 1602204,
+      "offset_km": 10.5
+    },
+    {
+      "cid": 60578,
+      "lac": 4045,
+      "mnc": 45,
+      "route_segment_id": 1602204,
+      "offset_km": 21
+    },
+    {
+      "cid": 61105,
+      "lac": 4046,
+      "mnc": 857,
+      "route_segment_id": 1602205,
+      "offset_km": 0
+    },
+    {
+      "cid": 61632,
+      "lac": 4046,
+      "mnc": 45,
+      "route_segment_id": 1602205,
+      "offset_km": 4.2
+    },
+    {
+      "cid": 62159,
+      "lac": 4046,
+      "mnc": 86,
+      "route_segment_id": 1602205,
+      "offset_km": 8.5
+    },
+    {
+      "cid": 62686,
+      "lac": 4047,
+      "mnc": 45,
+      "route_segment_id": 1602206,
+      "offset_km": 0
+    },
+    {
+      "cid": 63213,
+      "lac": 4047,
+      "mnc": 86,
+      "route_segment_id": 1602206,
+      "offset_km": 2.3
+    },
+    {
+      "cid": 63740,
+      "lac": 4048,
+      "mnc": 86,
+      "route_segment_id": 1602207,
+      "offset_km": 0
+    },
+    {
+      "cid": 64267,
+      "lac": 4048,
+      "mnc": 71,
+      "route_segment_id": 1602207,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 64794,
+      "lac": 4049,
+      "mnc": 71,
+      "route_segment_id": 1602208,
+      "offset_km": 0
+    },
+    {
+      "cid": 20321,
+      "lac": 4049,
+      "mnc": 857,
+      "route_segment_id": 1602208,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 20848,
+      "lac": 4050,
+      "mnc": 857,
+      "route_segment_id": 1602209,
+      "offset_km": 0
+    },
+    {
+      "cid": 21375,
+      "lac": 4050,
+      "mnc": 45,
+      "route_segment_id": 1602209,
+      "offset_km": 11.7
+    },
+    {
+      "cid": 21902,
+      "lac": 4050,
+      "mnc": 86,
+      "route_segment_id": 1602209,
+      "offset_km": 23.3
+    },
+    {
+      "cid": 22429,
+      "lac": 4050,
+      "mnc": 71,
+      "route_segment_id": 1602209,
+      "offset_km": 35
+    },
+    {
+      "cid": 22956,
+      "lac": 4051,
+      "mnc": 45,
+      "route_segment_id": 1602210,
+      "offset_km": 0
+    },
+    {
+      "cid": 23483,
+      "lac": 4051,
+      "mnc": 86,
+      "route_segment_id": 1602210,
+      "offset_km": 8.6
+    },
+    {
+      "cid": 24010,
+      "lac": 4051,
+      "mnc": 71,
+      "route_segment_id": 1602210,
+      "offset_km": 17.2
+    },
+    {
+      "cid": 24537,
+      "lac": 4051,
+      "mnc": 857,
+      "route_segment_id": 1602210,
+      "offset_km": 25.8
+    },
+    {
+      "cid": 25064,
+      "lac": 4052,
+      "mnc": 86,
+      "route_segment_id": 1602211,
+      "offset_km": 0
+    },
+    {
+      "cid": 25591,
+      "lac": 4052,
+      "mnc": 71,
+      "route_segment_id": 1602211,
+      "offset_km": 10.6
+    },
+    {
+      "cid": 26118,
+      "lac": 4052,
+      "mnc": 857,
+      "route_segment_id": 1602211,
+      "offset_km": 21.3
+    },
+    {
+      "cid": 26645,
+      "lac": 4052,
+      "mnc": 45,
+      "route_segment_id": 1602211,
+      "offset_km": 31.9
+    },
+    {
+      "cid": 27172,
+      "lac": 4053,
+      "mnc": 71,
+      "route_segment_id": 1602212,
+      "offset_km": 0
+    },
+    {
+      "cid": 27699,
+      "lac": 4053,
+      "mnc": 857,
+      "route_segment_id": 1602212,
+      "offset_km": 14
+    },
+    {
+      "cid": 28226,
+      "lac": 4053,
+      "mnc": 45,
+      "route_segment_id": 1602212,
+      "offset_km": 28
+    },
+    {
+      "cid": 28753,
+      "lac": 4053,
+      "mnc": 86,
+      "route_segment_id": 1602212,
+      "offset_km": 42.1
+    },
+    {
+      "cid": 29280,
+      "lac": 4053,
+      "mnc": 71,
+      "route_segment_id": 1602212,
+      "offset_km": 56.1
+    },
+    {
+      "cid": 29807,
+      "lac": 4053,
+      "mnc": 857,
+      "route_segment_id": 1602212,
+      "offset_km": 70.1
+    },
+    {
+      "cid": 30334,
+      "lac": 4054,
+      "mnc": 857,
+      "route_segment_id": 1602213,
+      "offset_km": 0
+    },
+    {
+      "cid": 30861,
+      "lac": 4054,
+      "mnc": 45,
+      "route_segment_id": 1602213,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 31388,
+      "lac": 4054,
+      "mnc": 86,
+      "route_segment_id": 1602213,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 31915,
+      "lac": 4054,
+      "mnc": 71,
+      "route_segment_id": 1602213,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 32442,
+      "lac": 4054,
+      "mnc": 857,
+      "route_segment_id": 1602213,
+      "offset_km": 86.3
+    },
+    {
+      "cid": 32969,
+      "lac": 4054,
+      "mnc": 45,
+      "route_segment_id": 1602213,
+      "offset_km": 107.9
+    },
+    {
+      "cid": 48427,
+      "lac": 4049,
+      "mnc": 857,
+      "route_segment_id": 1260901,
+      "offset_km": 0
+    },
+    {
+      "cid": 48954,
+      "lac": 4049,
+      "mnc": 45,
+      "route_segment_id": 1260901,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 49481,
+      "lac": 4049,
+      "mnc": 86,
+      "route_segment_id": 1260901,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 50008,
+      "lac": 4049,
+      "mnc": 71,
+      "route_segment_id": 1260901,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 50535,
+      "lac": 4049,
+      "mnc": 857,
+      "route_segment_id": 1260901,
+      "offset_km": 86.3
+    },
+    {
+      "cid": 51062,
+      "lac": 4049,
+      "mnc": 45,
+      "route_segment_id": 1260901,
+      "offset_km": 107.9
+    },
+    {
+      "cid": 51589,
+      "lac": 4050,
+      "mnc": 45,
+      "route_segment_id": 1260902,
+      "offset_km": 0
+    },
+    {
+      "cid": 52116,
+      "lac": 4050,
+      "mnc": 86,
+      "route_segment_id": 1260902,
+      "offset_km": 14
+    },
+    {
+      "cid": 52643,
+      "lac": 4050,
+      "mnc": 71,
+      "route_segment_id": 1260902,
+      "offset_km": 28
+    },
+    {
+      "cid": 53170,
+      "lac": 4050,
+      "mnc": 857,
+      "route_segment_id": 1260902,
+      "offset_km": 42
+    },
+    {
+      "cid": 53697,
+      "lac": 4050,
+      "mnc": 45,
+      "route_segment_id": 1260902,
+      "offset_km": 56.1
+    },
+    {
+      "cid": 54224,
+      "lac": 4050,
+      "mnc": 86,
+      "route_segment_id": 1260902,
+      "offset_km": 70.1
+    },
+    {
+      "cid": 54751,
+      "lac": 4051,
+      "mnc": 86,
+      "route_segment_id": 1260903,
+      "offset_km": 0
+    },
+    {
+      "cid": 55278,
+      "lac": 4051,
+      "mnc": 71,
+      "route_segment_id": 1260903,
+      "offset_km": 10.6
+    },
+    {
+      "cid": 55805,
+      "lac": 4051,
+      "mnc": 857,
+      "route_segment_id": 1260903,
+      "offset_km": 21.3
+    },
+    {
+      "cid": 56332,
+      "lac": 4051,
+      "mnc": 45,
+      "route_segment_id": 1260903,
+      "offset_km": 31.9
+    },
+    {
+      "cid": 56859,
+      "lac": 4052,
+      "mnc": 71,
+      "route_segment_id": 1260904,
+      "offset_km": 0
+    },
+    {
+      "cid": 57386,
+      "lac": 4052,
+      "mnc": 857,
+      "route_segment_id": 1260904,
+      "offset_km": 8.6
+    },
+    {
+      "cid": 57913,
+      "lac": 4052,
+      "mnc": 45,
+      "route_segment_id": 1260904,
+      "offset_km": 17.2
+    },
+    {
+      "cid": 58440,
+      "lac": 4052,
+      "mnc": 86,
+      "route_segment_id": 1260904,
+      "offset_km": 25.8
+    },
+    {
+      "cid": 58967,
+      "lac": 4053,
+      "mnc": 857,
+      "route_segment_id": 1260905,
+      "offset_km": 0
+    },
+    {
+      "cid": 59494,
+      "lac": 4053,
+      "mnc": 45,
+      "route_segment_id": 1260905,
+      "offset_km": 11.7
+    },
+    {
+      "cid": 60021,
+      "lac": 4053,
+      "mnc": 86,
+      "route_segment_id": 1260905,
+      "offset_km": 23.3
+    },
+    {
+      "cid": 60548,
+      "lac": 4053,
+      "mnc": 71,
+      "route_segment_id": 1260905,
+      "offset_km": 35
+    },
+    {
+      "cid": 61075,
+      "lac": 4054,
+      "mnc": 45,
+      "route_segment_id": 1260906,
+      "offset_km": 0
+    },
+    {
+      "cid": 61602,
+      "lac": 4054,
+      "mnc": 86,
+      "route_segment_id": 1260906,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 62129,
+      "lac": 4055,
+      "mnc": 86,
+      "route_segment_id": 1260907,
+      "offset_km": 0
+    },
+    {
+      "cid": 62656,
+      "lac": 4055,
+      "mnc": 71,
+      "route_segment_id": 1260907,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 63183,
+      "lac": 4056,
+      "mnc": 71,
+      "route_segment_id": 1260908,
+      "offset_km": 0
+    },
+    {
+      "cid": 63710,
+      "lac": 4056,
+      "mnc": 857,
+      "route_segment_id": 1260908,
+      "offset_km": 2.3
+    },
+    {
+      "cid": 64237,
+      "lac": 4057,
+      "mnc": 857,
+      "route_segment_id": 1260909,
+      "offset_km": 0
+    },
+    {
+      "cid": 64764,
+      "lac": 4057,
+      "mnc": 45,
+      "route_segment_id": 1260909,
+      "offset_km": 4.2
+    },
+    {
+      "cid": 20291,
+      "lac": 4057,
+      "mnc": 86,
+      "route_segment_id": 1260909,
+      "offset_km": 8.5
+    },
+    {
+      "cid": 20818,
+      "lac": 4058,
+      "mnc": 45,
+      "route_segment_id": 1260910,
+      "offset_km": 0
+    },
+    {
+      "cid": 21345,
+      "lac": 4058,
+      "mnc": 86,
+      "route_segment_id": 1260910,
+      "offset_km": 10.5
+    },
+    {
+      "cid": 21872,
+      "lac": 4058,
+      "mnc": 71,
+      "route_segment_id": 1260910,
+      "offset_km": 21
+    },
+    {
+      "cid": 22399,
+      "lac": 4059,
+      "mnc": 86,
+      "route_segment_id": 1260911,
+      "offset_km": 0
+    },
+    {
+      "cid": 22926,
+      "lac": 4059,
+      "mnc": 71,
+      "route_segment_id": 1260911,
+      "offset_km": 3.7
+    },
+    {
+      "cid": 23453,
+      "lac": 4059,
+      "mnc": 857,
+      "route_segment_id": 1260911,
+      "offset_km": 7.5
+    },
+    {
+      "cid": 23980,
+      "lac": 4060,
+      "mnc": 71,
+      "route_segment_id": 1260912,
+      "offset_km": 0
+    },
+    {
+      "cid": 24507,
+      "lac": 4060,
+      "mnc": 857,
+      "route_segment_id": 1260912,
+      "offset_km": 9.5
+    },
+    {
+      "cid": 25034,
+      "lac": 4060,
+      "mnc": 45,
+      "route_segment_id": 1260912,
+      "offset_km": 19.1
+    },
+    {
+      "cid": 25561,
+      "lac": 4060,
+      "mnc": 86,
+      "route_segment_id": 1260912,
+      "offset_km": 28.6
+    },
+    {
+      "cid": 26088,
+      "lac": 4061,
+      "mnc": 857,
+      "route_segment_id": 1260913,
+      "offset_km": 0
+    },
+    {
+      "cid": 26615,
+      "lac": 4061,
+      "mnc": 45,
+      "route_segment_id": 1260913,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 27142,
+      "lac": 4061,
+      "mnc": 86,
+      "route_segment_id": 1260913,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 27669,
+      "lac": 4061,
+      "mnc": 71,
+      "route_segment_id": 1260913,
+      "offset_km": 33.9
+    },
+    {
+      "cid": 27227,
+      "lac": 4167,
+      "mnc": 857,
+      "route_segment_id": 1200701,
+      "offset_km": 0
+    },
+    {
+      "cid": 27754,
+      "lac": 4167,
+      "mnc": 45,
+      "route_segment_id": 1200701,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 28281,
+      "lac": 4167,
+      "mnc": 86,
+      "route_segment_id": 1200701,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 28808,
+      "lac": 4167,
+      "mnc": 71,
+      "route_segment_id": 1200701,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 29335,
+      "lac": 4167,
+      "mnc": 857,
+      "route_segment_id": 1200701,
+      "offset_km": 86.3
+    },
+    {
+      "cid": 29862,
+      "lac": 4167,
+      "mnc": 45,
+      "route_segment_id": 1200701,
+      "offset_km": 107.9
+    },
+    {
+      "cid": 30389,
+      "lac": 4168,
+      "mnc": 45,
+      "route_segment_id": 1200702,
+      "offset_km": 0
+    },
+    {
+      "cid": 30916,
+      "lac": 4168,
+      "mnc": 86,
+      "route_segment_id": 1200702,
+      "offset_km": 14
+    },
+    {
+      "cid": 31443,
+      "lac": 4168,
+      "mnc": 71,
+      "route_segment_id": 1200702,
+      "offset_km": 28
+    },
+    {
+      "cid": 31970,
+      "lac": 4168,
+      "mnc": 857,
+      "route_segment_id": 1200702,
+      "offset_km": 42
+    },
+    {
+      "cid": 32497,
+      "lac": 4168,
+      "mnc": 45,
+      "route_segment_id": 1200702,
+      "offset_km": 56.1
+    },
+    {
+      "cid": 33024,
+      "lac": 4168,
+      "mnc": 86,
+      "route_segment_id": 1200702,
+      "offset_km": 70.1
+    },
+    {
+      "cid": 33551,
+      "lac": 4169,
+      "mnc": 86,
+      "route_segment_id": 1200703,
+      "offset_km": 0
+    },
+    {
+      "cid": 34078,
+      "lac": 4169,
+      "mnc": 71,
+      "route_segment_id": 1200703,
+      "offset_km": 15.4
+    },
+    {
+      "cid": 34605,
+      "lac": 4169,
+      "mnc": 857,
+      "route_segment_id": 1200703,
+      "offset_km": 30.8
+    },
+    {
+      "cid": 35132,
+      "lac": 4169,
+      "mnc": 45,
+      "route_segment_id": 1200703,
+      "offset_km": 46.1
+    },
+    {
+      "cid": 35659,
+      "lac": 4169,
+      "mnc": 86,
+      "route_segment_id": 1200703,
+      "offset_km": 61.5
+    },
+    {
+      "cid": 36186,
+      "lac": 4170,
+      "mnc": 71,
+      "route_segment_id": 1200704,
+      "offset_km": 0
+    },
+    {
+      "cid": 36713,
+      "lac": 4170,
+      "mnc": 857,
+      "route_segment_id": 1200704,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 37240,
+      "lac": 4170,
+      "mnc": 45,
+      "route_segment_id": 1200704,
+      "offset_km": 22.5
+    },
+    {
+      "cid": 37767,
+      "lac": 4170,
+      "mnc": 86,
+      "route_segment_id": 1200704,
+      "offset_km": 33.8
+    },
+    {
+      "cid": 38294,
+      "lac": 4170,
+      "mnc": 71,
+      "route_segment_id": 1200704,
+      "offset_km": 45
+    },
+    {
+      "cid": 38821,
+      "lac": 4171,
+      "mnc": 857,
+      "route_segment_id": 1200705,
+      "offset_km": 0
+    },
+    {
+      "cid": 39348,
+      "lac": 4171,
+      "mnc": 45,
+      "route_segment_id": 1200705,
+      "offset_km": 4.7
+    },
+    {
+      "cid": 39875,
+      "lac": 4171,
+      "mnc": 86,
+      "route_segment_id": 1200705,
+      "offset_km": 9.3
+    },
+    {
+      "cid": 40402,
+      "lac": 4172,
+      "mnc": 45,
+      "route_segment_id": 1200706,
+      "offset_km": 0
+    },
+    {
+      "cid": 40929,
+      "lac": 4172,
+      "mnc": 86,
+      "route_segment_id": 1200706,
+      "offset_km": 23.1
+    },
+    {
+      "cid": 41456,
+      "lac": 4172,
+      "mnc": 71,
+      "route_segment_id": 1200706,
+      "offset_km": 46.3
+    },
+    {
+      "cid": 41983,
+      "lac": 4172,
+      "mnc": 857,
+      "route_segment_id": 1200706,
+      "offset_km": 69.4
+    },
+    {
+      "cid": 42510,
+      "lac": 4172,
+      "mnc": 45,
+      "route_segment_id": 1200706,
+      "offset_km": 92.5
+    },
+    {
+      "cid": 43037,
+      "lac": 4172,
+      "mnc": 86,
+      "route_segment_id": 1200706,
+      "offset_km": 115.7
+    },
+    {
+      "cid": 25127,
+      "lac": 4056,
+      "mnc": 857,
+      "route_segment_id": 1621601,
+      "offset_km": 0
+    },
+    {
+      "cid": 25654,
+      "lac": 4056,
+      "mnc": 45,
+      "route_segment_id": 1621601,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 26181,
+      "lac": 4056,
+      "mnc": 86,
+      "route_segment_id": 1621601,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 26708,
+      "lac": 4056,
+      "mnc": 71,
+      "route_segment_id": 1621601,
+      "offset_km": 33.9
+    },
+    {
+      "cid": 27235,
+      "lac": 4057,
+      "mnc": 45,
+      "route_segment_id": 1621602,
+      "offset_km": 0
+    },
+    {
+      "cid": 27762,
+      "lac": 4057,
+      "mnc": 86,
+      "route_segment_id": 1621602,
+      "offset_km": 9.6
+    },
+    {
+      "cid": 28289,
+      "lac": 4057,
+      "mnc": 71,
+      "route_segment_id": 1621602,
+      "offset_km": 19.1
+    },
+    {
+      "cid": 28816,
+      "lac": 4057,
+      "mnc": 857,
+      "route_segment_id": 1621602,
+      "offset_km": 28.7
+    },
+    {
+      "cid": 29343,
+      "lac": 4058,
+      "mnc": 86,
+      "route_segment_id": 1621603,
+      "offset_km": 0
+    },
+    {
+      "cid": 29870,
+      "lac": 4058,
+      "mnc": 71,
+      "route_segment_id": 1621603,
+      "offset_km": 3.7
+    },
+    {
+      "cid": 30397,
+      "lac": 4058,
+      "mnc": 857,
+      "route_segment_id": 1621603,
+      "offset_km": 7.5
+    },
+    {
+      "cid": 30924,
+      "lac": 4059,
+      "mnc": 71,
+      "route_segment_id": 1621604,
+      "offset_km": 0
+    },
+    {
+      "cid": 31451,
+      "lac": 4059,
+      "mnc": 857,
+      "route_segment_id": 1621604,
+      "offset_km": 10.5
+    },
+    {
+      "cid": 31978,
+      "lac": 4059,
+      "mnc": 45,
+      "route_segment_id": 1621604,
+      "offset_km": 21
+    },
+    {
+      "cid": 32505,
+      "lac": 4060,
+      "mnc": 857,
+      "route_segment_id": 1621605,
+      "offset_km": 0
+    },
+    {
+      "cid": 33032,
+      "lac": 4060,
+      "mnc": 45,
+      "route_segment_id": 1621605,
+      "offset_km": 4.2
+    },
+    {
+      "cid": 33559,
+      "lac": 4060,
+      "mnc": 86,
+      "route_segment_id": 1621605,
+      "offset_km": 8.5
+    },
+    {
+      "cid": 62627,
+      "lac": 4071,
+      "mnc": 857,
+      "route_segment_id": 1659101,
+      "offset_km": 0
+    },
+    {
+      "cid": 63154,
+      "lac": 4071,
+      "mnc": 45,
+      "route_segment_id": 1659101,
+      "offset_km": 42.9
+    },
+    {
+      "cid": 63681,
+      "lac": 4071,
+      "mnc": 86,
+      "route_segment_id": 1659101,
+      "offset_km": 85.8
+    },
+    {
+      "cid": 64208,
+      "lac": 4071,
+      "mnc": 71,
+      "route_segment_id": 1659101,
+      "offset_km": 128.7
+    },
+    {
+      "cid": 64735,
+      "lac": 4071,
+      "mnc": 857,
+      "route_segment_id": 1659101,
+      "offset_km": 171.6
+    },
+    {
+      "cid": 20262,
+      "lac": 4071,
+      "mnc": 45,
+      "route_segment_id": 1659101,
+      "offset_km": 214.5
+    },
+    {
+      "cid": 20789,
+      "lac": 4072,
+      "mnc": 45,
+      "route_segment_id": 1659102,
+      "offset_km": 0
+    },
+    {
+      "cid": 21316,
+      "lac": 4072,
+      "mnc": 86,
+      "route_segment_id": 1659102,
+      "offset_km": 16.8
+    },
+    {
+      "cid": 21843,
+      "lac": 4072,
+      "mnc": 71,
+      "route_segment_id": 1659102,
+      "offset_km": 33.5
+    },
+    {
+      "cid": 22370,
+      "lac": 4072,
+      "mnc": 857,
+      "route_segment_id": 1659102,
+      "offset_km": 50.3
+    },
+    {
+      "cid": 22897,
+      "lac": 4072,
+      "mnc": 45,
+      "route_segment_id": 1659102,
+      "offset_km": 67.1
+    },
+    {
+      "cid": 23424,
+      "lac": 4072,
+      "mnc": 86,
+      "route_segment_id": 1659102,
+      "offset_km": 83.8
+    },
+    {
+      "cid": 23951,
+      "lac": 4073,
+      "mnc": 86,
+      "route_segment_id": 1659103,
+      "offset_km": 0
+    },
+    {
+      "cid": 24478,
+      "lac": 4073,
+      "mnc": 71,
+      "route_segment_id": 1659103,
+      "offset_km": 27.7
+    },
+    {
+      "cid": 25005,
+      "lac": 4073,
+      "mnc": 857,
+      "route_segment_id": 1659103,
+      "offset_km": 55.4
+    },
+    {
+      "cid": 25532,
+      "lac": 4073,
+      "mnc": 45,
+      "route_segment_id": 1659103,
+      "offset_km": 83.1
+    },
+    {
+      "cid": 26059,
+      "lac": 4073,
+      "mnc": 86,
+      "route_segment_id": 1659103,
+      "offset_km": 110.8
+    },
+    {
+      "cid": 26586,
+      "lac": 4073,
+      "mnc": 71,
+      "route_segment_id": 1659103,
+      "offset_km": 138.5
+    },
+    {
+      "cid": 27113,
+      "lac": 4074,
+      "mnc": 71,
+      "route_segment_id": 1659104,
+      "offset_km": 0
+    },
+    {
+      "cid": 27640,
+      "lac": 4074,
+      "mnc": 857,
+      "route_segment_id": 1659104,
+      "offset_km": 4
+    },
+    {
+      "cid": 28167,
+      "lac": 4074,
+      "mnc": 45,
+      "route_segment_id": 1659104,
+      "offset_km": 8.1
+    },
+    {
+      "cid": 28694,
+      "lac": 4075,
+      "mnc": 857,
+      "route_segment_id": 1659105,
+      "offset_km": 0
+    },
+    {
+      "cid": 29221,
+      "lac": 4075,
+      "mnc": 45,
+      "route_segment_id": 1659105,
+      "offset_km": 4.2
+    },
+    {
+      "cid": 29748,
+      "lac": 4075,
+      "mnc": 86,
+      "route_segment_id": 1659105,
+      "offset_km": 8.5
+    },
+    {
+      "cid": 30275,
+      "lac": 4076,
+      "mnc": 45,
+      "route_segment_id": 1659106,
+      "offset_km": 0
+    },
+    {
+      "cid": 30802,
+      "lac": 4076,
+      "mnc": 86,
+      "route_segment_id": 1659106,
+      "offset_km": 13.5
+    },
+    {
+      "cid": 31329,
+      "lac": 4076,
+      "mnc": 71,
+      "route_segment_id": 1659106,
+      "offset_km": 27
+    },
+    {
+      "cid": 31856,
+      "lac": 4076,
+      "mnc": 857,
+      "route_segment_id": 1659106,
+      "offset_km": 40.5
+    },
+    {
+      "cid": 32383,
+      "lac": 4076,
+      "mnc": 45,
+      "route_segment_id": 1659106,
+      "offset_km": 54
+    },
+    {
+      "cid": 32910,
+      "lac": 4076,
+      "mnc": 86,
+      "route_segment_id": 1659106,
+      "offset_km": 67.5
+    },
+    {
+      "cid": 33437,
+      "lac": 4077,
+      "mnc": 86,
+      "route_segment_id": 1659107,
+      "offset_km": 0
+    },
+    {
+      "cid": 33964,
+      "lac": 4077,
+      "mnc": 71,
+      "route_segment_id": 1659107,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 34491,
+      "lac": 4077,
+      "mnc": 857,
+      "route_segment_id": 1659107,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 35018,
+      "lac": 4077,
+      "mnc": 45,
+      "route_segment_id": 1659107,
+      "offset_km": 33.8
+    },
+    {
+      "cid": 34627,
+      "lac": 4181,
+      "mnc": 857,
+      "route_segment_id": 2066101,
+      "offset_km": 0
+    },
+    {
+      "cid": 35154,
+      "lac": 4181,
+      "mnc": 45,
+      "route_segment_id": 2066101,
+      "offset_km": 4
+    },
+    {
+      "cid": 35681,
+      "lac": 4181,
+      "mnc": 86,
+      "route_segment_id": 2066101,
+      "offset_km": 8.1
+    },
+    {
+      "cid": 36208,
+      "lac": 4182,
+      "mnc": 45,
+      "route_segment_id": 2066102,
+      "offset_km": 0
+    },
+    {
+      "cid": 36735,
+      "lac": 4182,
+      "mnc": 86,
+      "route_segment_id": 2066102,
+      "offset_km": 52.2
+    },
+    {
+      "cid": 37262,
+      "lac": 4182,
+      "mnc": 71,
+      "route_segment_id": 2066102,
+      "offset_km": 104.4
+    },
+    {
+      "cid": 37789,
+      "lac": 4182,
+      "mnc": 857,
+      "route_segment_id": 2066102,
+      "offset_km": 156.6
+    },
+    {
+      "cid": 38316,
+      "lac": 4182,
+      "mnc": 45,
+      "route_segment_id": 2066102,
+      "offset_km": 208.9
+    },
+    {
+      "cid": 38843,
+      "lac": 4182,
+      "mnc": 86,
+      "route_segment_id": 2066102,
+      "offset_km": 261.1
+    },
+    {
+      "cid": 39370,
+      "lac": 4183,
+      "mnc": 86,
+      "route_segment_id": 2066103,
+      "offset_km": 0
+    },
+    {
+      "cid": 39897,
+      "lac": 4183,
+      "mnc": 71,
+      "route_segment_id": 2066103,
+      "offset_km": 24
+    },
+    {
+      "cid": 40424,
+      "lac": 4183,
+      "mnc": 857,
+      "route_segment_id": 2066103,
+      "offset_km": 48
+    },
+    {
+      "cid": 40951,
+      "lac": 4183,
+      "mnc": 45,
+      "route_segment_id": 2066103,
+      "offset_km": 72.1
+    },
+    {
+      "cid": 41478,
+      "lac": 4183,
+      "mnc": 86,
+      "route_segment_id": 2066103,
+      "offset_km": 96.1
+    },
+    {
+      "cid": 42005,
+      "lac": 4183,
+      "mnc": 71,
+      "route_segment_id": 2066103,
+      "offset_km": 120.1
+    },
+    {
+      "cid": 42532,
+      "lac": 4184,
+      "mnc": 71,
+      "route_segment_id": 2066104,
+      "offset_km": 0
+    },
+    {
+      "cid": 43059,
+      "lac": 4184,
+      "mnc": 857,
+      "route_segment_id": 2066104,
+      "offset_km": 6.7
+    },
+    {
+      "cid": 43586,
+      "lac": 4184,
+      "mnc": 45,
+      "route_segment_id": 2066104,
+      "offset_km": 13.5
+    },
+    {
+      "cid": 43027,
+      "lac": 4085,
+      "mnc": 857,
+      "route_segment_id": 1732501,
+      "offset_km": 0
+    },
+    {
+      "cid": 43554,
+      "lac": 4085,
+      "mnc": 45,
+      "route_segment_id": 1732501,
+      "offset_km": 24
+    },
+    {
+      "cid": 44081,
+      "lac": 4085,
+      "mnc": 86,
+      "route_segment_id": 1732501,
+      "offset_km": 48
+    },
+    {
+      "cid": 44608,
+      "lac": 4085,
+      "mnc": 71,
+      "route_segment_id": 1732501,
+      "offset_km": 72
+    },
+    {
+      "cid": 45135,
+      "lac": 4085,
+      "mnc": 857,
+      "route_segment_id": 1732501,
+      "offset_km": 96.1
+    },
+    {
+      "cid": 45662,
+      "lac": 4085,
+      "mnc": 45,
+      "route_segment_id": 1732501,
+      "offset_km": 120.1
+    },
+    {
+      "cid": 46189,
+      "lac": 4086,
+      "mnc": 45,
+      "route_segment_id": 1732502,
+      "offset_km": 0
+    },
+    {
+      "cid": 46716,
+      "lac": 4086,
+      "mnc": 86,
+      "route_segment_id": 1732502,
+      "offset_km": 26.6
+    },
+    {
+      "cid": 47243,
+      "lac": 4086,
+      "mnc": 71,
+      "route_segment_id": 1732502,
+      "offset_km": 53.2
+    },
+    {
+      "cid": 47770,
+      "lac": 4086,
+      "mnc": 857,
+      "route_segment_id": 1732502,
+      "offset_km": 79.8
+    },
+    {
+      "cid": 48297,
+      "lac": 4086,
+      "mnc": 45,
+      "route_segment_id": 1732502,
+      "offset_km": 106.3
+    },
+    {
+      "cid": 48824,
+      "lac": 4086,
+      "mnc": 86,
+      "route_segment_id": 1732502,
+      "offset_km": 132.9
+    },
+    {
+      "cid": 49351,
+      "lac": 4087,
+      "mnc": 86,
+      "route_segment_id": 1732503,
+      "offset_km": 0
+    },
+    {
+      "cid": 49878,
+      "lac": 4087,
+      "mnc": 71,
+      "route_segment_id": 1732503,
+      "offset_km": 16
+    },
+    {
+      "cid": 50405,
+      "lac": 4087,
+      "mnc": 857,
+      "route_segment_id": 1732503,
+      "offset_km": 32
+    },
+    {
+      "cid": 50932,
+      "lac": 4087,
+      "mnc": 45,
+      "route_segment_id": 1732503,
+      "offset_km": 47.9
+    },
+    {
+      "cid": 51459,
+      "lac": 4087,
+      "mnc": 86,
+      "route_segment_id": 1732503,
+      "offset_km": 63.9
+    },
+    {
+      "cid": 51986,
+      "lac": 4087,
+      "mnc": 71,
+      "route_segment_id": 1732503,
+      "offset_km": 79.9
+    },
+    {
+      "cid": 52513,
+      "lac": 4088,
+      "mnc": 71,
+      "route_segment_id": 1732504,
+      "offset_km": 0
+    },
+    {
+      "cid": 53040,
+      "lac": 4088,
+      "mnc": 857,
+      "route_segment_id": 1732504,
+      "offset_km": 11.6
+    },
+    {
+      "cid": 53567,
+      "lac": 4088,
+      "mnc": 45,
+      "route_segment_id": 1732504,
+      "offset_km": 23.2
+    },
+    {
+      "cid": 54094,
+      "lac": 4088,
+      "mnc": 86,
+      "route_segment_id": 1732504,
+      "offset_km": 34.7
+    },
+    {
+      "cid": 54621,
+      "lac": 4088,
+      "mnc": 71,
+      "route_segment_id": 1732504,
+      "offset_km": 46.3
+    },
+    {
+      "cid": 55148,
+      "lac": 4089,
+      "mnc": 857,
+      "route_segment_id": 1732505,
+      "offset_km": 0
+    },
+    {
+      "cid": 55675,
+      "lac": 4089,
+      "mnc": 45,
+      "route_segment_id": 1732505,
+      "offset_km": 4
+    },
+    {
+      "cid": 56202,
+      "lac": 4089,
+      "mnc": 86,
+      "route_segment_id": 1732505,
+      "offset_km": 8.1
+    },
+    {
+      "cid": 56729,
+      "lac": 4090,
+      "mnc": 45,
+      "route_segment_id": 1732506,
+      "offset_km": 0
+    },
+    {
+      "cid": 57256,
+      "lac": 4090,
+      "mnc": 86,
+      "route_segment_id": 1732506,
+      "offset_km": 15.6
+    },
+    {
+      "cid": 57783,
+      "lac": 4090,
+      "mnc": 71,
+      "route_segment_id": 1732506,
+      "offset_km": 31.2
+    },
+    {
+      "cid": 58310,
+      "lac": 4090,
+      "mnc": 857,
+      "route_segment_id": 1732506,
+      "offset_km": 46.8
+    },
+    {
+      "cid": 58837,
+      "lac": 4090,
+      "mnc": 45,
+      "route_segment_id": 1732506,
+      "offset_km": 62.4
+    },
+    {
+      "cid": 59364,
+      "lac": 4090,
+      "mnc": 86,
+      "route_segment_id": 1732506,
+      "offset_km": 78
+    },
+    {
+      "cid": 59891,
+      "lac": 4091,
+      "mnc": 86,
+      "route_segment_id": 1732507,
+      "offset_km": 0
+    },
+    {
+      "cid": 60418,
+      "lac": 4091,
+      "mnc": 71,
+      "route_segment_id": 1732507,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 60945,
+      "lac": 4091,
+      "mnc": 857,
+      "route_segment_id": 1732507,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 61472,
+      "lac": 4091,
+      "mnc": 45,
+      "route_segment_id": 1732507,
+      "offset_km": 33.9
+    },
+    {
+      "cid": 24427,
+      "lac": 4079,
+      "mnc": 857,
+      "route_segment_id": 651901,
+      "offset_km": 0
+    },
+    {
+      "cid": 24954,
+      "lac": 4079,
+      "mnc": 45,
+      "route_segment_id": 651901,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 25481,
+      "lac": 4080,
+      "mnc": 45,
+      "route_segment_id": 651902,
+      "offset_km": 0
+    },
+    {
+      "cid": 26008,
+      "lac": 4080,
+      "mnc": 86,
+      "route_segment_id": 651902,
+      "offset_km": 4.8
+    },
+    {
+      "cid": 26535,
+      "lac": 4081,
+      "mnc": 86,
+      "route_segment_id": 651903,
+      "offset_km": 0
+    },
+    {
+      "cid": 27062,
+      "lac": 4081,
+      "mnc": 71,
+      "route_segment_id": 651903,
+      "offset_km": 11.7
+    },
+    {
+      "cid": 27589,
+      "lac": 4081,
+      "mnc": 857,
+      "route_segment_id": 651903,
+      "offset_km": 23.3
+    },
+    {
+      "cid": 28116,
+      "lac": 4081,
+      "mnc": 45,
+      "route_segment_id": 651903,
+      "offset_km": 35
+    },
+    {
+      "cid": 54027,
+      "lac": 4045,
+      "mnc": 857,
+      "route_segment_id": 1278501,
+      "offset_km": 0
+    },
+    {
+      "cid": 54554,
+      "lac": 4045,
+      "mnc": 45,
+      "route_segment_id": 1278501,
+      "offset_km": 80.4
+    },
+    {
+      "cid": 55081,
+      "lac": 4045,
+      "mnc": 86,
+      "route_segment_id": 1278501,
+      "offset_km": 160.8
+    },
+    {
+      "cid": 55608,
+      "lac": 4045,
+      "mnc": 71,
+      "route_segment_id": 1278501,
+      "offset_km": 241.3
+    },
+    {
+      "cid": 56135,
+      "lac": 4045,
+      "mnc": 857,
+      "route_segment_id": 1278501,
+      "offset_km": 321.7
+    },
+    {
+      "cid": 56662,
+      "lac": 4045,
+      "mnc": 45,
+      "route_segment_id": 1278501,
+      "offset_km": 402.1
+    },
+    {
+      "cid": 57189,
+      "lac": 4046,
+      "mnc": 45,
+      "route_segment_id": 1278502,
+      "offset_km": 0
+    },
+    {
+      "cid": 57716,
+      "lac": 4046,
+      "mnc": 86,
+      "route_segment_id": 1278502,
+      "offset_km": 27.7
+    },
+    {
+      "cid": 58243,
+      "lac": 4046,
+      "mnc": 71,
+      "route_segment_id": 1278502,
+      "offset_km": 55.4
+    },
+    {
+      "cid": 58770,
+      "lac": 4046,
+      "mnc": 857,
+      "route_segment_id": 1278502,
+      "offset_km": 83.1
+    },
+    {
+      "cid": 59297,
+      "lac": 4046,
+      "mnc": 45,
+      "route_segment_id": 1278502,
+      "offset_km": 110.8
+    },
+    {
+      "cid": 59824,
+      "lac": 4046,
+      "mnc": 86,
+      "route_segment_id": 1278502,
+      "offset_km": 138.5
+    },
+    {
+      "cid": 60351,
+      "lac": 4047,
+      "mnc": 86,
+      "route_segment_id": 1278503,
+      "offset_km": 0
+    },
+    {
+      "cid": 60878,
+      "lac": 4047,
+      "mnc": 71,
+      "route_segment_id": 1278503,
+      "offset_km": 3.8
+    },
+    {
+      "cid": 61405,
+      "lac": 4048,
+      "mnc": 71,
+      "route_segment_id": 1278504,
+      "offset_km": 0
+    },
+    {
+      "cid": 61932,
+      "lac": 4048,
+      "mnc": 857,
+      "route_segment_id": 1278504,
+      "offset_km": 2.3
+    },
+    {
+      "cid": 62459,
+      "lac": 4049,
+      "mnc": 857,
+      "route_segment_id": 1278505,
+      "offset_km": 0
+    },
+    {
+      "cid": 62986,
+      "lac": 4049,
+      "mnc": 45,
+      "route_segment_id": 1278505,
+      "offset_km": 4.2
+    },
+    {
+      "cid": 63513,
+      "lac": 4049,
+      "mnc": 86,
+      "route_segment_id": 1278505,
+      "offset_km": 8.5
+    },
+    {
+      "cid": 64040,
+      "lac": 4050,
+      "mnc": 45,
+      "route_segment_id": 1278506,
+      "offset_km": 0
+    },
+    {
+      "cid": 64567,
+      "lac": 4050,
+      "mnc": 86,
+      "route_segment_id": 1278506,
+      "offset_km": 13.5
+    },
+    {
+      "cid": 20094,
+      "lac": 4050,
+      "mnc": 71,
+      "route_segment_id": 1278506,
+      "offset_km": 27
+    },
+    {
+      "cid": 20621,
+      "lac": 4050,
+      "mnc": 857,
+      "route_segment_id": 1278506,
+      "offset_km": 40.5
+    },
+    {
+      "cid": 21148,
+      "lac": 4050,
+      "mnc": 45,
+      "route_segment_id": 1278506,
+      "offset_km": 54
+    },
+    {
+      "cid": 21675,
+      "lac": 4050,
+      "mnc": 86,
+      "route_segment_id": 1278506,
+      "offset_km": 67.5
+    },
+    {
+      "cid": 22202,
+      "lac": 4051,
+      "mnc": 86,
+      "route_segment_id": 1278507,
+      "offset_km": 0
+    },
+    {
+      "cid": 22729,
+      "lac": 4051,
+      "mnc": 71,
+      "route_segment_id": 1278507,
+      "offset_km": 11.3
+    },
+    {
+      "cid": 23256,
+      "lac": 4051,
+      "mnc": 857,
+      "route_segment_id": 1278507,
+      "offset_km": 22.6
+    },
+    {
+      "cid": 23783,
+      "lac": 4051,
+      "mnc": 45,
+      "route_segment_id": 1278507,
+      "offset_km": 33.9
+    },
+    {
+      "cid": 47227,
+      "lac": 4127,
+      "mnc": 857,
+      "route_segment_id": 2060701,
+      "offset_km": 0
+    },
+    {
+      "cid": 47754,
+      "lac": 4127,
+      "mnc": 45,
+      "route_segment_id": 2060701,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 48281,
+      "lac": 4127,
+      "mnc": 86,
+      "route_segment_id": 2060701,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 48808,
+      "lac": 4127,
+      "mnc": 71,
+      "route_segment_id": 2060701,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 49335,
+      "lac": 4127,
+      "mnc": 857,
+      "route_segment_id": 2060701,
+      "offset_km": 86.3
+    },
+    {
+      "cid": 49862,
+      "lac": 4127,
+      "mnc": 45,
+      "route_segment_id": 2060701,
+      "offset_km": 107.9
+    },
+    {
+      "cid": 50389,
+      "lac": 4128,
+      "mnc": 45,
+      "route_segment_id": 2060702,
+      "offset_km": 0
+    },
+    {
+      "cid": 50916,
+      "lac": 4128,
+      "mnc": 86,
+      "route_segment_id": 2060702,
+      "offset_km": 38.6
+    },
+    {
+      "cid": 51443,
+      "lac": 4128,
+      "mnc": 71,
+      "route_segment_id": 2060702,
+      "offset_km": 77.1
+    },
+    {
+      "cid": 51970,
+      "lac": 4128,
+      "mnc": 857,
+      "route_segment_id": 2060702,
+      "offset_km": 115.7
+    },
+    {
+      "cid": 52497,
+      "lac": 4128,
+      "mnc": 45,
+      "route_segment_id": 2060702,
+      "offset_km": 154.2
+    },
+    {
+      "cid": 53024,
+      "lac": 4128,
+      "mnc": 86,
+      "route_segment_id": 2060702,
+      "offset_km": 192.8
+    },
+    {
+      "cid": 53551,
+      "lac": 4129,
+      "mnc": 86,
+      "route_segment_id": 2060703,
+      "offset_km": 0
+    },
+    {
+      "cid": 54078,
+      "lac": 4129,
+      "mnc": 71,
+      "route_segment_id": 2060703,
+      "offset_km": 23.1
+    },
+    {
+      "cid": 54605,
+      "lac": 4129,
+      "mnc": 857,
+      "route_segment_id": 2060703,
+      "offset_km": 46.3
+    },
+    {
+      "cid": 55132,
+      "lac": 4129,
+      "mnc": 45,
+      "route_segment_id": 2060703,
+      "offset_km": 69.4
+    },
+    {
+      "cid": 55659,
+      "lac": 4129,
+      "mnc": 86,
+      "route_segment_id": 2060703,
+      "offset_km": 92.5
+    },
+    {
+      "cid": 56186,
+      "lac": 4129,
+      "mnc": 71,
+      "route_segment_id": 2060703,
+      "offset_km": 115.7
+    },
+    {
+      "cid": 26827,
+      "lac": 4103,
+      "mnc": 857,
+      "route_segment_id": 1212301,
+      "offset_km": 0
+    },
+    {
+      "cid": 27354,
+      "lac": 4103,
+      "mnc": 45,
+      "route_segment_id": 1212301,
+      "offset_km": 13.3
+    },
+    {
+      "cid": 27881,
+      "lac": 4103,
+      "mnc": 86,
+      "route_segment_id": 1212301,
+      "offset_km": 26.6
+    },
+    {
+      "cid": 28408,
+      "lac": 4103,
+      "mnc": 71,
+      "route_segment_id": 1212301,
+      "offset_km": 40
+    },
+    {
+      "cid": 28935,
+      "lac": 4104,
+      "mnc": 45,
+      "route_segment_id": 1212302,
+      "offset_km": 0
+    },
+    {
+      "cid": 29462,
+      "lac": 4104,
+      "mnc": 86,
+      "route_segment_id": 1212302,
+      "offset_km": 14.9
+    },
+    {
+      "cid": 29989,
+      "lac": 4104,
+      "mnc": 71,
+      "route_segment_id": 1212302,
+      "offset_km": 29.8
+    },
+    {
+      "cid": 30516,
+      "lac": 4104,
+      "mnc": 857,
+      "route_segment_id": 1212302,
+      "offset_km": 44.7
+    },
+    {
+      "cid": 31043,
+      "lac": 4104,
+      "mnc": 45,
+      "route_segment_id": 1212302,
+      "offset_km": 59.6
+    },
+    {
+      "cid": 31570,
+      "lac": 4105,
+      "mnc": 86,
+      "route_segment_id": 1212303,
+      "offset_km": 0
+    },
+    {
+      "cid": 32097,
+      "lac": 4105,
+      "mnc": 71,
+      "route_segment_id": 1212303,
+      "offset_km": 12.8
+    },
+    {
+      "cid": 32624,
+      "lac": 4105,
+      "mnc": 857,
+      "route_segment_id": 1212303,
+      "offset_km": 25.6
+    },
+    {
+      "cid": 33151,
+      "lac": 4105,
+      "mnc": 45,
+      "route_segment_id": 1212303,
+      "offset_km": 38.3
+    },
+    {
+      "cid": 33678,
+      "lac": 4105,
+      "mnc": 86,
+      "route_segment_id": 1212303,
+      "offset_km": 51.1
+    },
+    {
+      "cid": 28627,
+      "lac": 4211,
+      "mnc": 857,
+      "route_segment_id": 1295101,
+      "offset_km": 0
+    },
+    {
+      "cid": 29154,
+      "lac": 4211,
+      "mnc": 45,
+      "route_segment_id": 1295101,
+      "offset_km": 43.9
+    },
+    {
+      "cid": 29681,
+      "lac": 4211,
+      "mnc": 86,
+      "route_segment_id": 1295101,
+      "offset_km": 87.7
+    },
+    {
+      "cid": 30208,
+      "lac": 4211,
+      "mnc": 71,
+      "route_segment_id": 1295101,
+      "offset_km": 131.6
+    },
+    {
+      "cid": 30735,
+      "lac": 4211,
+      "mnc": 857,
+      "route_segment_id": 1295101,
+      "offset_km": 175.4
+    },
+    {
+      "cid": 31262,
+      "lac": 4211,
+      "mnc": 45,
+      "route_segment_id": 1295101,
+      "offset_km": 219.3
+    },
+    {
+      "cid": 31789,
+      "lac": 4212,
+      "mnc": 45,
+      "route_segment_id": 1295102,
+      "offset_km": 0
+    },
+    {
+      "cid": 32316,
+      "lac": 4212,
+      "mnc": 86,
+      "route_segment_id": 1295102,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 32843,
+      "lac": 4212,
+      "mnc": 71,
+      "route_segment_id": 1295102,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 33370,
+      "lac": 4212,
+      "mnc": 857,
+      "route_segment_id": 1295102,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 33897,
+      "lac": 4212,
+      "mnc": 45,
+      "route_segment_id": 1295102,
+      "offset_km": 86.5
+    },
+    {
+      "cid": 34424,
+      "lac": 4212,
+      "mnc": 86,
+      "route_segment_id": 1295102,
+      "offset_km": 108.1
+    },
+    {
+      "cid": 34951,
+      "lac": 4213,
+      "mnc": 86,
+      "route_segment_id": 1295103,
+      "offset_km": 0
+    },
+    {
+      "cid": 35478,
+      "lac": 4213,
+      "mnc": 71,
+      "route_segment_id": 1295103,
+      "offset_km": 87.8
+    },
+    {
+      "cid": 36005,
+      "lac": 4213,
+      "mnc": 857,
+      "route_segment_id": 1295103,
+      "offset_km": 175.6
+    },
+    {
+      "cid": 36532,
+      "lac": 4213,
+      "mnc": 45,
+      "route_segment_id": 1295103,
+      "offset_km": 263.4
+    },
+    {
+      "cid": 37059,
+      "lac": 4213,
+      "mnc": 86,
+      "route_segment_id": 1295103,
+      "offset_km": 351.2
+    },
+    {
+      "cid": 37586,
+      "lac": 4213,
+      "mnc": 71,
+      "route_segment_id": 1295103,
+      "offset_km": 439
+    },
+    {
+      "cid": 38113,
+      "lac": 4214,
+      "mnc": 71,
+      "route_segment_id": 1295104,
+      "offset_km": 0
+    },
+    {
+      "cid": 38640,
+      "lac": 4214,
+      "mnc": 857,
+      "route_segment_id": 1295104,
+      "offset_km": 77.5
+    },
+    {
+      "cid": 39167,
+      "lac": 4214,
+      "mnc": 45,
+      "route_segment_id": 1295104,
+      "offset_km": 154.9
+    },
+    {
+      "cid": 39694,
+      "lac": 4214,
+      "mnc": 86,
+      "route_segment_id": 1295104,
+      "offset_km": 232.4
+    },
+    {
+      "cid": 40221,
+      "lac": 4214,
+      "mnc": 71,
+      "route_segment_id": 1295104,
+      "offset_km": 309.9
+    },
+    {
+      "cid": 40748,
+      "lac": 4214,
+      "mnc": 857,
+      "route_segment_id": 1295104,
+      "offset_km": 387.3
+    },
+    {
+      "cid": 58627,
+      "lac": 4061,
+      "mnc": 857,
+      "route_segment_id": 2090101,
+      "offset_km": 0
+    },
+    {
+      "cid": 59154,
+      "lac": 4061,
+      "mnc": 45,
+      "route_segment_id": 2090101,
+      "offset_km": 43.9
+    },
+    {
+      "cid": 59681,
+      "lac": 4061,
+      "mnc": 86,
+      "route_segment_id": 2090101,
+      "offset_km": 87.7
+    },
+    {
+      "cid": 60208,
+      "lac": 4061,
+      "mnc": 71,
+      "route_segment_id": 2090101,
+      "offset_km": 131.6
+    },
+    {
+      "cid": 60735,
+      "lac": 4061,
+      "mnc": 857,
+      "route_segment_id": 2090101,
+      "offset_km": 175.4
+    },
+    {
+      "cid": 61262,
+      "lac": 4061,
+      "mnc": 45,
+      "route_segment_id": 2090101,
+      "offset_km": 219.3
+    },
+    {
+      "cid": 61789,
+      "lac": 4062,
+      "mnc": 45,
+      "route_segment_id": 2090102,
+      "offset_km": 0
+    },
+    {
+      "cid": 62316,
+      "lac": 4062,
+      "mnc": 86,
+      "route_segment_id": 2090102,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 62843,
+      "lac": 4062,
+      "mnc": 71,
+      "route_segment_id": 2090102,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 63370,
+      "lac": 4062,
+      "mnc": 857,
+      "route_segment_id": 2090102,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 63897,
+      "lac": 4062,
+      "mnc": 45,
+      "route_segment_id": 2090102,
+      "offset_km": 86.5
+    },
+    {
+      "cid": 64424,
+      "lac": 4062,
+      "mnc": 86,
+      "route_segment_id": 2090102,
+      "offset_km": 108.1
+    },
+    {
+      "cid": 64951,
+      "lac": 4063,
+      "mnc": 86,
+      "route_segment_id": 2090103,
+      "offset_km": 0
+    },
+    {
+      "cid": 20478,
+      "lac": 4063,
+      "mnc": 71,
+      "route_segment_id": 2090103,
+      "offset_km": 16.7
+    },
+    {
+      "cid": 21005,
+      "lac": 4063,
+      "mnc": 857,
+      "route_segment_id": 2090103,
+      "offset_km": 33.4
+    },
+    {
+      "cid": 21532,
+      "lac": 4063,
+      "mnc": 45,
+      "route_segment_id": 2090103,
+      "offset_km": 50.1
+    },
+    {
+      "cid": 22059,
+      "lac": 4063,
+      "mnc": 86,
+      "route_segment_id": 2090103,
+      "offset_km": 66.8
+    },
+    {
+      "cid": 22586,
+      "lac": 4063,
+      "mnc": 71,
+      "route_segment_id": 2090103,
+      "offset_km": 83.5
+    },
+    {
+      "cid": 50827,
+      "lac": 4073,
+      "mnc": 857,
+      "route_segment_id": 1101301,
+      "offset_km": 0
+    },
+    {
+      "cid": 51354,
+      "lac": 4073,
+      "mnc": 45,
+      "route_segment_id": 1101301,
+      "offset_km": 8.3
+    },
+    {
+      "cid": 51881,
+      "lac": 4073,
+      "mnc": 86,
+      "route_segment_id": 1101301,
+      "offset_km": 16.7
+    },
+    {
+      "cid": 52408,
+      "lac": 4073,
+      "mnc": 71,
+      "route_segment_id": 1101301,
+      "offset_km": 25
+    },
+    {
+      "cid": 52935,
+      "lac": 4074,
+      "mnc": 45,
+      "route_segment_id": 1101302,
+      "offset_km": 0
+    },
+    {
+      "cid": 53462,
+      "lac": 4074,
+      "mnc": 86,
+      "route_segment_id": 1101302,
+      "offset_km": 6.6
+    },
+    {
+      "cid": 53989,
+      "lac": 4074,
+      "mnc": 71,
+      "route_segment_id": 1101302,
+      "offset_km": 13.3
+    },
+    {
+      "cid": 54516,
+      "lac": 4075,
+      "mnc": 86,
+      "route_segment_id": 1101303,
+      "offset_km": 0
+    },
+    {
+      "cid": 55043,
+      "lac": 4075,
+      "mnc": 71,
+      "route_segment_id": 1101303,
+      "offset_km": 23.1
+    },
+    {
+      "cid": 55570,
+      "lac": 4075,
+      "mnc": 857,
+      "route_segment_id": 1101303,
+      "offset_km": 46.1
+    },
+    {
+      "cid": 56097,
+      "lac": 4075,
+      "mnc": 45,
+      "route_segment_id": 1101303,
+      "offset_km": 69.2
+    },
+    {
+      "cid": 56624,
+      "lac": 4075,
+      "mnc": 86,
+      "route_segment_id": 1101303,
+      "offset_km": 92.3
+    },
+    {
+      "cid": 57151,
+      "lac": 4075,
+      "mnc": 71,
+      "route_segment_id": 1101303,
+      "offset_km": 115.3
+    },
+    {
+      "cid": 57678,
+      "lac": 4076,
+      "mnc": 71,
+      "route_segment_id": 1101304,
+      "offset_km": 0
+    },
+    {
+      "cid": 58205,
+      "lac": 4076,
+      "mnc": 857,
+      "route_segment_id": 1101304,
+      "offset_km": 68.8
+    },
+    {
+      "cid": 58732,
+      "lac": 4076,
+      "mnc": 45,
+      "route_segment_id": 1101304,
+      "offset_km": 137.5
+    },
+    {
+      "cid": 59259,
+      "lac": 4076,
+      "mnc": 86,
+      "route_segment_id": 1101304,
+      "offset_km": 206.3
+    },
+    {
+      "cid": 59786,
+      "lac": 4076,
+      "mnc": 71,
+      "route_segment_id": 1101304,
+      "offset_km": 275
+    },
+    {
+      "cid": 60313,
+      "lac": 4076,
+      "mnc": 857,
+      "route_segment_id": 1101304,
+      "offset_km": 343.8
+    },
+    {
+      "cid": 60840,
+      "lac": 4077,
+      "mnc": 857,
+      "route_segment_id": 1101305,
+      "offset_km": 0
+    },
+    {
+      "cid": 61367,
+      "lac": 4077,
+      "mnc": 45,
+      "route_segment_id": 1101305,
+      "offset_km": 38.3
+    },
+    {
+      "cid": 61894,
+      "lac": 4077,
+      "mnc": 86,
+      "route_segment_id": 1101305,
+      "offset_km": 76.5
+    },
+    {
+      "cid": 62421,
+      "lac": 4077,
+      "mnc": 71,
+      "route_segment_id": 1101305,
+      "offset_km": 114.8
+    },
+    {
+      "cid": 62948,
+      "lac": 4077,
+      "mnc": 857,
+      "route_segment_id": 1101305,
+      "offset_km": 153.1
+    },
+    {
+      "cid": 63475,
+      "lac": 4077,
+      "mnc": 45,
+      "route_segment_id": 1101305,
+      "offset_km": 191.3
+    },
+    {
+      "cid": 64002,
+      "lac": 4078,
+      "mnc": 45,
+      "route_segment_id": 1101306,
+      "offset_km": 0
+    },
+    {
+      "cid": 64529,
+      "lac": 4078,
+      "mnc": 86,
+      "route_segment_id": 1101306,
+      "offset_km": 16.8
+    },
+    {
+      "cid": 20056,
+      "lac": 4078,
+      "mnc": 71,
+      "route_segment_id": 1101306,
+      "offset_km": 33.5
+    },
+    {
+      "cid": 20583,
+      "lac": 4078,
+      "mnc": 857,
+      "route_segment_id": 1101306,
+      "offset_km": 50.3
+    },
+    {
+      "cid": 21110,
+      "lac": 4078,
+      "mnc": 45,
+      "route_segment_id": 1101306,
+      "offset_km": 67.1
+    },
+    {
+      "cid": 21637,
+      "lac": 4078,
+      "mnc": 86,
+      "route_segment_id": 1101306,
+      "offset_km": 83.8
+    },
+    {
+      "cid": 22164,
+      "lac": 4079,
+      "mnc": 86,
+      "route_segment_id": 1101307,
+      "offset_km": 0
+    },
+    {
+      "cid": 22691,
+      "lac": 4079,
+      "mnc": 71,
+      "route_segment_id": 1101307,
+      "offset_km": 29.7
+    },
+    {
+      "cid": 23218,
+      "lac": 4079,
+      "mnc": 857,
+      "route_segment_id": 1101307,
+      "offset_km": 59.5
+    },
+    {
+      "cid": 23745,
+      "lac": 4079,
+      "mnc": 45,
+      "route_segment_id": 1101307,
+      "offset_km": 89.2
+    },
+    {
+      "cid": 24272,
+      "lac": 4079,
+      "mnc": 86,
+      "route_segment_id": 1101307,
+      "offset_km": 118.9
+    },
+    {
+      "cid": 24799,
+      "lac": 4079,
+      "mnc": 71,
+      "route_segment_id": 1101307,
+      "offset_km": 148.7
+    },
+    {
+      "cid": 25326,
+      "lac": 4080,
+      "mnc": 71,
+      "route_segment_id": 1101308,
+      "offset_km": 0
+    },
+    {
+      "cid": 25853,
+      "lac": 4080,
+      "mnc": 857,
+      "route_segment_id": 1101308,
+      "offset_km": 37.5
+    },
+    {
+      "cid": 26380,
+      "lac": 4080,
+      "mnc": 45,
+      "route_segment_id": 1101308,
+      "offset_km": 75.1
+    },
+    {
+      "cid": 26907,
+      "lac": 4080,
+      "mnc": 86,
+      "route_segment_id": 1101308,
+      "offset_km": 112.6
+    },
+    {
+      "cid": 27434,
+      "lac": 4080,
+      "mnc": 71,
+      "route_segment_id": 1101308,
+      "offset_km": 150.2
+    },
+    {
+      "cid": 27961,
+      "lac": 4080,
+      "mnc": 857,
+      "route_segment_id": 1101308,
+      "offset_km": 187.7
+    },
+    {
+      "cid": 28488,
+      "lac": 4081,
+      "mnc": 857,
+      "route_segment_id": 1101309,
+      "offset_km": 0
+    },
+    {
+      "cid": 29015,
+      "lac": 4081,
+      "mnc": 45,
+      "route_segment_id": 1101309,
+      "offset_km": 27.4
+    },
+    {
+      "cid": 29542,
+      "lac": 4081,
+      "mnc": 86,
+      "route_segment_id": 1101309,
+      "offset_km": 54.8
+    },
+    {
+      "cid": 30069,
+      "lac": 4081,
+      "mnc": 71,
+      "route_segment_id": 1101309,
+      "offset_km": 82.2
+    },
+    {
+      "cid": 30596,
+      "lac": 4081,
+      "mnc": 857,
+      "route_segment_id": 1101309,
+      "offset_km": 109.5
+    },
+    {
+      "cid": 31123,
+      "lac": 4081,
+      "mnc": 45,
+      "route_segment_id": 1101309,
+      "offset_km": 136.9
+    },
+    {
+      "cid": 31027,
+      "lac": 4145,
+      "mnc": 857,
+      "route_segment_id": 9010501,
+      "offset_km": 0
+    },
+    {
+      "cid": 31554,
+      "lac": 4145,
+      "mnc": 45,
+      "route_segment_id": 9010501,
+      "offset_km": 8.3
+    },
+    {
+      "cid": 32081,
+      "lac": 4145,
+      "mnc": 86,
+      "route_segment_id": 9010501,
+      "offset_km": 16.7
+    },
+    {
+      "cid": 32608,
+      "lac": 4145,
+      "mnc": 71,
+      "route_segment_id": 9010501,
+      "offset_km": 25
+    },
+    {
+      "cid": 33135,
+      "lac": 4146,
+      "mnc": 45,
+      "route_segment_id": 9010502,
+      "offset_km": 0
+    },
+    {
+      "cid": 33662,
+      "lac": 4146,
+      "mnc": 86,
+      "route_segment_id": 9010502,
+      "offset_km": 6.6
+    },
+    {
+      "cid": 34189,
+      "lac": 4146,
+      "mnc": 71,
+      "route_segment_id": 9010502,
+      "offset_km": 13.3
+    },
+    {
+      "cid": 41727,
+      "lac": 4102,
+      "mnc": 857,
+      "route_segment_id": 1230201,
+      "offset_km": 0
+    },
+    {
+      "cid": 42254,
+      "lac": 4102,
+      "mnc": 45,
+      "route_segment_id": 1230201,
+      "offset_km": 73.4
+    },
+    {
+      "cid": 42781,
+      "lac": 4102,
+      "mnc": 86,
+      "route_segment_id": 1230201,
+      "offset_km": 146.8
+    },
+    {
+      "cid": 43308,
+      "lac": 4102,
+      "mnc": 71,
+      "route_segment_id": 1230201,
+      "offset_km": 220.3
+    },
+    {
+      "cid": 43835,
+      "lac": 4102,
+      "mnc": 857,
+      "route_segment_id": 1230201,
+      "offset_km": 293.7
+    },
+    {
+      "cid": 44362,
+      "lac": 4102,
+      "mnc": 45,
+      "route_segment_id": 1230201,
+      "offset_km": 367.1
+    },
+    {
+      "cid": 44889,
+      "lac": 4103,
+      "mnc": 45,
+      "route_segment_id": 1230202,
+      "offset_km": 0
+    },
+    {
+      "cid": 45416,
+      "lac": 4103,
+      "mnc": 86,
+      "route_segment_id": 1230202,
+      "offset_km": 32.5
+    },
+    {
+      "cid": 45943,
+      "lac": 4103,
+      "mnc": 71,
+      "route_segment_id": 1230202,
+      "offset_km": 64.9
+    },
+    {
+      "cid": 46470,
+      "lac": 4103,
+      "mnc": 857,
+      "route_segment_id": 1230202,
+      "offset_km": 97.4
+    },
+    {
+      "cid": 46997,
+      "lac": 4103,
+      "mnc": 45,
+      "route_segment_id": 1230202,
+      "offset_km": 129.8
+    },
+    {
+      "cid": 47524,
+      "lac": 4103,
+      "mnc": 86,
+      "route_segment_id": 1230202,
+      "offset_km": 162.3
+    },
+    {
+      "cid": 48051,
+      "lac": 4104,
+      "mnc": 86,
+      "route_segment_id": 1230203,
+      "offset_km": 0
+    },
+    {
+      "cid": 48578,
+      "lac": 4104,
+      "mnc": 71,
+      "route_segment_id": 1230203,
+      "offset_km": 25.4
+    },
+    {
+      "cid": 49105,
+      "lac": 4104,
+      "mnc": 857,
+      "route_segment_id": 1230203,
+      "offset_km": 50.8
+    },
+    {
+      "cid": 49632,
+      "lac": 4104,
+      "mnc": 45,
+      "route_segment_id": 1230203,
+      "offset_km": 76.2
+    },
+    {
+      "cid": 50159,
+      "lac": 4104,
+      "mnc": 86,
+      "route_segment_id": 1230203,
+      "offset_km": 101.6
+    },
+    {
+      "cid": 50686,
+      "lac": 4104,
+      "mnc": 71,
+      "route_segment_id": 1230203,
+      "offset_km": 127
+    },
+    {
+      "cid": 51213,
+      "lac": 4105,
+      "mnc": 71,
+      "route_segment_id": 1230204,
+      "offset_km": 0
+    },
+    {
+      "cid": 51740,
+      "lac": 4105,
+      "mnc": 857,
+      "route_segment_id": 1230204,
+      "offset_km": 67.1
+    },
+    {
+      "cid": 52267,
+      "lac": 4105,
+      "mnc": 45,
+      "route_segment_id": 1230204,
+      "offset_km": 134.1
+    },
+    {
+      "cid": 52794,
+      "lac": 4105,
+      "mnc": 86,
+      "route_segment_id": 1230204,
+      "offset_km": 201.2
+    },
+    {
+      "cid": 53321,
+      "lac": 4105,
+      "mnc": 71,
+      "route_segment_id": 1230204,
+      "offset_km": 268.3
+    },
+    {
+      "cid": 53848,
+      "lac": 4105,
+      "mnc": 857,
+      "route_segment_id": 1230204,
+      "offset_km": 335.3
+    },
+    {
+      "cid": 54375,
+      "lac": 4106,
+      "mnc": 857,
+      "route_segment_id": 1230205,
+      "offset_km": 0
+    },
+    {
+      "cid": 54902,
+      "lac": 4106,
+      "mnc": 45,
+      "route_segment_id": 1230205,
+      "offset_km": 43.6
+    },
+    {
+      "cid": 55429,
+      "lac": 4106,
+      "mnc": 86,
+      "route_segment_id": 1230205,
+      "offset_km": 87.1
+    },
+    {
+      "cid": 55956,
+      "lac": 4106,
+      "mnc": 71,
+      "route_segment_id": 1230205,
+      "offset_km": 130.7
+    },
+    {
+      "cid": 56483,
+      "lac": 4106,
+      "mnc": 857,
+      "route_segment_id": 1230205,
+      "offset_km": 174.3
+    },
+    {
+      "cid": 57010,
+      "lac": 4106,
+      "mnc": 45,
+      "route_segment_id": 1230205,
+      "offset_km": 217.8
+    },
+    {
+      "cid": 47127,
+      "lac": 4156,
+      "mnc": 857,
+      "route_segment_id": 2243601,
+      "offset_km": 0
+    },
+    {
+      "cid": 47654,
+      "lac": 4156,
+      "mnc": 45,
+      "route_segment_id": 2243601,
+      "offset_km": 73.4
+    },
+    {
+      "cid": 48181,
+      "lac": 4156,
+      "mnc": 86,
+      "route_segment_id": 2243601,
+      "offset_km": 146.8
+    },
+    {
+      "cid": 48708,
+      "lac": 4156,
+      "mnc": 71,
+      "route_segment_id": 2243601,
+      "offset_km": 220.3
+    },
+    {
+      "cid": 49235,
+      "lac": 4156,
+      "mnc": 857,
+      "route_segment_id": 2243601,
+      "offset_km": 293.7
+    },
+    {
+      "cid": 49762,
+      "lac": 4156,
+      "mnc": 45,
+      "route_segment_id": 2243601,
+      "offset_km": 367.1
+    },
+    {
+      "cid": 50289,
+      "lac": 4157,
+      "mnc": 45,
+      "route_segment_id": 2243602,
+      "offset_km": 0
+    },
+    {
+      "cid": 50816,
+      "lac": 4157,
+      "mnc": 86,
+      "route_segment_id": 2243602,
+      "offset_km": 32.5
+    },
+    {
+      "cid": 51343,
+      "lac": 4157,
+      "mnc": 71,
+      "route_segment_id": 2243602,
+      "offset_km": 64.9
+    },
+    {
+      "cid": 51870,
+      "lac": 4157,
+      "mnc": 857,
+      "route_segment_id": 2243602,
+      "offset_km": 97.4
+    },
+    {
+      "cid": 52397,
+      "lac": 4157,
+      "mnc": 45,
+      "route_segment_id": 2243602,
+      "offset_km": 129.8
+    },
+    {
+      "cid": 52924,
+      "lac": 4157,
+      "mnc": 86,
+      "route_segment_id": 2243602,
+      "offset_km": 162.3
+    },
+    {
+      "cid": 53451,
+      "lac": 4158,
+      "mnc": 86,
+      "route_segment_id": 2243603,
+      "offset_km": 0
+    },
+    {
+      "cid": 53978,
+      "lac": 4158,
+      "mnc": 71,
+      "route_segment_id": 2243603,
+      "offset_km": 20.6
+    },
+    {
+      "cid": 54505,
+      "lac": 4158,
+      "mnc": 857,
+      "route_segment_id": 2243603,
+      "offset_km": 41.2
+    },
+    {
+      "cid": 55032,
+      "lac": 4158,
+      "mnc": 45,
+      "route_segment_id": 2243603,
+      "offset_km": 61.8
+    },
+    {
+      "cid": 55559,
+      "lac": 4158,
+      "mnc": 86,
+      "route_segment_id": 2243603,
+      "offset_km": 82.5
+    },
+    {
+      "cid": 56086,
+      "lac": 4158,
+      "mnc": 71,
+      "route_segment_id": 2243603,
+      "offset_km": 103.1
+    },
+    {
+      "cid": 56727,
+      "lac": 4162,
+      "mnc": 857,
+      "route_segment_id": 1200201,
+      "offset_km": 0
+    },
+    {
+      "cid": 57254,
+      "lac": 4162,
+      "mnc": 45,
+      "route_segment_id": 1200201,
+      "offset_km": 32.4
+    },
+    {
+      "cid": 57781,
+      "lac": 4162,
+      "mnc": 86,
+      "route_segment_id": 1200201,
+      "offset_km": 64.9
+    },
+    {
+      "cid": 58308,
+      "lac": 4162,
+      "mnc": 71,
+      "route_segment_id": 1200201,
+      "offset_km": 97.3
+    },
+    {
+      "cid": 58835,
+      "lac": 4162,
+      "mnc": 857,
+      "route_segment_id": 1200201,
+      "offset_km": 129.7
+    },
+    {
+      "cid": 59362,
+      "lac": 4162,
+      "mnc": 45,
+      "route_segment_id": 1200201,
+      "offset_km": 162.2
+    },
+    {
+      "cid": 59889,
+      "lac": 4163,
+      "mnc": 45,
+      "route_segment_id": 1200202,
+      "offset_km": 0
+    },
+    {
+      "cid": 60416,
+      "lac": 4163,
+      "mnc": 86,
+      "route_segment_id": 1200202,
+      "offset_km": 84.5
+    },
+    {
+      "cid": 60943,
+      "lac": 4163,
+      "mnc": 71,
+      "route_segment_id": 1200202,
+      "offset_km": 169.1
+    },
+    {
+      "cid": 61470,
+      "lac": 4163,
+      "mnc": 857,
+      "route_segment_id": 1200202,
+      "offset_km": 253.6
+    },
+    {
+      "cid": 61997,
+      "lac": 4163,
+      "mnc": 45,
+      "route_segment_id": 1200202,
+      "offset_km": 338.1
+    },
+    {
+      "cid": 62524,
+      "lac": 4163,
+      "mnc": 86,
+      "route_segment_id": 1200202,
+      "offset_km": 422.7
+    },
+    {
+      "cid": 44527,
+      "lac": 4100,
+      "mnc": 857,
+      "route_segment_id": 1284001,
+      "offset_km": 0
+    },
+    {
+      "cid": 45054,
+      "lac": 4100,
+      "mnc": 45,
+      "route_segment_id": 1284001,
+      "offset_km": 72.9
+    },
+    {
+      "cid": 45581,
+      "lac": 4100,
+      "mnc": 86,
+      "route_segment_id": 1284001,
+      "offset_km": 145.8
+    },
+    {
+      "cid": 46108,
+      "lac": 4100,
+      "mnc": 71,
+      "route_segment_id": 1284001,
+      "offset_km": 218.7
+    },
+    {
+      "cid": 46635,
+      "lac": 4100,
+      "mnc": 857,
+      "route_segment_id": 1284001,
+      "offset_km": 291.5
+    },
+    {
+      "cid": 47162,
+      "lac": 4100,
+      "mnc": 45,
+      "route_segment_id": 1284001,
+      "offset_km": 364.4
+    },
+    {
+      "cid": 47689,
+      "lac": 4101,
+      "mnc": 45,
+      "route_segment_id": 1284002,
+      "offset_km": 0
+    },
+    {
+      "cid": 48216,
+      "lac": 4101,
+      "mnc": 86,
+      "route_segment_id": 1284002,
+      "offset_km": 74
+    },
+    {
+      "cid": 48743,
+      "lac": 4101,
+      "mnc": 71,
+      "route_segment_id": 1284002,
+      "offset_km": 148
+    },
+    {
+      "cid": 49270,
+      "lac": 4101,
+      "mnc": 857,
+      "route_segment_id": 1284002,
+      "offset_km": 222
+    },
+    {
+      "cid": 49797,
+      "lac": 4101,
+      "mnc": 45,
+      "route_segment_id": 1284002,
+      "offset_km": 295.9
+    },
+    {
+      "cid": 50324,
+      "lac": 4101,
+      "mnc": 86,
+      "route_segment_id": 1284002,
+      "offset_km": 369.9
+    },
+    {
+      "cid": 50851,
+      "lac": 4102,
+      "mnc": 86,
+      "route_segment_id": 1284003,
+      "offset_km": 0
+    },
+    {
+      "cid": 51378,
+      "lac": 4102,
+      "mnc": 71,
+      "route_segment_id": 1284003,
+      "offset_km": 58.2
+    },
+    {
+      "cid": 51905,
+      "lac": 4102,
+      "mnc": 857,
+      "route_segment_id": 1284003,
+      "offset_km": 116.5
+    },
+    {
+      "cid": 52432,
+      "lac": 4102,
+      "mnc": 45,
+      "route_segment_id": 1284003,
+      "offset_km": 174.7
+    },
+    {
+      "cid": 52959,
+      "lac": 4102,
+      "mnc": 86,
+      "route_segment_id": 1284003,
+      "offset_km": 232.9
+    },
+    {
+      "cid": 53486,
+      "lac": 4102,
+      "mnc": 71,
+      "route_segment_id": 1284003,
+      "offset_km": 291.2
+    },
+    {
+      "cid": 54013,
+      "lac": 4103,
+      "mnc": 71,
+      "route_segment_id": 1284004,
+      "offset_km": 0
+    },
+    {
+      "cid": 54540,
+      "lac": 4103,
+      "mnc": 857,
+      "route_segment_id": 1284004,
+      "offset_km": 71.9
+    },
+    {
+      "cid": 55067,
+      "lac": 4103,
+      "mnc": 45,
+      "route_segment_id": 1284004,
+      "offset_km": 143.8
+    },
+    {
+      "cid": 55594,
+      "lac": 4103,
+      "mnc": 86,
+      "route_segment_id": 1284004,
+      "offset_km": 215.8
+    },
+    {
+      "cid": 56121,
+      "lac": 4103,
+      "mnc": 71,
+      "route_segment_id": 1284004,
+      "offset_km": 287.7
+    },
+    {
+      "cid": 56648,
+      "lac": 4103,
+      "mnc": 857,
+      "route_segment_id": 1284004,
+      "offset_km": 359.6
+    },
+    {
+      "cid": 41827,
+      "lac": 4163,
+      "mnc": 857,
+      "route_segment_id": 1272301,
+      "offset_km": 0
+    },
+    {
+      "cid": 42354,
+      "lac": 4163,
+      "mnc": 45,
+      "route_segment_id": 1272301,
+      "offset_km": 4.9
+    },
+    {
+      "cid": 42881,
+      "lac": 4164,
+      "mnc": 45,
+      "route_segment_id": 1272302,
+      "offset_km": 0
+    },
+    {
+      "cid": 43408,
+      "lac": 4164,
+      "mnc": 86,
+      "route_segment_id": 1272302,
+      "offset_km": 95.6
+    },
+    {
+      "cid": 43935,
+      "lac": 4164,
+      "mnc": 71,
+      "route_segment_id": 1272302,
+      "offset_km": 191.2
+    },
+    {
+      "cid": 44462,
+      "lac": 4164,
+      "mnc": 857,
+      "route_segment_id": 1272302,
+      "offset_km": 286.8
+    },
+    {
+      "cid": 44989,
+      "lac": 4164,
+      "mnc": 45,
+      "route_segment_id": 1272302,
+      "offset_km": 382.4
+    },
+    {
+      "cid": 45516,
+      "lac": 4164,
+      "mnc": 86,
+      "route_segment_id": 1272302,
+      "offset_km": 478
+    },
+    {
+      "cid": 46043,
+      "lac": 4165,
+      "mnc": 86,
+      "route_segment_id": 1272303,
+      "offset_km": 0
+    },
+    {
+      "cid": 46570,
+      "lac": 4165,
+      "mnc": 71,
+      "route_segment_id": 1272303,
+      "offset_km": 65.3
+    },
+    {
+      "cid": 47097,
+      "lac": 4165,
+      "mnc": 857,
+      "route_segment_id": 1272303,
+      "offset_km": 130.5
+    },
+    {
+      "cid": 47624,
+      "lac": 4165,
+      "mnc": 45,
+      "route_segment_id": 1272303,
+      "offset_km": 195.8
+    },
+    {
+      "cid": 48151,
+      "lac": 4165,
+      "mnc": 86,
+      "route_segment_id": 1272303,
+      "offset_km": 261
+    },
+    {
+      "cid": 48678,
+      "lac": 4165,
+      "mnc": 71,
+      "route_segment_id": 1272303,
+      "offset_km": 326.3
+    },
+    {
+      "cid": 49205,
+      "lac": 4166,
+      "mnc": 71,
+      "route_segment_id": 1272304,
+      "offset_km": 0
+    },
+    {
+      "cid": 49732,
+      "lac": 4166,
+      "mnc": 857,
+      "route_segment_id": 1272304,
+      "offset_km": 84.5
+    },
+    {
+      "cid": 50259,
+      "lac": 4166,
+      "mnc": 45,
+      "route_segment_id": 1272304,
+      "offset_km": 169.1
+    },
+    {
+      "cid": 50786,
+      "lac": 4166,
+      "mnc": 86,
+      "route_segment_id": 1272304,
+      "offset_km": 253.6
+    },
+    {
+      "cid": 51313,
+      "lac": 4166,
+      "mnc": 71,
+      "route_segment_id": 1272304,
+      "offset_km": 338.1
+    },
+    {
+      "cid": 51840,
+      "lac": 4166,
+      "mnc": 857,
+      "route_segment_id": 1272304,
+      "offset_km": 422.7
+    },
+    {
+      "cid": 52367,
+      "lac": 4167,
+      "mnc": 857,
+      "route_segment_id": 1272305,
+      "offset_km": 0
+    },
+    {
+      "cid": 52894,
+      "lac": 4167,
+      "mnc": 45,
+      "route_segment_id": 1272305,
+      "offset_km": 32.4
+    },
+    {
+      "cid": 53421,
+      "lac": 4167,
+      "mnc": 86,
+      "route_segment_id": 1272305,
+      "offset_km": 64.9
+    },
+    {
+      "cid": 53948,
+      "lac": 4167,
+      "mnc": 71,
+      "route_segment_id": 1272305,
+      "offset_km": 97.3
+    },
+    {
+      "cid": 54475,
+      "lac": 4167,
+      "mnc": 857,
+      "route_segment_id": 1272305,
+      "offset_km": 129.7
+    },
+    {
+      "cid": 55002,
+      "lac": 4167,
+      "mnc": 45,
+      "route_segment_id": 1272305,
+      "offset_km": 162.2
+    },
+    {
+      "cid": 30927,
+      "lac": 4174,
+      "mnc": 857,
+      "route_segment_id": 2083401,
+      "offset_km": 0
+    },
+    {
+      "cid": 31454,
+      "lac": 4174,
+      "mnc": 45,
+      "route_segment_id": 2083401,
+      "offset_km": 58.4
+    },
+    {
+      "cid": 31981,
+      "lac": 4174,
+      "mnc": 86,
+      "route_segment_id": 2083401,
+      "offset_km": 116.8
+    },
+    {
+      "cid": 32508,
+      "lac": 4174,
+      "mnc": 71,
+      "route_segment_id": 2083401,
+      "offset_km": 175.3
+    },
+    {
+      "cid": 33035,
+      "lac": 4174,
+      "mnc": 857,
+      "route_segment_id": 2083401,
+      "offset_km": 233.7
+    },
+    {
+      "cid": 33562,
+      "lac": 4174,
+      "mnc": 45,
+      "route_segment_id": 2083401,
+      "offset_km": 292.1
+    },
+    {
+      "cid": 34089,
+      "lac": 4175,
+      "mnc": 45,
+      "route_segment_id": 2083402,
+      "offset_km": 0
+    },
+    {
+      "cid": 34616,
+      "lac": 4175,
+      "mnc": 86,
+      "route_segment_id": 2083402,
+      "offset_km": 58.2
+    },
+    {
+      "cid": 35143,
+      "lac": 4175,
+      "mnc": 71,
+      "route_segment_id": 2083402,
+      "offset_km": 116.5
+    },
+    {
+      "cid": 35670,
+      "lac": 4175,
+      "mnc": 857,
+      "route_segment_id": 2083402,
+      "offset_km": 174.7
+    },
+    {
+      "cid": 36197,
+      "lac": 4175,
+      "mnc": 45,
+      "route_segment_id": 2083402,
+      "offset_km": 232.9
+    },
+    {
+      "cid": 36724,
+      "lac": 4175,
+      "mnc": 86,
+      "route_segment_id": 2083402,
+      "offset_km": 291.2
+    },
+    {
+      "cid": 45227,
+      "lac": 4077,
+      "mnc": 857,
+      "route_segment_id": 1263701,
+      "offset_km": 0
+    },
+    {
+      "cid": 45754,
+      "lac": 4077,
+      "mnc": 45,
+      "route_segment_id": 1263701,
+      "offset_km": 8.3
+    },
+    {
+      "cid": 46281,
+      "lac": 4077,
+      "mnc": 86,
+      "route_segment_id": 1263701,
+      "offset_km": 16.5
+    },
+    {
+      "cid": 46808,
+      "lac": 4078,
+      "mnc": 45,
+      "route_segment_id": 1263702,
+      "offset_km": 0
+    },
+    {
+      "cid": 47335,
+      "lac": 4078,
+      "mnc": 86,
+      "route_segment_id": 1263702,
+      "offset_km": 78.1
+    },
+    {
+      "cid": 47862,
+      "lac": 4078,
+      "mnc": 71,
+      "route_segment_id": 1263702,
+      "offset_km": 156.2
+    },
+    {
+      "cid": 48389,
+      "lac": 4078,
+      "mnc": 857,
+      "route_segment_id": 1263702,
+      "offset_km": 234.3
+    },
+    {
+      "cid": 48916,
+      "lac": 4078,
+      "mnc": 45,
+      "route_segment_id": 1263702,
+      "offset_km": 312.4
+    },
+    {
+      "cid": 49443,
+      "lac": 4078,
+      "mnc": 86,
+      "route_segment_id": 1263702,
+      "offset_km": 390.5
+    },
+    {
+      "cid": 39627,
+      "lac": 4171,
+      "mnc": 857,
+      "route_segment_id": 6601101,
+      "offset_km": 0
+    },
+    {
+      "cid": 40154,
+      "lac": 4171,
+      "mnc": 45,
+      "route_segment_id": 6601101,
+      "offset_km": 21.6
+    },
+    {
+      "cid": 40681,
+      "lac": 4171,
+      "mnc": 86,
+      "route_segment_id": 6601101,
+      "offset_km": 43.2
+    },
+    {
+      "cid": 41208,
+      "lac": 4171,
+      "mnc": 71,
+      "route_segment_id": 6601101,
+      "offset_km": 64.8
+    },
+    {
+      "cid": 41735,
+      "lac": 4171,
+      "mnc": 857,
+      "route_segment_id": 6601101,
+      "offset_km": 86.3
+    },
+    {
+      "cid": 42262,
+      "lac": 4171,
+      "mnc": 45,
+      "route_segment_id": 6601101,
+      "offset_km": 107.9
+    }
+  ]
+}
