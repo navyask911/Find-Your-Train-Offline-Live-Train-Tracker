@@ -26,7 +26,7 @@ Only the first two databases are installed from assets and eligible for manifest
 
 ## Data build
 
-The root scripts download HDX railway lines/points and an optional DataMeet community timetable snapshot, then write Room-compatible SQLite databases. See [../scripts/README.md](../scripts/README.md).
+The root scripts download the available HDX railway GeoJSON layer and the optional DataMeet community timetable/station snapshot, then write Room-compatible SQLite databases. The current HDX package does not expose a separate station-point GeoJSON; DataMeet station features supply station coordinates in real timetable mode. See [../scripts/README.md](../scripts/README.md).
 
 To replace the sample assets with locally generated data:
 

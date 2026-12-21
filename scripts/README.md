@@ -9,7 +9,7 @@ python3 scripts/download_hdx_railways.py --output-dir data/hdx
 python3 scripts/download_schedule_data.py --output-dir data
 ```
 
-The HDX downloader resolves the public HOTOSM India Railways dataset metadata and fetches its line and point/station GeoJSON resources. DataMeet supplies a community schedule/station snapshot in JSON and declares that dataset CC0. The DataMeet timetable is not live authoritative railway data; verify its currency and completeness before relying on it for actual travel.
+The HDX downloader resolves the public HOTOSM India Railways dataset metadata and fetches the available railway GeoJSON resource. The current HDX package lists one GeoJSON railway layer and no separate station-point GeoJSON. The DataMeet station JSON/GeoJSON supplies station coordinates in real timetable mode and declares that dataset CC0. The DataMeet timetable is not live authoritative railway data; verify its currency and completeness before relying on it for actual travel.
 
 OpenCelliD bulk country exports require an account API token. To have the optional script fetch MCC 404 and 405 exports, set `OPENCELLID_API_TOKEN` in your environment (or as a GitHub Actions repository secret) and run:
 
@@ -30,7 +30,7 @@ python3 scripts/build_databases.py \
 python3 scripts/verify_databases.py --db-dir dist/db
 ```
 
-The builder accepts either `--out-dir` or `--output-dir`. It automatically discovers MCC 404/405 CSV or CSV.GZ files under `data/`. With no OpenCelliD exports, seed mode retains only the bundled demo cell fingerprints and labels this clearly in build output. HDX lines are used for rail-corridor filtering; HDX points can backfill known seed station coordinates and platform hints.
+The builder accepts either `--out-dir` or `--output-dir`. It automatically discovers MCC 404/405 CSV or CSV.GZ files under `data/`. With no OpenCelliD exports, seed mode retains only the bundled demo cell fingerprints and labels this clearly in build output. The HDX GeoJSON is ingested for railway linework and any point features it contains. The DataMeet stations GeoJSON provides station coordinates for the real timetable; if a future HDX point export is published, the downloader will also ingest it.
 
 ## Full timetable build
 
