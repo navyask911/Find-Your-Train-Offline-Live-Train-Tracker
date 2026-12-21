@@ -110,11 +110,18 @@ jobs:
 
       - name: Run bundled SQLite FTS5 instrumentation test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # The hosted Linux runner used by this job has no KVM accelerator.
+          # Android Emulator otherwise exits immediately with "-accel off is not supported".
+          # This opt-in explicitly enables the emulator's software TCG CPU backend.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Upload app-debug.apk
