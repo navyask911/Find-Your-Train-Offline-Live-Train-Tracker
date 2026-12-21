@@ -1,20 +1,123 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Find Your Train
 
-# Run and deploy your AI Studio app
+**Offline-first Indian Railways Android companion** built with Kotlin, Jetpack Compose, Room, SQLite FTS5, and a Python offline-data pipeline.
 
-This contains everything you need to run your app locally.
+> **Privately maintained app; not affiliated with Indian Railways or IRCTC**
 
-View your app in AI Studio: https://ai.studio/apps/2d8d3bad-b39f-418b-b7c0-d73f7bf1b711
+Find Your Train is designed to keep essential journey data available without requiring a constant network connection. Train and station search, local PNR storage, and cell-tower fingerprint matching use on-device SQLite databases. Network access is limited to user-initiated external PNR enquiry, optional database updates, and explicitly opted-in community reports.
 
-## Run Locally
+## Features
 
-**Prerequisites:**  Node.js
+- **Offline train and station search:** typo-tolerant search backed by SQLite FTS5.
+- **Offline cell-tower tracking:** reads cellular identifiers through Android Telephony APIs and looks them up locally; a rolling handover buffer smooths movement estimates and dead-reckoning covers temporary tower gaps.
+- **Local PNR vault:** PNRs and recent searches are stored in a separate on-device Room database. They are not sent to the community backend or included in cell pings.
+- **Manual PNR enquiry:** saved PNR chips can fill the PNR input on the official Indian Railways enquiry page; the user completes the captcha and submits manually.
+- **Destination alarms and reminders:** on-device notifications and WorkManager reminders.
+- **Community platform confirmation:** optional, user-triggered reports can contribute to platform consensus.
+- **Database updates:** the app can retrieve a small version manifest and replace only the public timetable and tower databases. The personal database is never part of this updater.
+- **22 languages:** English, Spanish, Portuguese (Brazil), Hindi, Arabic (RTL), German, French, Japanese, Korean, Italian, Indonesian, Russian, Turkish, Vietnamese, Thai, Simplified Chinese, Dutch, Bengali, Telugu, Tamil, Malayalam, and Kannada.
 
+## Offline architecture and database layout
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+The Android app keeps three distinct Room/SQLite databases:
+
+| Database | Purpose | Contents | Update policy |
+|---|---|---|---|
+| `timetable.db` | Read-mostly rail data | `stations`, `stations_fts` (FTS5), `trains`, `schedules`, `coach_layouts`, `platform_data` | Bundled at install; replaceable via signed-off data manifest |
+| `towers.db` | Offline cell-fingerprint lookup | `cell_towers` keyed by CID, LAC, and MNC, with route segment and offset | Bundled at install; replaceable via data manifest |
+| `user_data.db` | Personal data | `saved_pnrs`, `recent_searches` | Local read/write only; never overwritten by public data updates |
+
+### Cell-tower flow
+
+1. While tracking is enabled, Android provides the serving/observed cell metadata through `TelephonyManager`.
+2. The app queries the local `towers.db` by cellular identifiers. The lookup does not require GPS or a network geolocation API.
+3. Matched route segments feed the rolling five-cell tracker, which estimates direction, speed, and distance. A dead-reckoning estimate can bridge short periods without a new cell match.
+4. Sharing a live train ping is a separate opt-in. The default is off. When the rider enables it, the payload contains only train number and cell identifiers (CID/LAC and optional MNC), not a PNR or GPS coordinates.
+
+The offline matcher depends on the quality and geographic coverage of the cell-tower dataset. An empty or sample-sized tower database cannot provide nationwide live tracking.
+
+## Data sources and current coverage
+
+- **Railway geometry:** OpenStreetMap / Humanitarian OpenStreetMap Team (HOT) railway exports distributed by HDX. The pipeline uses lines for rail-corridor filtering and point/station features for coordinate backfill.
+- **Cell towers:** OpenCelliD MCC 404/405 country exports, licensed CC BY-SA 4.0. Bulk exports require an OpenCelliD account API access token; keep that token outside source control.
+- **Community timetable option:** DataMeet's Indian Railways schedule/station snapshot is declared CC0 by its source repository. It is community-maintained and may be stale; validate it before operational travel use.
+
+HDX contains railway geometry; it does not supply train stop times. The included seed file is intentionally small (54 stations, 24 trains, and 574 sample cell fingerprints) and is suitable for a demonstration build only. If the full DataMeet schedule download succeeds in CI, the generated timetable uses that community snapshot. If OpenCelliD MCC files are not supplied, a real-timetable build writes an empty `towers.db`; cell-tower matching then remains unavailable until those exports are added. Do not treat sample data or missing tower coverage as complete India coverage.
+
+## Build and test the Android app
+
+Requirements: Android SDK, JDK 17, and a network connection for the first Gradle dependency download.
+
+```bash
+cd android
+./gradlew test assembleDebug
+```
+
+The debug APK is written to:
+
+`android/app/build/outputs/apk/debug/app-debug.apk`
+
+The repository includes a Gradle 8.9 wrapper, which is compatible with Android Gradle Plugin 8.7.x. The app uses Java 17.
+
+## Download the APK from GitHub Actions
+
+A workflow named **Android Debug APK** runs on every push to `main`, on pull requests targeting `main`, and when manually dispatched.
+
+1. Open the repository's **Actions** tab: [GitHub Actions](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions).
+2. Select the latest successful **Android Debug APK** run.
+3. In the run summary, scroll to **Artifacts** and choose **app-debug-apk**.
+4. Download the ZIP, extract it, and install `app-debug.apk` on your Android phone. You may need to allow installation from the browser or file manager you used.
+
+This is a debug-signed APK for testing, not a Play Store release. The workflow also uploads an `offline-database-bundle` artifact containing the generated databases and manifest.
+
+## Offline database pipeline
+
+See [scripts/README.md](scripts/README.md) for download and build commands. The automated workflow attempts to fetch the public HDX GeoJSON layers and the DataMeet timetable snapshot, then builds and verifies SQLite databases. OpenCelliD MCC 404/405 CSV files placed under the local `data/` directory are automatically included.
+
+The generated GitHub Pages manifest URL configured in Android is:
+
+`https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker/manifest.json`
+
+GitHub Pages must be enabled and the generated manifest published at that path before over-the-air database updates can succeed. Compressed database files must also be published at the URLs listed in that manifest.
+
+## Project phases
+
+| Phase | Scope |
+|---|---|
+| 1 — Foundation & offline timetable | Android project, Room schema, station/train search, SQLite FTS5 |
+| 2 — PNR manager & autofill | Separate local PNR vault, archive rules, official enquiry hand-off |
+| 3 — Data pipeline & updater | Python builders, OpenCelliD/HDX ingestion, compressed database manifest |
+| 4 — Offline tracking & alarms | Telephony cell matching, smoothing, dead-reckoning, destination alerts |
+| 5 — Community confirmation | Opt-in live pings, manual station events, platform verification |
+| 6 — Field testing | Device and corridor coverage testing, data-quality review |
+| 7 — Compliance & release | Privacy/legal review, optional ads integration, release signing and store preparation |
+
+## Configuration
+
+The Android offline features do not need Supabase, AdMob, or a release keystore.
+
+Optional future configuration values:
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY`: enable the optional community backend. The app currently defaults both values to empty.
+- `ADMOB_APP_ID` and `ADMOB_BANNER_AD_UNIT_ID`: future AdMob integration values. The current Android source contains an ad-slot placeholder and does not ship the Google Mobile Ads SDK.
+- `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`: release-signing secrets for a future release workflow. No release keystore is needed for the debug APK.
+
+Never commit private tokens, keystore files, or passwords.
+
+## Web preview
+
+The `src/` directory contains a Vite/React preview of the product experience and its 22-language copy. It is separate from the native Android app.
+
+```bash
+npm install
+npm run dev
+```
+
+## Privacy, attribution, and licensing
+
+- Personal PNR data remains in `user_data.db` on-device. Android backup is disabled in the app manifest.
+- Cell-tower matching runs against the bundled local database; community transmission is separately opt-in.
+- No personal data is sold.
+- OpenCelliD data is CC BY-SA 4.0. OpenStreetMap / HOT data distributed by HDX is ODbL. The DataMeet schedule snapshot is CC0 as declared by its repository.
+- App source code is covered by the MIT License. Third-party data and library terms remain separate.
+
+Read [PRIVACY_POLICY.md](PRIVACY_POLICY.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [LICENSE](LICENSE) before redistribution.

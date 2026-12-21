@@ -1188,16 +1188,16 @@ def write_manifest(
     repo_url: str,
     timetable_meta: Dict[str, object],
     towers_meta: Dict[str, object],
+    manifest_base_url: str,
 ) -> Path:
-    base = repo_url.rstrip("/")
-    tag = f"v{version // 100}.{version % 100:02d}"
+    base = manifest_base_url.rstrip("/")
     manifest = {
         "timetable_version": version,
-        "timetable_url": f"{base}/releases/download/{tag}/timetable.db.gz",
+        "timetable_url": f"{base}/timetable.db.gz",
         "timetable_size_bytes": timetable_meta["gz_bytes"],
         "timetable_sha256": timetable_meta["sha256"],
         "towers_version": version,
-        "towers_url": f"{base}/releases/download/{tag}/towers.db.gz",
+        "towers_url": f"{base}/towers.db.gz",
         "towers_size_bytes": towers_meta["gz_bytes"],
         "towers_sha256": towers_meta["sha256"],
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -1205,6 +1205,27 @@ def write_manifest(
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest_path
+
+
+
+def discover_opencellid_inputs(
+    explicit_paths: Sequence[Path],
+    data_dir: Path = Path("data"),
+) -> List[Path]:
+    """Use explicit OpenCelliD CSVs or discover MCC 404/405 exports in data/."""
+    candidates = list(explicit_paths)
+    if not candidates and data_dir.exists():
+        candidates = [p for p in data_dir.rglob("*") if p.is_file()]
+
+    found: List[Path] = []
+    for path in candidates:
+        lower = path.name.lower()
+        if not path.is_file() or not lower.endswith((".csv", ".csv.gz", ".gz")):
+            continue
+        has_india_mcc = re.search(r"(^|[^0-9])(404|405)([^0-9]|$)", lower) is not None
+        if explicit_paths or has_india_mcc:
+            found.append(path)
+    return sorted(set(found))
 
 
 def main() -> int:
@@ -1243,7 +1264,7 @@ def main() -> int:
         help="Optional extra OSM Overpass JSON/GeoJSON railway=platform dump",
     )
     parser.add_argument("--max-dist-km", type=float, default=2.5, help="Rail corridor buffer in km (default: 2.5)")
-    parser.add_argument("--out-dir", type=Path, default=Path("scripts/out"), help="Output directory")
+    parser.add_argument("--out-dir", "--output-dir", dest="out_dir", type=Path, default=Path("scripts/out"), help="Output directory")
     parser.add_argument(
         "--copy-assets-dir",
         type=Path,
@@ -1252,13 +1273,24 @@ def main() -> int:
     parser.add_argument("--version", type=int, default=202612, help="Integer version (e.g. YYYYMM)")
     parser.add_argument(
         "--repo-url",
-        default="https://github.com/<your-username>/<your-repo>",
-        help="GitHub repository URL for manifest.json release download links",
+        default="https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker",
+        help="GitHub repository URL for project metadata",
+    )
+    parser.add_argument(
+        "--manifest-base-url",
+        default="https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker",
+        help="Public base URL where manifest.json and both .db.gz files will be hosted",
     )
     args = parser.parse_args()
 
     out_dir: Path = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    opencellid_inputs = discover_opencellid_inputs(args.opencellid)
+
+    hdx_inputs: List[Path] = list(args.hdx_railways)
+    if args.osm_platforms and args.osm_platforms.exists():
+        hdx_inputs.append(args.osm_platforms)
 
     if args.mode == "seed":
         if not args.seed_json.exists():
@@ -1270,32 +1302,70 @@ def main() -> int:
         schedules = data["schedules"]
         coach_layouts = data.get("coach_layouts", [])
         platform_data = data.get("platform_data", [])
-        towers = [
+        seed_towers = [
             (int(t["cid"]), int(t["lac"]), int(t["mnc"]), int(t["route_segment_id"]), float(t["offset_km"]))
             for t in data["cell_towers"]
         ]
+
+        hdx_track_edges: List[TrackEdge] = []
+        if hdx_inputs:
+            hdx_track_edges, hdx_platforms, backfilled = load_hdx_railways(
+                hdx_inputs, stations, schedules
+            )
+            existing = {
+                (int(p["train_no"]), str(p["station_code"]).upper())
+                for p in platform_data
+            }
+            for platform in hdx_platforms:
+                key = (int(platform["train_no"]), str(platform["station_code"]).upper())
+                if key not in existing:
+                    platform_data.append(platform)
+                    existing.add(key)
+            print(
+                f"[hdx] Applied real rail geometry to the seed timetable; "
+                f"{backfilled:,} station coordinates backfilled."
+            )
+
+        if opencellid_inputs:
+            towers = filter_opencellid_towers(
+                opencellid_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+            )
+            if not towers:
+                print(
+                    "[towers] WARNING: No OpenCelliD towers matched the rail corridor; "
+                    "writing an empty towers DB rather than mislabelling seed fingerprints."
+                )
+        else:
+            towers = seed_towers
+            print(
+                "[towers] OpenCelliD MCC 404/405 CSVs not found in data/; "
+                "keeping bundled seed fingerprints. This is not nationwide coverage."
+            )
     else:
         if not args.schedules or not args.schedules.exists():
             print("ERROR: --schedules is required in --mode real", file=sys.stderr)
             return 1
-        if not args.opencellid:
-            print("ERROR: --opencellid CSV(.gz) file(s) required in --mode real", file=sys.stderr)
-            return 1
 
         stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations)
-
-        hdx_inputs: List[Path] = list(args.hdx_railways)
-        if args.osm_platforms and args.osm_platforms.exists():
-            hdx_inputs.append(args.osm_platforms)
-
         hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
-        towers = filter_opencellid_towers(
-            args.opencellid,
-            stations,
-            schedules,
-            hdx_track_edges=hdx_track_edges,
-            max_dist_km=args.max_dist_km,
-        )
+        if opencellid_inputs:
+            towers = filter_opencellid_towers(
+                opencellid_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+            )
+        else:
+            towers = []
+            print(
+                "[towers] OpenCelliD MCC 404/405 CSVs not found in data/; "
+                "towers.db will be empty. Add country exports to enable offline cell matching."
+            )
 
     timetable_db = out_dir / "timetable.db"
     towers_db = out_dir / "towers.db"
@@ -1311,7 +1381,7 @@ def main() -> int:
 
     tt_meta = finalize_and_compress(timetable_db, out_dir / "timetable.db.gz")
     tw_meta = finalize_and_compress(towers_db, out_dir / "towers.db.gz")
-    manifest_path = write_manifest(out_dir, args.version, args.repo_url, tt_meta, tw_meta)
+    manifest_path = write_manifest(out_dir, args.version, args.repo_url, tt_meta, tw_meta, args.manifest_base_url)
 
     if args.copy_assets_dir:
         args.copy_assets_dir.mkdir(parents=True, exist_ok=True)

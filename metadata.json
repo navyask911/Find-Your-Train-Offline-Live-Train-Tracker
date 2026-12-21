@@ -1,6 +1,5 @@
 {
   "name": "Find Your Train — Offline Live Train Tracker",
-  "description": "Privacy-first Indian Railways companion for offline FTS5 schedule search, cell-tower live tracking, local PNR autofill, crowdsourced platforms, and destination alarms.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "Privacy-first Indian Railways companion for offline FTS5 schedule search, local cell-tower matching, on-device PNR storage, opt-in community platform reports, and destination alarms.",
+  "requestFramePermissions": []
 }
