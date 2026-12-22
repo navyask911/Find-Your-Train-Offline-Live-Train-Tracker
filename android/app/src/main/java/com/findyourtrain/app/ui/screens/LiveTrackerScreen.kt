@@ -69,6 +69,7 @@ import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
 import com.findyourtrain.app.ui.theme.RailBlue
@@ -179,7 +180,16 @@ fun LiveTrackerScreen(
 
     LaunchedEffect(trainNo) {
         if (trainNo > 0) {
-            userDb.dao().saveActiveLiveTrain(trainNo, System.currentTimeMillis())
+            val openedAt = System.currentTimeMillis()
+            val existing = userDb.dao().getSavedLiveTrain(trainNo)
+            userDb.dao().upsertSavedLiveTrain(
+                SavedLiveTrainEntity(
+                    trainNo = trainNo,
+                    addedAt = existing?.addedAt ?: openedAt,
+                    lastOpenedAt = openedAt,
+                    isCompleted = false
+                )
+            )
         }
         stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
         trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127

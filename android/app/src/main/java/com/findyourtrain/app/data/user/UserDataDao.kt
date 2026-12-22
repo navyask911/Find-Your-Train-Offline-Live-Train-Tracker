@@ -47,16 +47,11 @@ interface UserDataDao {
     @Query("SELECT * FROM saved_live_trains WHERE is_completed = 0 ORDER BY last_opened_at DESC")
     fun observeActiveLiveTrains(): Flow<List<SavedLiveTrainEntity>>
 
-    @Query(
-        """
-        INSERT INTO saved_live_trains (train_no, added_at, last_opened_at, is_completed)
-        VALUES (:trainNo, :nowMs, :nowMs, 0)
-        ON CONFLICT(train_no) DO UPDATE SET
-            last_opened_at = excluded.last_opened_at,
-            is_completed = 0
-        """
-    )
-    suspend fun saveActiveLiveTrain(trainNo: Int, nowMs: Long)
+    @Query("SELECT * FROM saved_live_trains WHERE train_no = :trainNo LIMIT 1")
+    suspend fun getSavedLiveTrain(trainNo: Int): SavedLiveTrainEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavedLiveTrain(train: SavedLiveTrainEntity)
 
     @Query("UPDATE saved_live_trains SET is_completed = 1 WHERE train_no = :trainNo")
     suspend fun markLiveTrainComplete(trainNo: Int)
