@@ -30,7 +30,7 @@ The app is not an official railway information system and does not guarantee tha
 
 Official PNR and NTES destinations are opened in the user's external browser using Android's `Intent.ACTION_VIEW`. PNR handoff copies the PNR digits to the clipboard; the user pastes and submits them on the official page.
 
-The app does not host or embed an official railway website in a WebView or iframe, scrape railway website content, automate captcha entry or submit railway forms on the user's behalf. No advertising is displayed on the Updates/NTES screen or during its external-browser handoff.
+The app does not host or embed an official railway website in a WebView or iframe, scrape railway website content, automate captcha entry or submit railway forms on the user's behalf. No advertising is displayed within the app's Updates/NTES screen. External websites and the user's browser are outside the app's control.
 
 ## 5. Acceptable Use
 
