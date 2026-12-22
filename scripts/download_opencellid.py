@@ -62,8 +62,26 @@ def main() -> int:
     if not token:
         raise RuntimeError("Set OPENCELLID_API_TOKEN to an OpenCelliD account API token.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
+    successes = 0
+    failures = []
     for mcc in args.mcc:
-        fetch_country_export(token, mcc, args.output_dir)
+        try:
+            fetch_country_export(token, mcc, args.output_dir)
+            successes += 1
+        except Exception as exc:
+            # A country export can be independently rate-limited. Continue with
+            # the other MCC so one failure does not discard the usable country CSV.
+            failures.append((mcc, type(exc).__name__))
+            print(
+                f"[opencellid] WARNING: MCC {mcc} download failed ({type(exc).__name__}); continuing with other sources.",
+                file=sys.stderr,
+            )
+    if failures and successes:
+        print(f"[opencellid] Downloaded {successes} country export(s); {len(failures)} failed.")
+        return 0
+    if failures:
+        print("[opencellid] No country exports were downloaded; pipeline fallback sources may still be used.", file=sys.stderr)
+        return 1
     return 0
 
 
