@@ -1207,7 +1207,7 @@ def filter_geolocated_towers(
                         _column_index(columns, "net", "mnc", "mobile_network_code"),
                         _column_index(columns, "area", "lac", "tac", "location_area_code"),
                         _column_index(columns, "cell", "cid", "cellid", "cell_id"),
-                        _column_index(columns, "lon", "longitude", "lng"),
+                        _column_index(columns, "lon", "long", "longitude", "lng"),
                         _column_index(columns, "lat", "latitude"),
                     )
                     if any(index is None for index in indexes):
@@ -1347,7 +1347,7 @@ def _has_mls_or_public_tower_header(path: Path) -> bool:
         has_lac = bool(fields & {"area", "lac", "tac", "location_area_code"})
         has_cid = bool(fields & {"cell", "cid", "cellid", "cell_id"})
         has_lat = bool(fields & {"lat", "latitude"})
-        has_lon = bool(fields & {"lon", "longitude", "lng"})
+        has_lon = bool(fields & {"lon", "long", "longitude", "lng"})
         return all((has_mcc, has_mnc, has_lac, has_cid, has_lat, has_lon))
     except (OSError, EOFError, gzip.BadGzipFile, csv.Error):
         return False
@@ -1978,7 +1978,16 @@ def main() -> int:
             )
         towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
         if towers:
-            cell_towers_source = "OpenCelliD/public-MLS"
+            tower_sources = []
+            if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+                tower_sources.append(
+                    "Kaggle community snapshot sachinxshrivastav/mobile-network-coverage-india"
+                )
+            if any(not path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+                tower_sources.append("OpenCelliD MCC exports")
+            if public_tower_inputs:
+                tower_sources.append("public/MLS CSV exports")
+            cell_towers_source = " + ".join(tower_sources) or "geolocated tower CSV exports"
 
     if args.crowdsourced_pings:
         crowdsourced_towers = filter_crowdsourced_pings(
