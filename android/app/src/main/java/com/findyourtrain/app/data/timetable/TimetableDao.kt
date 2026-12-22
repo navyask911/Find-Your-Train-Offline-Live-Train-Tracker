@@ -120,6 +120,9 @@ interface TimetableDao {
     )
     suspend fun getScheduleWithPlatforms(trainNo: Int): List<StopWithStationRow>
 
+    @Query("SELECT * FROM trains WHERE train_no = :trainNo LIMIT 1")
+    suspend fun getTrainByNumber(trainNo: Int): TrainEntity?
+
     @Query("SELECT * FROM coach_layouts WHERE train_no = :trainNo LIMIT 1")
     suspend fun getCoachLayout(trainNo: Int): CoachLayoutEntity?
 

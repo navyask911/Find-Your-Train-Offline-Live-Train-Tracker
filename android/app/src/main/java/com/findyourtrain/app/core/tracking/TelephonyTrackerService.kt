@@ -33,6 +33,8 @@ import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
+import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +59,8 @@ data class LiveTrackingState(
     val alarmTriggered: Boolean = false,
     val activeAlarmStation: String? = null,
     val locationSource: String = "CELL-ID",
-    val nearestStationCode: String? = null
+    val nearestStationCode: String? = null,
+    val lastLiveFixAtMs: Long = 0L
 )
 
 /**
@@ -79,10 +82,14 @@ class TelephonyTrackerService : Service() {
     private var telephonyCallback: TelephonyCallback? = null
     private var locationListener: LocationListener? = null
     private var routePoints: List<StationRoutePoint> = emptyList()
+    private var timetableStops: List<TimetableSchedulePoint> = emptyList()
+    private var trainRunDays: Int = 127
     private var lastCellMetadata: CellMeta? = null
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
     private var lastGpsTimestampMs: Long = 0L
+    private var lastLiveLocationTimestampMs: Long = 0L
+    private var lastCrowdsourcedPollTimestampMs: Long = 0L
     private var lastSharedPingTimestampMs: Long = 0L
 
     private var activeTrainNo: Int = 0
@@ -115,6 +122,9 @@ class TelephonyTrackerService : Service() {
         const val EXTRA_ALARM_MODE = "extra_alarm_mode"
         const val EXTRA_ALARM_THRESHOLD = "extra_alarm_threshold"
         const val EXTRA_SHARE_LIVE_STATUS = "extra_share_live_status"
+        private const val LIVE_FIX_STALE_MS = 3 * 60_000L
+        private const val CROWDSOURCED_MAX_AGE_MS = 5 * 60_000L
+        private const val CROWDSOURCED_POLL_INTERVAL_MS = 60_000L
 
         private val _state = MutableStateFlow(LiveTrackingState())
         val state: StateFlow<LiveTrackingState> = _state.asStateFlow()
@@ -189,11 +199,16 @@ class TelephonyTrackerService : Service() {
                     )
                 } else null
                 alarmAlreadyFired = false
+                lastLiveLocationTimestampMs = 0L
+                lastGpsTimestampMs = 0L
+                lastCrowdsourcedPollTimestampMs = 0L
+                lastKnownKm = 0.0
 
                 startForeground(TRACKING_NOTIFICATION_ID, buildTrackingNotification("Starting GPS + Cell-ID tracking..."))
                 registerCellListener()
                 serviceScope.launch {
-                    routePoints = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo).map { stop ->
+                    val scheduleRows = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo)
+                    routePoints = scheduleRows.map { stop ->
                         StationRoutePoint(
                             stationCode = stop.stationCode,
                             stationName = stop.stationName,
@@ -202,6 +217,16 @@ class TelephonyTrackerService : Service() {
                             distanceKm = stop.distanceKm
                         )
                     }
+                    timetableStops = scheduleRows.map { stop ->
+                        TimetableSchedulePoint(
+                            stationCode = stop.stationCode,
+                            stationName = stop.stationName,
+                            arrivalMin = stop.arrivalMin,
+                            departureMin = stop.departureMin,
+                            distanceKm = stop.distanceKm
+                        )
+                    }
+                    trainRunDays = timetableDb.dao().getTrainByNumber(activeTrainNo)?.runDays ?: 127
                     registerLocationListener()
                 }
                 startDeadReckoningLoop()
@@ -306,6 +331,7 @@ class TelephonyTrackerService : Service() {
             lastGpsLatitude = location.latitude
             lastGpsLongitude = location.longitude
             lastGpsTimestampMs = now
+            lastLiveLocationTimestampMs = now
             lastKnownKm = resolvedKm.coerceIn(0.0, maxRouteKm)
             lastPingTimestampMs = now
             updateState(
@@ -344,6 +370,7 @@ class TelephonyTrackerService : Service() {
                 ?: return@launch
 
             val now = System.currentTimeMillis()
+            lastLiveLocationTimestampMs = now
             val gpsFresh = now - lastGpsTimestampMs <= 60_000L
             val resolvedKm = if (gpsFresh) {
                 lastKnownKm
@@ -400,8 +427,64 @@ class TelephonyTrackerService : Service() {
         lastPingTimestampMs = System.currentTimeMillis()
         deadReckoningJob = serviceScope.launch {
             while (true) {
-                delay(60_000L) // Check every minute for rural tower dead zones
-                val elapsedMin = (System.currentTimeMillis() - lastPingTimestampMs) / 60_000.0
+                delay(30_000L)
+                val now = System.currentTimeMillis()
+                val liveFixAge = now - lastLiveLocationTimestampMs
+                if (lastLiveLocationTimestampMs > 0L && liveFixAge <= LIVE_FIX_STALE_MS) continue
+
+                // Read-only community coordinates come only from other riders'
+                // explicitly opted-in train_pings records. No local PNR is involved.
+                if (now - lastCrowdsourcedPollTimestampMs >= CROWDSOURCED_POLL_INTERVAL_MS) {
+                    lastCrowdsourcedPollTimestampMs = now
+                    val crowdPosition = syncClient.fetchLatestCrowdsourcedPosition(
+                        trainNo = activeTrainNo,
+                        sinceMs = now - CROWDSOURCED_MAX_AGE_MS
+                    )
+                    if (crowdPosition != null &&
+                        crowdPosition.reportedAtMs <= now &&
+                        now - crowdPosition.reportedAtMs <= CROWDSOURCED_MAX_AGE_MS &&
+                        crowdPosition.reportedAtMs > lastLiveLocationTimestampMs
+                    ) {
+                        val snapped = HybridLocationMatcher.snapToRoute(
+                            latitude = crowdPosition.latitude,
+                            longitude = crowdPosition.longitude,
+                            route = routePoints
+                        )
+                        if (snapped != null) {
+                            lastKnownKm = snapped.routeDistanceKm.coerceIn(0.0, maxRouteKm)
+                            lastLiveLocationTimestampMs = crowdPosition.reportedAtMs
+                            lastPingTimestampMs = now
+                            updateState(
+                                isDeadReckoning = false,
+                                overrideKm = lastKnownKm,
+                                locationSource = "CROWDSOURCED",
+                                nearestStationCode = snapped.nearestStationCode
+                            )
+                            evaluateAlarm(lastKnownKm, avgSegmentSpeedKmh)
+                            continue
+                        }
+                    }
+                }
+
+                // Prefer the offline DataMeet timetable when no live fix is available.
+                val timetableEstimate = TimetablePositionEstimator.estimate(
+                    stops = timetableStops,
+                    runDays = trainRunDays,
+                    nowMs = now
+                )
+                if (timetableEstimate != null) {
+                    lastKnownKm = timetableEstimate.distanceKm.coerceIn(0.0, maxRouteKm)
+                    updateState(
+                        isDeadReckoning = false,
+                        overrideKm = lastKnownKm,
+                        locationSource = "TIMETABLE",
+                        nearestStationCode = timetableEstimate.stationCode
+                    )
+                    evaluateAlarm(lastKnownKm, avgSegmentSpeedKmh)
+                    continue
+                }
+
+                val elapsedMin = (now - lastPingTimestampMs) / 60_000.0
                 if (elapsedMin >= 3.0) {
                     val extrapolatedKm = RollingCellTracker.extrapolateDeadReckoningKm(
                         lastKnownKm = lastKnownKm,
@@ -506,12 +589,15 @@ class TelephonyTrackerService : Service() {
             alarmTriggered = alarmAlreadyFired,
             activeAlarmStation = alarmConfig?.stationCode,
             locationSource = locationSource,
-            nearestStationCode = nearestStationCode
+            nearestStationCode = nearestStationCode,
+            lastLiveFixAtMs = lastLiveLocationTimestampMs
         )
     }
 
     private fun stopTracking() {
         shareLiveStatusOptIn = false
+        lastLiveLocationTimestampMs = 0L
+        lastGpsTimestampMs = 0L
         deadReckoningJob?.cancel()
         locationListener?.let { listener -> runCatching { locationManager.removeUpdates(listener) } }
         locationListener = null

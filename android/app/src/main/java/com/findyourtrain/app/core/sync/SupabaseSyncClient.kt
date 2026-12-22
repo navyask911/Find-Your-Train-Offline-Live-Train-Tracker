@@ -3,10 +3,19 @@ package com.findyourtrain.app.core.sync
 import com.findyourtrain.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URLEncoder
+import java.time.Instant
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+
+data class CrowdsourcedPosition(
+    val latitude: Double,
+    val longitude: Double,
+    val reportedAtMs: Long
+)
 
 /**
  * Lightweight zero-dependency Supabase Free sync helper.
@@ -53,6 +62,46 @@ class SupabaseSyncClient(
                 }
             }
         )
+    }
+
+    /** Fetches the newest recent, explicitly shared coordinate for this train. No PNR data is queried. */
+    suspend fun fetchLatestCrowdsourcedPosition(
+        trainNo: Int,
+        sinceMs: Long
+    ): CrowdsourcedPosition? = withContext(Dispatchers.IO) {
+        if (!isConfigured || trainNo <= 0) return@withContext null
+        var conn: HttpURLConnection? = null
+        try {
+            val since = URLEncoder.encode(Instant.ofEpochMilli(sinceMs).toString(), "UTF-8")
+            val query = "select=lat,lon,reported_at&train_no=eq.$trainNo" +
+                "&lat=not.is.null&lon=not.is.null&reported_at=gte.$since" +
+                "&order=reported_at.desc&limit=1"
+            conn = (URL("${supabaseUrl.trimEnd('/')}/rest/v1/train_pings?$query")
+                .openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 5000
+                readTimeout = 5000
+                setRequestProperty("apikey", publishableKey.trim())
+                setRequestProperty("Accept", "application/json")
+            }
+            if (conn.responseCode !in 200..299) return@withContext null
+            val rows = JSONArray(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            if (rows.length() == 0) return@withContext null
+            val row = rows.getJSONObject(0)
+            val latitude = row.optDouble("lat", Double.NaN)
+            val longitude = row.optDouble("lon", Double.NaN)
+            val reportedAt = runCatching {
+                Instant.parse(row.getString("reported_at")).toEpochMilli()
+            }.getOrNull() ?: return@withContext null
+            if (!latitude.isFinite() || latitude !in -90.0..90.0 ||
+                !longitude.isFinite() || longitude !in -180.0..180.0
+            ) return@withContext null
+            CrowdsourcedPosition(latitude, longitude, reportedAt)
+        } catch (_: Exception) {
+            null
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     suspend fun sendManualReport(

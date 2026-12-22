@@ -165,7 +165,7 @@ fun SavedPnrsScreen(
                                     )
                                 }
                             ) {
-                                Text("Autofill")
+                                Text("Track")
                             }
                             OutlinedButton(
                                 onClick = {
@@ -178,7 +178,7 @@ fun SavedPnrsScreen(
                             }
                             pnr.trainNo?.let { trainNo ->
                                 TextButton(onClick = { onTrackTrain(trainNo) }) {
-                                    Text("Track")
+                                    Text("Live Train")
                                 }
                             }
                             TextButton(
