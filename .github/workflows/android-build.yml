@@ -65,7 +65,7 @@ jobs:
         run: |
           mkdir -p dist/db
           CROWD_ARGS=()
-          for ping_file in data/train_pings.csv data/train_pings.json data/train_pings.csv.gz data/train_pings.json.gz data/crowdsourced/train_pings.csv data/crowdsourced/train_pings.json; do
+          for ping_file in data/train_pings.csv data/train_pings.json data/train_pings.csv.gz data/train_pings.json.gz data/crowdsourced/train_pings.csv data/crowdsourced/train_pings.json data/crowdsourced/train_pings.csv.gz data/crowdsourced/train_pings.json.gz; do
             if [[ -s "$ping_file" ]]; then
               CROWD_ARGS+=(--crowdsourced-pings "$ping_file")
             fi
