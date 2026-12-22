@@ -96,8 +96,9 @@ GitHub Pages must be enabled and the generated manifest published at that path b
 
 The Android offline features do not need Supabase, AdMob, or a release keystore.
 
-Optional future configuration values:
-- `SUPABASE_URL` and `SUPABASE_ANON_KEY`: enable the optional community backend. The app currently defaults both values to empty.
+Optional build configuration:
+- `SUPABASE_URL` and `SUPABASE_ANON_KEY`: supplied from GitHub Actions repository secrets to Android Gradle and embedded as `BuildConfig` strings. The key value must be a Supabase **publishable** key (`sb_publishable_...`), not a secret/service-role key. When either value is blank, community sync remains disabled. Publishable keys are client-visible by design; database access must remain protected by RLS.
+- Local builds can provide the same values as Gradle project properties/environment variables. Without them, the app stays in offline no-op mode.
 - `ADMOB_APP_ID` and `ADMOB_BANNER_AD_UNIT_ID`: future AdMob integration values. The current Android source contains an ad-slot placeholder and does not ship the Google Mobile Ads SDK.
 - `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`: release-signing secrets for a future release workflow. No release keystore is needed for the debug APK.
 
