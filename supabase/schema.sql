@@ -751,10 +751,16 @@ revoke all on function public.cleanup_old_pings()
 revoke all on function public.rollup_and_prune_train_pings()
   from public, anon, authenticated;
 
--- rls_auto_enable is an event-trigger function installed in the live project.
--- Keep the event trigger itself; remove unnecessary client EXECUTE privileges.
-revoke all on function public.rls_auto_enable()
-  from public, anon, authenticated;
+-- rls_auto_enable is a pre-existing event-trigger function in the audited
+-- live project. A clean local schema may not have it; guard the ACL change
+-- instead of making a fresh install fail on a missing function.
+do $revoke_rls_auto_enable$
+begin
+  if pg_catalog.to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$revoke_rls_auto_enable$;
 
 
 -- Cron is configured in the versioned upgrade migration, not as a side effect
