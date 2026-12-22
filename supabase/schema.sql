@@ -341,10 +341,11 @@ $get_recent_platform_reports$;
 
 create or replace function public.cleanup_old_pings()
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $cleanup_old_pings$
+begin
   delete from public.train_pings
   where created_at < pg_catalog.now() - interval '48 hours';
 
@@ -353,6 +354,7 @@ as $cleanup_old_pings$
 
   delete from public.platform_reports
   where created_at < pg_catalog.now() - interval '30 days';
+end;
 $cleanup_old_pings$;
 
 create or replace function public.rollup_and_prune_train_pings()
