@@ -15,7 +15,7 @@ internal object SupabaseStorageContract {
         "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/manifest.json"
     const val LEGACY_RELEASE_ASSET_BASE_URL =
         "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest"
-    const val MAX_SINGLE_FILE_BYTES = 50L * 1024L * 1024L
+    const val MAX_SINGLE_FILE_BYTES = 50_000_000L
 
     fun isAllowedManifestUrl(value: String): Boolean =
         value == STORAGE_MANIFEST_URL || value == LEGACY_MANIFEST_URL

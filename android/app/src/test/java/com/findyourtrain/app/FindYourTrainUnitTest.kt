@@ -102,7 +102,7 @@ class FindYourTrainUnitTest {
                 sha
             )
         )
-        assertEquals(50L * 1024L * 1024L, SupabaseStorageContract.MAX_SINGLE_FILE_BYTES)
+        assertEquals(50_000_000L, SupabaseStorageContract.MAX_SINGLE_FILE_BYTES)
     }
 
     @Test
