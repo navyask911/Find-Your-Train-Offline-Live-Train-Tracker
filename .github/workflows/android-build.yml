@@ -116,6 +116,9 @@ jobs:
 
       - name: Run unit tests and assemble APK
         working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           chmod +x ./gradlew
           ./gradlew test assembleDebug --no-daemon --stacktrace
@@ -145,6 +148,9 @@ jobs:
       - name: Run bundled SQLite FTS5 instrumentation test
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          # Keep BuildConfig inputs consistent when Gradle assembles the app for instrumentation.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           # The hosted Linux runner used by this job has no KVM accelerator.
           # Android Emulator otherwise exits immediately with "-accel off is not supported".
           # This opt-in explicitly enables the emulator's software TCG CPU backend.
