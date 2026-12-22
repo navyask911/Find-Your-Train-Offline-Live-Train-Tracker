@@ -394,12 +394,37 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data -memory 4096
-          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+          script: |
+            cd android
+            set +e
+            for attempt in 1 2; do
+              echo "FTS5 instrumentation attempt ${attempt}/2"
+              ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+              status=$?
+              if [ "$status" -eq 0 ]; then
+                exit 0
+              fi
+              if [ "$attempt" -eq 1 ]; then
+                echo "::warning::FTS5 instrumentation failed on attempt 1; recovering ADB and retrying once."
+                adb kill-server || true
+                adb start-server || true
+                adb reconnect offline || true
+                timeout 30s adb wait-for-device || true
+                sleep 10
+              fi
+            done
+            mkdir -p "$RUNNER_TEMP"
+            timeout 20s adb logcat -d -v threadtime > "$RUNNER_TEMP/fts5-logcat.txt" 2>&1 || {
+              printf '\\nLogcat capture unavailable or timed out after FTS5 failure.\\n' >> "$RUNNER_TEMP/fts5-logcat.txt"
+            }
+            exit "$status"
 
       - name: Capture emulator logcat on FTS5 failure
         if: failure()
         run: |
-          adb logcat -d -v threadtime > "${RUNNER_TEMP}/fts5-logcat.txt" || true
+          if [ ! -s "${RUNNER_TEMP}/fts5-logcat.txt" ]; then
+            printf 'FTS5 logcat was not available inside the emulator action.\\n' > "${RUNNER_TEMP}/fts5-logcat.txt"
+          fi
           ls -la "${RUNNER_TEMP}/fts5-logcat.txt" || true
 
       - name: Upload FTS5 logcat artifact
