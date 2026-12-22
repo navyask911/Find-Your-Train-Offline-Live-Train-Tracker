@@ -4,13 +4,13 @@
 
 > **Privately maintained app; not affiliated with Indian Railways or IRCTC**
 
-Find Your Train is designed to keep essential journey data available without requiring a constant network connection. Train and station search, local PNR storage, and cell-tower fingerprint matching use on-device SQLite databases. Network access is limited to user-initiated external PNR enquiry, optional database updates, and explicitly opted-in community reports.
+Find Your Train is designed to keep essential journey data available without requiring a constant network connection. Train and station search, local PNR storage, and cell-tower fingerprint matching use on-device SQLite databases. Network access is limited to user-initiated external PNR/NTES enquiries, optional database updates, and explicitly opted-in community reports. The Updates / NTES utilities screen contains no advertising and opens NTES links only in the external browser.
 
 ## Features
 
 - **Offline train and station search:** typo-tolerant search backed by SQLite FTS5.
 - **Offline cell-tower tracking:** reads cellular identifiers through Android Telephony APIs and looks them up locally; a rolling handover buffer smooths movement estimates and dead-reckoning covers temporary tower gaps.
-- **Local PNR vault:** PNRs and recent searches are stored in a separate on-device Room database. They are not sent to the community backend or included in cell pings.
+- **Local journey list:** PNRs, recent searches, and active live-train selections are stored in the separate on-device `user_data.db`. Active trains can be reopened, marked complete, or removed. This local list is never uploaded to the community backend.
 - **Manual PNR enquiry:** tapping a saved PNR copies its 10-digit value to the Android clipboard and opens the official Indian Railways PNR enquiry page in the external browser. The rider pastes and submits manually. The app does not embed the page in a WebView or iframe, scrape its HTML, automate captcha entry, or append the PNR to the URL.
 - **Destination alarms and reminders:** on-device notifications and WorkManager reminders.
 - **Community platform confirmation:** optional, user-triggered reports can contribute to platform consensus.
@@ -25,7 +25,7 @@ The Android app keeps three distinct Room/SQLite databases:
 |---|---|---|---|
 | `timetable.db` | Read-mostly rail data | `stations`, `stations_fts` (FTS5), `trains`, `schedules`, `coach_layouts`, `platform_data` | Bundled at install; replaceable via signed-off data manifest |
 | `towers.db` | Offline cell-fingerprint lookup | `cell_towers` keyed by CID, LAC, and MNC, with route segment and offset | Bundled at install; replaceable via data manifest |
-| `user_data.db` | Personal data | `saved_pnrs`, `recent_searches` | Local read/write only; never overwritten by public data updates |
+| `user_data.db` | Personal data and active journey shortcuts | `saved_pnrs`, `recent_searches`, `saved_live_trains` | Local read/write only; never uploaded or overwritten by public data updates |
 
 ### Cell-tower flow
 

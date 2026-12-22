@@ -69,6 +69,7 @@ import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
@@ -152,7 +153,8 @@ private fun RailwayRouteProgress(
 @Composable
 fun LiveTrackerScreen(
     trainNo: Int,
-    timetableDb: TimetableDatabase
+    timetableDb: TimetableDatabase,
+    userDb: UserDataDatabase
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -176,6 +178,9 @@ fun LiveTrackerScreen(
     var pendingReports by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
     LaunchedEffect(trainNo) {
+        if (trainNo > 0) {
+            userDb.dao().saveActiveLiveTrain(trainNo, System.currentTimeMillis())
+        }
         stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
         trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127
         val rawLayout = timetableDb.dao().getCoachLayout(trainNo)?.composition

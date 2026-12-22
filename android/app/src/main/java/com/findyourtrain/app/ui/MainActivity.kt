@@ -212,7 +212,8 @@ private fun FindYourTrainApp(
                 )
                 BottomTab.LIVE -> LiveTrackerScreen(
                     trainNo = selectedTrainNo,
-                    timetableDb = timetableDb
+                    timetableDb = timetableDb,
+                    userDb = userDb
                 )
                 BottomTab.PNRS -> SavedPnrsScreen(
                     userDb = userDb,
@@ -222,6 +223,11 @@ private fun FindYourTrainApp(
                     }
                 )
                 BottomTab.UPDATES -> UpdatesAboutScreen(
+                    userDb = userDb,
+                    onOpenTrain = { trainNo ->
+                        selectedTrainNo = trainNo
+                        activeTab = BottomTab.LIVE
+                    },
                     onOpenSettings = { showSettings = true }
                 )
             }

@@ -8,9 +8,10 @@ Find Your Train is a privately maintained Indian Railways companion app. The app
 
 ## 1. Personal PNR and search data
 
-Saved PNRs, labels, journey details, pinned state, and recent searches are stored in the app's local Room database, `user_data.db`, on the Android device.
+Saved PNRs, labels, journey details, pinned state, recent searches, and active live-train selections are stored in the app's local Room database, `user_data.db`, on the Android device.
 
-- The `saved_pnrs` table remains 100% local to the app's on-device database.
+- The `saved_pnrs` and `saved_live_trains` tables remain 100% local to the app's on-device database. A train search is added to the active list when its Live Tracker screen opens; the rider can mark it complete or remove it.
+- The active-train list and its timestamps are not part of any Supabase/community request. The community client handles only separately opted-in live pings and user-submitted manual/platform reports.
 - The app's Supabase/community client has no PNR input, PNR serialization, or PNR upload operation. The client receives only the build-time project URL and publishable API key; those configuration values do not grant it access to the local PNR database.
 - PNR values are not written to application logs by the PNR storage and community-sync code paths.
 - Public timetable and cell-tower database updates replace only `timetable.db` and `towers.db`; they never replace or upload `user_data.db`.

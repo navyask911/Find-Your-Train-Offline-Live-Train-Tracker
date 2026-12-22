@@ -1,5 +1,10 @@
 package com.findyourtrain.app.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,15 +16,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,73 +43,139 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.findyourtrain.app.core.monetization.ProPassManager
 import com.findyourtrain.app.core.updater.DatabaseUpdater
+import com.findyourtrain.app.data.user.SavedLiveTrainEntity
+import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.theme.SignalGreen
 import kotlinx.coroutines.launch
 
-private data class RoadmapPhase(val id: Int, val title: String, val detail: String)
+private const val NTES_HOME_URL = "https://enquiry.indianrail.gov.in/mntes/"
 
-private val PHASES = listOf(
-    RoadmapPhase(1, "Phase 1 — Foundation & Offline Timetable", "GitHub repo, timetable.db (stations + FTS5 + schedules), offline search."),
-    RoadmapPhase(2, "Phase 2 — PNR Manager & External Enquiry", "user_data.db, 48h auto-archiving, clipboard copy, external-browser hand-off; no embedded web content."),
-    RoadmapPhase(3, "Phase 3 — Cell Tower Pipeline & Auto-Updater", "Python OpenCelliD + OSM filter -> towers.db.gz & manifest.json."),
-    RoadmapPhase(4, "Phase 4 — Offline Live Tracking & Alarms", "GPS / Cell-ID / opted-in crowdsourced fixes, IST DataMeet timetable fallback, animated station route, dead-reckoning & Destination Alarm."),
-    RoadmapPhase(5, "Phase 5 — Crowdsourcing & Platform Verification", "Supabase Free opt-in pings, manual Arrived/Departed, 1-tap platform picker."),
-    RoadmapPhase(6, "Phase 6 — Real-World Field Testing", "Test Cell ID handovers on Bengaluru local/express corridors."),
-    RoadmapPhase(7, "Phase 7 — Monetization, Compliance & Launch", "AdMob + annual pass, Data Safety form, background location demo video.")
+private val MAIN_ENQUIRIES = listOf(
+    "Spot Your Train",
+    "Live Station",
+    "Train Schedule",
+    "Trains B/w Stations",
+    "Train Exception Info"
 )
+
+private val MORE_INFO_LINKS = listOf(
+    "Station Time Table",
+    "Parcel Special Trains",
+    "Average Delay",
+    "Heritage Trains"
+)
+
+private val USEFUL_LINKS = listOf(
+    "PNR Status",
+    "Seat Availability",
+    "Ticket Booking",
+    "Freight Business",
+    "Mumbai Suburban (Western)",
+    "Mumbai Suburban (Central and Harbour)"
+)
+
+private fun openOfficialNtes(context: Context) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NTES_HOME_URL)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "No browser is available to open the NTES website.", Toast.LENGTH_LONG).show()
+    }
+}
+
+@Composable
+private fun NtesShortcut(label: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp)
+    ) { Text(label) }
+}
+
+@Composable
+private fun ExpandableNtesSection(
+    title: String,
+    links: List<String>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenLink: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TextButton(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Collapse $title" else "Expand $title"
+                )
+            }
+        }
+        if (expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                links.forEach { label -> NtesShortcut(label) { onOpenLink(label) } }
+            }
+        }
+    }
+}
 
 @Composable
 fun UpdatesAboutScreen(
+    userDb: UserDataDatabase,
+    onOpenTrain: (Int) -> Unit,
     onOpenSettings: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val updater = remember { DatabaseUpdater(context) }
-    val proPass = remember { ProPassManager(context) }
 
     var timetableVer by remember { mutableStateOf(updater.getLocalTimetableVersion()) }
     var towersVer by remember { mutableStateOf(updater.getLocalTowersVersion()) }
-    var isProActive by remember { mutableStateOf(proPass.isProActive()) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isUpdating by remember { mutableStateOf(false) }
-    var completedPhases by remember { mutableStateOf(setOf(1, 2, 3, 4, 5)) }
+    var showComplianceDialog by remember { mutableStateOf(true) }
+    var moreInfoExpanded by remember { mutableStateOf(false) }
+    var usefulLinksExpanded by remember { mutableStateOf(false) }
+
+    val activeLiveTrains by userDb.dao().observeActiveLiveTrains().collectAsState(initial = emptyList())
+    fun openNtesLink() = openOfficialNtes(context)
 
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "Zero-Cost Delta Hosting · GitHub Pages + Releases",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = androidx.compose.ui.res.stringResource(com.findyourtrain.app.R.string.updates_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Offline databases · NTES utilities", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.findyourtrain.app.R.string.updates_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                IconButton(onClick = { showComplianceDialog = true }) {
+                    Icon(Icons.Default.Info, contentDescription = "NTES link and privacy information")
+                }
+            }
         }
 
-        // Database Versions & Atomic Updater Card
+        // No banner, interstitial, rewarded, or promotional ads are rendered on this screen.
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Text("timetable.db", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
                             Text("v$timetableVer", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -111,22 +189,16 @@ fun UpdatesAboutScreen(
                             Text("Local only", style = MaterialTheme.typography.titleSmall, color = SignalGreen, fontWeight = FontWeight.SemiBold)
                         }
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             enabled = !isUpdating,
                             onClick = {
                                 isUpdating = true
                                 scope.launch {
-                                    val res = updater.checkAndUpdate { progress ->
-                                        statusMessage = progress
-                                    }
-                                    timetableVer = res.timetableVersion
-                                    towersVer = res.towersVersion
-                                    statusMessage = res.message
+                                    val result = updater.checkAndUpdate { progress -> statusMessage = progress }
+                                    timetableVer = result.timetableVersion
+                                    towersVer = result.towersVersion
+                                    statusMessage = result.message
                                     isUpdating = false
                                 }
                             },
@@ -139,139 +211,149 @@ fun UpdatesAboutScreen(
                             )
                         }
                         if (onOpenSettings != null) {
-                            OutlinedButton(
-                                onClick = onOpenSettings,
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
+                            OutlinedButton(onClick = onOpenSettings, shape = RoundedCornerShape(10.dp)) {
                                 Text(androidx.compose.ui.res.stringResource(com.findyourtrain.app.R.string.settings))
                             }
                         }
                     }
-
-                    if (statusMessage != null) {
-                        Text(
-                            text = statusMessage.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    statusMessage?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
 
-        // Phase 1–7 Roadmap Checklist
         item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Official NTES Utilities", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Main Enquiries · More Info · Useful Links", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Main Enquiries", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    MAIN_ENQUIRIES.forEach { label -> NtesShortcut(label, ::openNtesLink) }
+                    ExpandableNtesSection(
+                        title = "More Info",
+                        links = MORE_INFO_LINKS,
+                        expanded = moreInfoExpanded,
+                        onToggle = { moreInfoExpanded = !moreInfoExpanded },
+                        onOpenLink = { _ -> openNtesLink() }
+                    )
+                    ExpandableNtesSection(
+                        title = "Useful Links",
+                        links = USEFUL_LINKS,
+                        expanded = usefulLinksExpanded,
+                        onToggle = { usefulLinksExpanded = !usefulLinksExpanded },
+                        onOpenLink = { _ -> openNtesLink() }
+                    )
+                    Text(
+                        "All shortcuts open the NTES website in your external browser. No advertising is displayed on this page or during the hand-off.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        item {
+            Text("My Active Trains · Stored only in user_data.db", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                text = "Phase 1–7 Roadmap (${completedPhases.size}/${PHASES.size})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                "Train searches you open in Live Tracker stay here until you mark them complete or remove them.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        items(PHASES, key = { it.id }) { phase ->
-            val checked = phase.id in completedPhases
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Checkbox(
-                        checked = checked,
-                        onCheckedChange = {
-                            completedPhases = if (checked) completedPhases - phase.id else completedPhases + phase.id
-                        }
+        if (activeLiveTrains.isEmpty()) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        "No active train searches yet. Open a train in Live Tracker to save it here.",
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Column(modifier = Modifier.padding(top = 8.dp, end = 8.dp)) {
-                        Text(
-                            text = phase.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = phase.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
+            }
+        } else {
+            items(activeLiveTrains, key = { it.trainNo }) { train ->
+                ActiveLiveTrainCard(
+                    train = train,
+                    onOpen = { onOpenTrain(train.trainNo) },
+                    onComplete = { scope.launch { userDb.dao().markLiveTrainComplete(train.trainNo) } },
+                    onRemove = { scope.launch { userDb.dao().removeLiveTrain(train.trainNo) } }
+                )
             }
         }
 
-        // Mandatory Disclaimer & Attribution
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("About Find Your Train", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        text = "About Find Your Train",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Privately maintained app; not affiliated with Indian Railways or IRCTC.",
+                        "Privately maintained app; not affiliated with Indian Railways, IRCTC, or CRIS.",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Text(
-                        text = "Open Data Attribution: Cell-tower data from OpenCelliD (CC BY-SA 4.0); railway polylines and platform tags from OpenStreetMap contributors / Humanitarian OpenStreetMap Team (HOT) via HDX (ODbL); station coordinates and timetable snapshot from DataMeet (CC0).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Data Safety: saved_pnrs stay on-device and are not collected. PNR enquiry opens in the external browser only; no in-app WebView, iframe, scraping, or captcha automation. This app is not affiliated with Indian Railways, IRCTC, or CRIS.",
+                        "Open Data Attribution: Cell-tower data from OpenCelliD (CC BY-SA 4.0); railway polylines and platform tags from OpenStreetMap contributors / Humanitarian OpenStreetMap Team (HOT) via HDX (ODbL); station coordinates and timetable snapshot from DataMeet (CC0).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
         }
-
-        // Pro Ad-Free Annual Pass (Play Billing Hook)
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Find Your Train Pro (Ad-Free Pass)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${ProPassManager.DISPLAY_PRICE_ANNUAL} (target ₹99–₹299/yr). Removes Search/Schedule banners. Destination Alarms are always ad-free for everyone.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedButton(
-                        onClick = {
-                            val next = !isProActive
-                            proPass.setProActive(next)
-                            isProActive = next
-                            statusMessage = if (next) "Pro preview enabled (banners hidden)." else "Free tier preview enabled."
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (isProActive) "Pro Active · Disable Preview" else "Preview Pro Ad-Free Mode")
-                    }
-                }
-            }
-        }
-
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+
+    if (showComplianceDialog) {
+        AlertDialog(
+            onDismissRequest = { showComplianceDialog = false },
+            icon = { Icon(Icons.Default.Info, contentDescription = null) },
+            title = { Text("About official NTES links") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("This app is privately maintained and is not affiliated with Indian Railways, IRCTC, or CRIS.")
+                    Text("We do not scrape railway websites, do not violate Indian Railways platform terms, and do not run ads or use NTES data commercially on this screen.")
+                    Text("All official enquiry shortcuts open externally in your browser on the National Train Enquiry System (NTES).")
+                    Text("For any live train number you search or open in this app, Cell ID and optional GPS are compared on-device against our offline towers.db and timetable.db databases to estimate train location locally.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showComplianceDialog = false; openNtesLink() }) { Text("Open NTES website") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showComplianceDialog = false }) { Text("Done") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ActiveLiveTrainCard(
+    train: SavedLiveTrainEntity,
+    onOpen: () -> Unit,
+    onComplete: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Train ${train.trainNo.toString().padStart(5, '0')}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Last opened: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(train.lastOpenedAt))}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Open live tracker") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onComplete) { Text("Mark complete") }
+                TextButton(onClick = onRemove) { Text("Remove") }
+            }
+        }
     }
 }
