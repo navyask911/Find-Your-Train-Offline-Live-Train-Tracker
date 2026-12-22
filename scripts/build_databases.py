@@ -1632,6 +1632,7 @@ def write_manifest(
     timetable_meta: Dict[str, object],
     towers_meta: Dict[str, object],
     manifest_base_url: str,
+    cell_towers_source: str = "unknown",
 ) -> Path:
     base = manifest_base_url.rstrip("/")
     manifest = {
@@ -1644,6 +1645,12 @@ def write_manifest(
         "towers_size_bytes": towers_meta["gz_bytes"],
         "towers_sha256": towers_meta["sha256"],
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cell_towers_source": cell_towers_source,
+        "cell_towers_note": (
+            "Bundled demonstration fingerprints only; not nationwide real-tower coverage."
+            if "bundled_seed_demo_fallback" in cell_towers_source
+            else "Coverage depends on the available geolocated and opt-in crowdsourced source exports."
+        ),
     }
     # Include the generated source row counts in the same manifest as the
     # compressed database checksums, so each release identifies its data scale.
@@ -1690,6 +1697,73 @@ def discover_opencellid_inputs(
         if explicit_paths or has_india_mcc:
             found.append(path)
     return sorted(set(found))
+
+
+def load_seed_tower_fallback(
+    seed_json_path: Path,
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+) -> List[Tuple[int, int, int, int, float]]:
+    """Load demo fingerprints and map them only onto valid segments of the same train."""
+    if not seed_json_path.is_file():
+        raise RuntimeError(f"Bundled tower fallback JSON is missing: {seed_json_path}")
+    seed_data = json.loads(seed_json_path.read_text(encoding="utf-8"))
+    raw_towers = seed_data.get("cell_towers", [])
+    if not isinstance(raw_towers, list) or not raw_towers:
+        raise RuntimeError("Bundled tower fallback JSON contains no cell_towers records.")
+
+    station_by_id = {int(station["id"]): station for station in stations}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for stop in schedules:
+        stops_by_train[int(stop["train_no"])].append(stop)
+
+    segments_by_train: Dict[int, List[Tuple[int, int, float]]] = defaultdict(list)
+    for train_no, stops in stops_by_train.items():
+        stops.sort(key=lambda row: int(row["stop_seq"]))
+        for start, end in zip(stops, stops[1:]):
+            station_a = station_by_id.get(int(start["station_id"]))
+            station_b = station_by_id.get(int(end["station_id"]))
+            if not station_a or not station_b:
+                continue
+            alat, alon = float(station_a["lat"]), float(station_a["lon"])
+            blat, blon = float(station_b["lat"]), float(station_b["lon"])
+            if (alat == 0.0 and alon == 0.0) or (blat == 0.0 and blon == 0.0):
+                continue
+            distance_delta = float(end.get("distance_km", 0.0)) - float(start.get("distance_km", 0.0))
+            segment_length = max(0.5, distance_delta, haversine_km(alat, alon, blat, blon))
+            stop_seq = int(start["stop_seq"])
+            segments_by_train[train_no].append((stop_seq, train_no * 100 + stop_seq, segment_length))
+
+    fallback: List[Tuple[int, int, int, int, float]] = []
+    for row in raw_towers:
+        try:
+            cid = int(row["cid"])
+            lac = int(row["lac"])
+            mnc = int(row["mnc"])
+            old_segment_id = int(row["route_segment_id"])
+            offset_km = float(row["offset_km"])
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        seed_train_no, seed_stop_seq = divmod(old_segment_id, 100)
+        candidates = segments_by_train.get(seed_train_no, [])
+        if not candidates:
+            continue
+        # Seed and DataMeet schedules may number stops differently. Keep the
+        # fingerprint on the same train and choose its nearest valid stop segment.
+        _, segment_id, segment_length = min(
+            candidates, key=lambda item: abs(item[0] - seed_stop_seq)
+        )
+        fallback.append(
+            (cid, lac, mnc, segment_id, min(max(0.0, offset_km), segment_length))
+        )
+
+    fallback = merge_tower_records(fallback)
+    if not fallback:
+        raise RuntimeError(
+            "No bundled demo tower fingerprints belong to a train with a valid segment in the downloaded timetable."
+        )
+    return fallback
 
 
 def main() -> int:
@@ -1792,6 +1866,7 @@ def main() -> int:
         args.public_towers,
         excluded_paths=opencellid_inputs,
     )
+    cell_towers_source = "unknown"
 
     hdx_inputs: List[Path] = list(args.hdx_railways)
     if args.osm_platforms and args.osm_platforms.exists():
@@ -1857,8 +1932,10 @@ def main() -> int:
         geolocated_towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
         if geolocated_towers:
             towers = geolocated_towers
+            cell_towers_source = "OpenCelliD/public-MLS"
         elif not geolocated_sources:
             towers = seed_towers
+            cell_towers_source = "bundled_seed_demo_fallback"
             print(
                 "[towers] No geolocated exports found; retaining bundled seed fingerprints. "
                 "This is demonstration coverage, not nationwide real-tower coverage."
@@ -1900,6 +1977,8 @@ def main() -> int:
                 )
             )
         towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
+        if towers:
+            cell_towers_source = "OpenCelliD/public-MLS"
 
     if args.crowdsourced_pings:
         crowdsourced_towers = filter_crowdsourced_pings(
@@ -1909,7 +1988,21 @@ def main() -> int:
             min_observations=args.crowdsourced_min_observations,
             tolerance_minutes=args.crowdsourced_time_window_minutes,
         )
-        towers = merge_tower_records(towers, crowdsourced_towers)
+        if crowdsourced_towers:
+            towers = merge_tower_records(towers, crowdsourced_towers)
+            if cell_towers_source == "unknown":
+                cell_towers_source = "opt-in crowdsourced train_pings"
+            elif "bundled_seed_demo_fallback" not in cell_towers_source:
+                cell_towers_source += " + opt-in crowdsourced train_pings"
+
+    if not towers and args.mode == "real":
+        towers = load_seed_tower_fallback(args.seed_json, stations, schedules)
+        cell_towers_source = "bundled_seed_demo_fallback"
+        print(
+            "[towers] WARNING: no usable OpenCelliD/public/MLS or crowdsourced tower data was available. "
+            f"Loaded {len(towers):,} bundled demonstration fingerprints mapped to valid DataMeet train segments. "
+            "This is demo-only coverage, not nationwide real-tower coverage."
+        )
 
     if not towers:
         raise RuntimeError(
@@ -1931,7 +2024,15 @@ def main() -> int:
 
     tt_meta = finalize_and_compress(timetable_db, out_dir / "timetable.db.gz")
     tw_meta = finalize_and_compress(towers_db, out_dir / "towers.db.gz")
-    manifest_path = write_manifest(out_dir, args.version, args.repo_url, tt_meta, tw_meta, args.manifest_base_url)
+    manifest_path = write_manifest(
+        out_dir,
+        args.version,
+        args.repo_url,
+        tt_meta,
+        tw_meta,
+        args.manifest_base_url,
+        cell_towers_source,
+    )
 
     if args.copy_assets_dir:
         args.copy_assets_dir.mkdir(parents=True, exist_ok=True)
