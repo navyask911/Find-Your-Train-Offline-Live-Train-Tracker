@@ -40,7 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.findyourtrain.app.core.pnr.PnrWebViewActivity
+import com.findyourtrain.app.core.pnr.OfficialPnrEnquiry
 import com.findyourtrain.app.core.work.PnrReminderWorker
 import com.findyourtrain.app.data.user.SavedPnrEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
@@ -117,7 +117,7 @@ fun SavedPnrsScreen(
                 item {
                     Text(
                         text = if (selectedTab == 0) {
-                            "No active PNRs yet. Add a 10-digit PNR for offline storage and one-tap WebView autofill."
+                            "No active PNRs yet. Add a 10-digit PNR for secure on-device storage and quick external status checks."
                         } else {
                             "Trips older than 48 hours automatically archive here."
                         },
@@ -154,18 +154,15 @@ fun SavedPnrsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(context, PnrWebViewActivity::class.java).apply {
-                                            putExtra(PnrWebViewActivity.EXTRA_INITIAL_PNR, pnr.pnrNumber)
-                                        }
-                                    )
-                                }
-                            ) {
-                                Text("Track")
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                OfficialPnrEnquiry.open(context, pnr.pnrNumber)
                             }
+                        ) {
+                            Text("Check Status on Official Indian Railways Website")
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
