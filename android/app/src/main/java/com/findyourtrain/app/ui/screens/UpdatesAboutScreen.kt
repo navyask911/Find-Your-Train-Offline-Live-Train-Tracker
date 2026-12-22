@@ -224,7 +224,7 @@ fun UpdatesAboutScreen(
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Text(
-                        text = "Open Data Attribution: Cell-tower corridor data derived from OpenCelliD (CC BY-SA 4.0). Railway polylines, stations, and platform tags from OpenStreetMap / Humanitarian OpenStreetMap Team (HOT) via HDX (ODbL).",
+                        text = "Open Data Attribution: Cell-tower data from OpenCelliD (CC BY-SA 4.0); railway polylines and platform tags from OpenStreetMap contributors / Humanitarian OpenStreetMap Team (HOT) via HDX (ODbL); station coordinates and timetable snapshot from DataMeet (CC0).",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
