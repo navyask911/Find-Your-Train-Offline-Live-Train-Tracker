@@ -155,6 +155,24 @@ insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
 values (true, 0)
 on conflict (singleton) do nothing;
 
+-- Coordinates are the latest coordinate-bearing observation, not a
+-- per-rollup-batch average. Keep the observation timestamp separately from
+-- last_seen (which includes pings that have no GPS coordinates).
+alter table public.verified_towers
+  add column if not exists coordinates_updated_at timestamptz;
+
+-- Older versions did not retain a coordinate-specific timestamp. Seeding it
+-- from last_seen is conservative: an older delayed ping cannot replace an
+-- existing coordinate whose precise source timestamp is not recoverable.
+update public.verified_towers
+set coordinates_updated_at = last_seen
+where coordinates_updated_at is null
+  and lat is not null
+  and lon is not null;
+
+comment on column public.verified_towers.coordinates_updated_at is
+  'created_at of the latest coordinate-bearing train ping applied to lat/lon; distinct from last_seen, which includes pings without GPS.';
+
 alter table public.train_ping_rollup_state enable row level security;
 revoke all privileges on table public.train_ping_rollup_state from public, anon, authenticated;
 
@@ -505,25 +523,82 @@ begin
   -- Aggregate each identity once. Updating the tower table and advancing the
   -- cursor are one transaction, so retries cannot inflate sample_count.
   if v_max_ping_id > v_last_processed_ping_id then
+    -- sample_count includes every accepted ping. Coordinates are instead
+    -- the latest coordinate-bearing observation, selected by created_at then
+    -- identity ID. This keeps optional GPS rows from affecting coordinates.
+    with batch_counts as (
+      select
+        tp.cid,
+        tp.lac,
+        tp.mnc,
+        pg_catalog.count(*)::integer as sample_count,
+        pg_catalog.max(tp.created_at) as last_seen
+      from public.train_pings as tp
+      where tp.id > v_last_processed_ping_id
+        and tp.id <= v_max_ping_id
+      group by tp.cid, tp.lac, tp.mnc
+    ),
+    latest_coordinates as (
+      select distinct on (tp.cid, tp.lac, tp.mnc)
+        tp.cid,
+        tp.lac,
+        tp.mnc,
+        tp.lat,
+        tp.lon,
+        tp.created_at as coordinates_updated_at
+      from public.train_pings as tp
+      where tp.id > v_last_processed_ping_id
+        and tp.id <= v_max_ping_id
+        and tp.lat is not null
+        and tp.lon is not null
+      order by tp.cid, tp.lac, tp.mnc, tp.created_at desc, tp.id desc
+    )
     insert into public.verified_towers (
-      cid, lac, mnc, lat, lon, sample_count, last_seen
+      cid, lac, mnc, lat, lon, sample_count, last_seen, coordinates_updated_at
     )
     select
-      tp.cid,
-      tp.lac,
-      tp.mnc,
-      pg_catalog.avg(tp.lat),
-      pg_catalog.avg(tp.lon),
-      pg_catalog.count(*)::integer,
-      pg_catalog.max(tp.created_at)
-    from public.train_pings as tp
-    where tp.id > v_last_processed_ping_id
-      and tp.id <= v_max_ping_id
-    group by tp.cid, tp.lac, tp.mnc
+      counts.cid,
+      counts.lac,
+      counts.mnc,
+      coords.lat,
+      coords.lon,
+      counts.sample_count,
+      counts.last_seen,
+      coords.coordinates_updated_at
+    from batch_counts as counts
+    left join latest_coordinates as coords
+      on coords.cid = counts.cid
+     and coords.lac = counts.lac
+     and coords.mnc = counts.mnc
     on conflict (cid, lac, mnc)
     do update set
-      lat = coalesce(excluded.lat, public.verified_towers.lat),
-      lon = coalesce(excluded.lon, public.verified_towers.lon),
+      lat = case
+        when excluded.coordinates_updated_at is not null
+         and (
+           public.verified_towers.coordinates_updated_at is null
+           or excluded.coordinates_updated_at >= public.verified_towers.coordinates_updated_at
+         )
+          then excluded.lat
+        else public.verified_towers.lat
+      end,
+      lon = case
+        when excluded.coordinates_updated_at is not null
+         and (
+           public.verified_towers.coordinates_updated_at is null
+           or excluded.coordinates_updated_at >= public.verified_towers.coordinates_updated_at
+         )
+          then excluded.lon
+        else public.verified_towers.lon
+      end,
+      coordinates_updated_at = case
+        when excluded.coordinates_updated_at is not null
+         and (
+           public.verified_towers.coordinates_updated_at is null
+           or excluded.coordinates_updated_at >= public.verified_towers.coordinates_updated_at
+         )
+          then excluded.coordinates_updated_at
+        else public.verified_towers.coordinates_updated_at
+      end,
       sample_count = public.verified_towers.sample_count + excluded.sample_count,
       last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
 
