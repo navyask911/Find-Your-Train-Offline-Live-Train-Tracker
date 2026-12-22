@@ -17,7 +17,16 @@ OpenCelliD bulk country exports require an account API token. To have the option
 python3 scripts/download_opencellid.py --output-dir data
 ```
 
-The script writes `data/404.csv.gz` and `data/405.csv.gz`. It does not print or store the token. Coverage is community-contributed, not a complete inventory of all radio cells. Use the smallest country exports appropriate for the project.
+The script writes `data/404.csv.gz` and `data/405.csv.gz`. It does not print or store the token.
+
+The workflow also installs KaggleHub and downloads the latest published version of the public India community mirror automatically:
+
+```bash
+python3 -m pip install kagglehub
+python3 scripts/download_kaggle_towers.py --output-dir data
+```
+
+This downloads `sachinxshrivastav/mobile-network-coverage-india` and copies its `404.csv` and `405.csv` into the runner's temporary `data/` directory. Public Kaggle datasets normally do not need credentials; set the optional `KAGGLE_API_TOKEN` GitHub Actions secret only if Kaggle requires account authentication or dataset consent. The importer validates MCC/MNC/LAC/CID and coordinate columns before copying files. The known mirror is a historical community snapshot, not live tower telemetry or a complete/current operator inventory; keep that age/coverage limitation in mind.
 
 ## One-command seed + HDX build
 
