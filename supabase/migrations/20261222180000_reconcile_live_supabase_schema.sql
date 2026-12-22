@@ -446,9 +446,21 @@ language plpgsql
 security definer
 set search_path = ''
 as $cleanup_old_pings$
+declare
+  v_last_processed_ping_id bigint;
 begin
-  delete from public.train_pings
-  where created_at < pg_catalog.now() - interval '48 hours';
+  -- Only raw pings already covered by the committed roll-up cursor are safe
+  -- to delete. Keep old rows above the cursor so a delayed/missed roll-up can
+  -- still aggregate them later. A missing state row fails closed for pings.
+  select state.last_processed_ping_id
+    into v_last_processed_ping_id
+  from public.train_ping_rollup_state as state
+  where state.singleton is true;
+
+  delete from public.train_pings as ping
+  where ping.created_at < pg_catalog.now() - interval '48 hours'
+    and v_last_processed_ping_id is not null
+    and ping.id <= v_last_processed_ping_id;
 
   delete from public.manual_reports
   where created_at < pg_catalog.now() - interval '48 hours';
