@@ -42,7 +42,6 @@ jobs:
 
       - name: Download HDX India railway GeoJSON
         run: python scripts/download_hdx_railways.py --output-dir data/hdx
-        continue-on-error: true
 
       - name: Download OpenCelliD India exports (MCC 404 and 405; optional)
         env:
@@ -82,6 +81,7 @@ jobs:
             --stations data/stations.json \
             --trains data/trains.json \
             --hdx-railways data/hdx \
+            --require-hdx-tracks \
             --max-dist-km 2.5 \
             "${CROWD_ARGS[@]}" \
             --output-dir dist/db \
