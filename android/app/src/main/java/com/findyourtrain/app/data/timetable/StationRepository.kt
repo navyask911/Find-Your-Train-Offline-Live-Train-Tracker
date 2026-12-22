@@ -1,5 +1,6 @@
 package com.findyourtrain.app.data.timetable
 
+import kotlinx.coroutines.CancellationException
 import java.util.Locale
 
 /**
@@ -15,13 +16,23 @@ class StationRepository(private val dao: TimetableDao) {
         variants.forEach { variant ->
             val ftsQuery = StationSearchTerms.fts5PrefixQuery(variant)
             if (ftsQuery.isNotBlank()) {
-                runCatching { dao.searchStationsFts(ftsQuery, limit * 2) }
-                    .getOrDefault(emptyList())
-                    .forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
+                val ftsRows = try {
+                    dao.searchStationsFts(ftsQuery, limit * 2)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                ftsRows.forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
             }
-            runCatching { dao.searchStationsFallback(variant, limit * 2) }
-                .getOrDefault(emptyList())
-                .forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
+            val fallbackRows = try {
+                dao.searchStationsFallback(variant, limit * 2)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+            fallbackRows.forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
         }
 
         val original = query.trim()
@@ -47,7 +58,13 @@ class StationRepository(private val dao: TimetableDao) {
         longitude: Double,
         limit: Int = 5
     ): List<NearbyStation> {
-        val stations = runCatching { dao.getAllStations() }.getOrDefault(emptyList())
+        val stations = try {
+            dao.getAllStations()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
         return HybridLocationMatcher.nearestStations(
             latitude = latitude,
             longitude = longitude,
