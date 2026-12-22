@@ -8,6 +8,8 @@
 begin;
 
 do $train_ping_ingestion_acl_test$
+declare
+  v_column_name text;
 begin
   if pg_catalog.has_function_privilege(
     'anon', 'public.submit_train_pings_batch(jsonb)', 'EXECUTE'
@@ -29,8 +31,26 @@ begin
 
   if pg_catalog.has_table_privilege('anon', 'public.train_pings', 'INSERT')
      or pg_catalog.has_table_privilege('authenticated', 'public.train_pings', 'INSERT') then
-    raise exception 'Client roles must not have direct INSERT privileges on train_pings.';
+    raise exception 'Client roles must not have table-level INSERT privileges on train_pings.';
   end if;
+
+  -- Column-level INSERT rights are independent of table-level rights.
+  -- Check every column that the former anon grant exposed; checking both
+  -- client roles also detects privileges inherited from PUBLIC.
+  foreach v_column_name in array array['train_no', 'cid', 'lac', 'mnc', 'lat', 'lon']
+  loop
+    if pg_catalog.has_column_privilege(
+      'anon', 'public.train_pings', v_column_name, 'INSERT'
+    ) then
+      raise exception 'anon retains column-level INSERT on public.train_pings.%', v_column_name;
+    end if;
+
+    if pg_catalog.has_column_privilege(
+      'authenticated', 'public.train_pings', v_column_name, 'INSERT'
+    ) then
+      raise exception 'authenticated retains column-level INSERT on public.train_pings.%', v_column_name;
+    end if;
+  end loop;
 
   if exists (
     select 1

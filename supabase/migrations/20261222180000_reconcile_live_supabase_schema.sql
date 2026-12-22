@@ -305,13 +305,17 @@ create policy verified_towers_anon_read
 grant usage on schema public to anon, authenticated;
 
 revoke all privileges on table public.train_pings from public, anon, authenticated;
+-- Column-level INSERT grants survive table-level REVOKE ALL, so revoke
+-- them explicitly from every client-facing role and PUBLIC.
+revoke insert (train_no, cid, lac, mnc, lat, lon)
+  on table public.train_pings from public, anon, authenticated;
 revoke all privileges on table public.manual_reports from public, anon, authenticated;
 revoke all privileges on table public.platform_reports from public, anon, authenticated;
 revoke all privileges on table public.platform_consensus from public, anon, authenticated;
 revoke all privileges on table public.verified_towers from public, anon, authenticated;
 revoke all privileges on table public.community_train_submissions from public, anon, authenticated;
 
-grant select (train_no, lat, lon, created_at), insert (train_no, cid, lac, mnc, lat, lon)
+grant select (train_no, lat, lon, created_at)
   on public.train_pings to anon;
 grant insert (train_no, station_code, status_note)
   on public.manual_reports to anon;
