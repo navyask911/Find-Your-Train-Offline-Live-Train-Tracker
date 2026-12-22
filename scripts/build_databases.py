@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+from array import array
 import hashlib
 import io
 import json
@@ -1149,6 +1150,297 @@ def build_rail_segment_index(
     return segments, grid
 
 
+def _tower_csv_columns(header: Sequence[str]) -> Dict[str, Optional[int]]:
+    """Resolve the Kaggle/OpenCelliD/MLS tower CSV header aliases."""
+    normalized = [str(value).strip().lstrip("\ufeff").lower() for value in header]
+    positions = {name: index for index, name in enumerate(normalized)}
+
+    aliases = {
+        "mcc": ("mcc", "mobile_country_code"),
+        "mnc": ("net", "mnc", "mobile_network_code"),
+        "lac": ("area", "lac", "tac", "nid", "location_area_code"),
+        "cid": ("cell", "cid", "cellid", "cell_id"),
+        "lon": ("lon", "long", "longitude", "lng"),
+        "lat": ("lat", "latitude"),
+        "radio": ("radio", "radio_type", "technology"),
+        "range_m": ("range", "range_m", "range_meters"),
+        "samples": ("samples", "sample"),
+        "changeable": ("changeable",),
+        "updated": ("updated", "updated_at"),
+        "average_signal": ("avgsignal", "averagesignal", "average_signal"),
+    }
+
+    columns: Dict[str, Optional[int]] = {}
+    for field, candidates in aliases.items():
+        columns[field] = next((positions[name] for name in candidates if name in positions), None)
+
+    required = ("mcc", "mnc", "lac", "cid", "lon", "lat")
+    if any(columns[field] is None for field in required):
+        return {}
+    return columns
+
+
+def _parse_tower_int(raw: object) -> Optional[int]:
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(value) or not value.is_integer():
+        return None
+    return int(value)
+
+
+def _parse_tower_float(raw: object) -> Optional[float]:
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _parse_tower_record(row: Sequence[str], columns: Dict[str, Optional[int]]) -> Optional[dict]:
+    """Parse required cell identifiers/coordinates plus optional quality metadata."""
+    def value(field: str) -> Optional[str]:
+        index = columns.get(field)
+        if index is None or index >= len(row):
+            return None
+        return str(row[index]).strip()
+
+    mcc = _parse_tower_int(value("mcc"))
+    mnc = _parse_tower_int(value("mnc"))
+    lac = _parse_tower_int(value("lac"))
+    cid = _parse_tower_int(value("cid"))
+    lat = _parse_tower_float(value("lat"))
+    lon = _parse_tower_float(value("lon"))
+    if None in (mcc, mnc, lac, cid, lat, lon):
+        return None
+    if mcc not in INDIA_MCCS or not (0 <= mnc <= 999 and 0 <= lac <= 2_147_483_647 and 0 <= cid <= 9_223_372_036_854_775_807):
+        return None
+
+    range_m = _parse_tower_float(value("range_m"))
+    samples = _parse_tower_int(value("samples"))
+    changeable = _parse_tower_int(value("changeable"))
+    updated = _parse_tower_float(value("updated"))
+    average_signal = _parse_tower_float(value("average_signal"))
+    radio = value("radio") or "unknown"
+
+    return {
+        "mcc": mcc,
+        "mnc": mnc,
+        "lac": lac,
+        "cid": cid,
+        "lat": lat,
+        "lon": lon,
+        "range_m": max(0.0, range_m) if range_m is not None else None,
+        "samples": max(0, samples) if samples is not None else 0,
+        "changeable": changeable,
+        "updated": updated if updated is not None else 0.0,
+        "average_signal": average_signal,
+        "radio": radio,
+    }
+
+
+def _iter_tower_csv_records(csv_paths: Iterable[Path]):
+    """Stream tower records using the dataset's header or OpenCelliD's headerless order."""
+    for csv_path in csv_paths:
+        if not csv_path.is_file():
+            continue
+        try:
+            with open_text_auto(csv_path) as handle:
+                sample = handle.readline()
+                if not sample:
+                    continue
+                handle.seek(0)
+                reader = csv.reader(handle)
+                has_header = any(
+                    token in sample.lower()
+                    for token in ("mcc", "radio", "latitude", "longitude", "long", "mobile_country_code")
+                )
+                if has_header:
+                    header = next(reader, [])
+                    columns = _tower_csv_columns(header)
+                    if not columns:
+                        print(
+                            f"[towers] WARNING: {csv_path.name} lacks MCC/MNC/LAC/CID/lon/lat columns; skipping."
+                        )
+                        continue
+                else:
+                    # Standard OpenCelliD order:
+                    # radio,mcc,net,area,cell,unit,lon,lat,range,samples,changeable,created,updated,avgsignal
+                    columns = {
+                        "radio": 0, "mcc": 1, "mnc": 2, "lac": 3, "cid": 4,
+                        "lon": 6, "lat": 7, "range_m": 8, "samples": 9,
+                        "changeable": 10, "updated": 12, "average_signal": 13,
+                    }
+                for row in reader:
+                    record = _parse_tower_record(row, columns)
+                    if record is not None:
+                        yield csv_path, record
+        except (OSError, EOFError, gzip.BadGzipFile, csv.Error) as exc:
+            print(
+                f"[towers] WARNING: failed to read {csv_path.name} ({type(exc).__name__}); skipping this source."
+            )
+
+
+def normalize_tower_operator(raw: object) -> Tuple[str, bool]:
+    """Normalize the Kaggle lookup's operator aliases and flag explicitly retired brands."""
+    text = re.sub(r"\s+", " ", str(raw or "").strip()).lower()
+    compact = re.sub(r"[^a-z0-9]+", "", text)
+    if "airtel" in compact or "tatadocomo" in compact:
+        return "Airtel", False
+    if "reliance" in compact or "jio" in compact:
+        return "Jio", False
+    if "vodafone" in compact or "idea" in compact or compact == "vi":
+        return "Vi", False
+    if "bsnl" in compact:
+        return "BSNL", False
+    if "aircel" in compact:
+        return "AIRCEL", True
+    if "uninor" in compact:
+        return "Uninor", True
+    if "dolphin" in compact:
+        return "DOLPHIN", True
+    if "videocon" in compact:
+        return "Videocon Datacom", True
+    if "loopmobile" in compact:
+        return "Loop Mobile", True
+    if not text:
+        return "Unknown", False
+    return text.title(), False
+
+
+def normalize_tower_circle(raw: object) -> str:
+    """Normalize spelling/label variants without merging distinct metro circles."""
+    text = re.sub(r"\s+", " ", str(raw or "").strip())
+    folded = text.casefold()
+    aliases = {
+        "bihar/jharkhand": "Bihar & Jharkhand",
+        "delhi": "Delhi & NCR",
+        "vodafone punjab": "Punjab",
+        "tamil nadu including chennai": "Tamil Nadu",
+        "tamil nadu (incl. chennai)": "Tamil Nadu",
+        "karnataka (bangalore)": "Karnataka",
+        "andhra pradesh": "Andhra Pradesh and Telangana",
+        "maharashtra": "Maharashtra & Goa",
+        "madhya pradesh & chattishgarh": "Madhya Pradesh & Chhattisgarh",
+        "uttar pradesh (e)": "Uttar Pradesh (East)",
+    }
+    return aliases.get(folded, text)
+
+
+def normalize_tower_radio(raw: object) -> str:
+    """Map raw OpenCelliD radio technologies to broad 2G/3G/4G/5G generations."""
+    value = re.sub(r"[^A-Z0-9]+", "", str(raw or "").upper())
+    mapping = {
+        "GSM": "2G",
+        "GPRS": "2G",
+        "EDGE": "2G",
+        "CDMA": "CDMA",
+        "CDMA2000": "3G",
+        "UMTS": "3G",
+        "WCDMA": "3G",
+        "HSPA": "3G",
+        "HSPAPLUS": "3G",
+        "LTE": "4G",
+        "LTEA": "4G",
+        "EUTRAN": "4G",
+        "NR": "5G",
+        "NRNSA": "5G",
+        "NRSA": "5G",
+    }
+    return mapping.get(value, str(raw or "unknown").strip().upper() or "UNKNOWN")
+
+
+def _quantile(values: array, probability: float) -> float:
+    """Exact interpolated quantile over a compact numeric buffer."""
+    ordered = sorted(values)
+    if not ordered:
+        raise ValueError("Cannot calculate a quantile from an empty sample.")
+    position = (len(ordered) - 1) * probability
+    lower = int(math.floor(position))
+    upper = int(math.ceil(position))
+    if lower == upper:
+        return float(ordered[lower])
+    fraction = position - lower
+    return float(ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction)
+
+
+def load_mcc_mnc_mapping(mapping_path: Optional[Path]) -> Dict[Tuple[int, int], dict]:
+    """Load the Kaggle MCC-MNC India.csv lookup used to attach operator and telecom circle."""
+    if mapping_path is None or not mapping_path.is_file():
+        return {}
+    mapping: Dict[Tuple[int, int], dict] = {}
+    with open_text_auto(mapping_path) as handle:
+        reader = csv.DictReader(handle)
+        fields = {
+            str(name).strip().lstrip("\ufeff").lower(): name
+            for name in (reader.fieldnames or [])
+        }
+        required = {"mcc", "mnc", "operator", "circle"}
+        if not required.issubset(fields):
+            raise ValueError(
+                f"{mapping_path.name} must contain columns mcc,mnc,operator,circle; "
+                f"found {sorted(fields)}."
+            )
+        for row in reader:
+            mcc = _parse_tower_int(row.get(fields["mcc"]))
+            mnc = _parse_tower_int(row.get(fields["mnc"]))
+            if mcc not in INDIA_MCCS or mnc is None or not (0 <= mnc <= 999):
+                continue
+            operator, inactive = normalize_tower_operator(row.get(fields["operator"]))
+            circle = normalize_tower_circle(row.get(fields["circle"]))
+            if not circle or circle.casefold() == "unknown":
+                circle = ""
+            mapping[(mcc, mnc)] = {
+                "operator": operator,
+                "circle": circle,
+                "inactive": inactive,
+            }
+    print(
+        f"[towers] Loaded {len(mapping):,} MCC/MNC mappings "
+        f"covering {len({item['circle'] for item in mapping.values() if item['circle']}):,} circles."
+    )
+    return mapping
+
+
+def _circle_coordinate_bounds(
+    csv_paths: Sequence[Path],
+    mcc_mnc_mapping: Dict[Tuple[int, int], dict],
+    min_group_rows: int = 100,
+) -> Dict[str, Tuple[float, float, float, float]]:
+    """Calculate the notebook's 1st/99th percentile lat/lon envelope per mapped telecom circle."""
+    by_circle: Dict[str, Tuple[array, array]] = {}
+    if not mcc_mnc_mapping:
+        return {}
+    for _, record in _iter_tower_csv_records(csv_paths):
+        if not (6.0 <= record["lat"] <= 37.0 and 68.0 <= record["lon"] <= 98.0):
+            continue
+        lookup = mcc_mnc_mapping.get((record["mcc"], record["mnc"]))
+        if not lookup or lookup["inactive"] or not lookup["circle"]:
+            continue
+        circle = lookup["circle"]
+        if circle not in by_circle:
+            by_circle[circle] = (array("d"), array("d"))
+        by_circle[circle][0].append(record["lat"])
+        by_circle[circle][1].append(record["lon"])
+
+    bounds: Dict[str, Tuple[float, float, float, float]] = {}
+    for circle, (latitudes, longitudes) in by_circle.items():
+        if len(latitudes) < min_group_rows:
+            continue
+        bounds[circle] = (
+            _quantile(latitudes, 0.01),
+            _quantile(latitudes, 0.99),
+            _quantile(longitudes, 0.01),
+            _quantile(longitudes, 0.99),
+        )
+    return bounds
+
+
 def filter_geolocated_towers(
     csv_paths: Iterable[Path],
     stations: Sequence[dict],
@@ -1156,17 +1448,25 @@ def filter_geolocated_towers(
     hdx_track_edges: Sequence[TrackEdge] = (),
     max_dist_km: float = 2.5,
     source_label: str = "public tower dataset",
+    mcc_mnc_mapping: Optional[Dict[Tuple[int, int], dict]] = None,
+    quality_stats: Optional[dict] = None,
 ) -> List[Tuple[int, int, int, int, float]]:
     """
-    Stream OpenCelliD, Mozilla Location Service (MLS), or compatible India
-    cell-export CSVs. Accepts both column families:
-      OpenCelliD: radio,mcc,net,area,cell,unit,lon,lat,...
-      MLS:        radio,mcc,mnc,lac,cid,psc,lon,lat,...
+    Clean and map OpenCelliD/Kaggle/MLS rows before snapping them to train segments.
 
-    Each geolocated cell is filtered to the railway corridor and snapped to
-    the nearest schedule segment. If HDX lines are available, the geographic
-    filter uses the real OSM/HOT polylines rather than station chords.
+    Uses the Kaggle source columns (radio,mcc,net,area,cell,lon,lat,range,samples,
+    changeable,created,updated,avgsignal), joins MCC+MNC to operator/circle metadata,
+    removes explicitly retired operator rows, applies the notebook's per-circle
+    1st/99th percentile geographic envelope, then validates the point against the
+    HDX railway corridor before snapping it to the nearest timetable segment.
+
+    Range, samples, changeable and updated are retained as duplicate-record quality
+    signals. The runtime Room schema remains keyed by CID/LAC/MNC, so MCC conflicts
+    on that final key are resolved deterministically and reported in build metadata.
     """
+    input_paths = list(csv_paths)
+    mapping = mcc_mnc_mapping or {}
+    bounds = _circle_coordinate_bounds(input_paths, mapping)
     use_hdx = len(hdx_track_edges) > 0
     snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
     segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
@@ -1176,120 +1476,160 @@ def filter_geolocated_towers(
         f"[towers] {source_label}: indexed {len(segments):,} schedule segments"
         + (f" and {len(hdx_track_edges):,} HDX track edges (corridor filter {max_dist_km:g} km)." if use_hdx else ".")
     )
+    if mapping and not bounds:
+        print(
+            f"[towers] {source_label}: circle lookup is loaded, but no circle has "
+            "100+ valid coordinate rows; percentile trimming is skipped for small groups."
+        )
+    elif bounds:
+        print(
+            f"[towers] {source_label}: applying 1st/99th percentile lat/lon bounds "
+            f"for {len(bounds):,} telecom circles."
+        )
 
-    best_match: Dict[Tuple[int, int, int], Tuple[float, int, float]] = {}
-    scanned = 0
-    india_rows = 0
-    track_hits = 0
-    files_used = 0
+    # Room's existing key is (cid,lac,mnc); source MCC is kept in the candidate
+    # ranking so collisions between MCC 404 and 405 are visible and deterministic.
+    best_match: Dict[Tuple[int, int, int], Tuple[Tuple[float, ...], int, float, int]] = {}
+    source_stats = None
+    if quality_stats is not None:
+        source_stats = quality_stats.setdefault("sources", {}).setdefault(
+            source_label,
+            {
+                "rows_parsed": 0,
+                "invalid_india_coordinates": 0,
+                "inactive_operator_rows_excluded": 0,
+                "circle_outlier_rows_excluded": 0,
+                "within_hdx_corridor": 0,
+                "snapped_observations": 0,
+                "duplicate_observations": 0,
+                "cross_mcc_key_collisions": 0,
+                "retained_unique_cell_keys": 0,
+                "radio_generations": {},
+                "operators": {},
+                "circles": {},
+                "circle_quantile_bounds": {},
+            },
+        )
+        source_stats["circle_quantile_bounds"] = {
+            circle: {
+                "latitude_p01": round(values[0], 6),
+                "latitude_p99": round(values[1], 6),
+                "longitude_p01": round(values[2], 6),
+                "longitude_p99": round(values[3], 6),
+            }
+            for circle, values in bounds.items()
+        }
 
-    def _column_index(columns: Dict[str, int], *names: str) -> Optional[int]:
-        for name in names:
-            if name in columns:
-                return columns[name]
-        return None
-
-    for csv_path in csv_paths:
-        if not csv_path.is_file():
+    for _, record in _iter_tower_csv_records(input_paths):
+        if source_stats is not None:
+            source_stats["rows_parsed"] += 1
+        lat, lon = record["lat"], record["lon"]
+        if not (6.0 <= lat <= 37.0 and 68.0 <= lon <= 98.0):
+            if source_stats is not None:
+                source_stats["invalid_india_coordinates"] += 1
             continue
-        print(f"[towers] {source_label}: scanning {csv_path} ...")
-        try:
-            with open_text_auto(csv_path) as handle:
-                sample = handle.readline()
-                handle.seek(0)
-                has_header = any(token in sample.lower() for token in ("mcc", "radio", "latitude", "longitude"))
-                reader = csv.reader(handle)
-                if has_header:
-                    header = [value.strip().lstrip("\ufeff").lower() for value in next(reader, [])]
-                    columns = {name: index for index, name in enumerate(header)}
-                    indexes = (
-                        _column_index(columns, "mcc", "mobile_country_code"),
-                        _column_index(columns, "net", "mnc", "mobile_network_code"),
-                        _column_index(columns, "area", "lac", "tac", "location_area_code"),
-                        _column_index(columns, "cell", "cid", "cellid", "cell_id"),
-                        _column_index(columns, "lon", "long", "longitude", "lng"),
-                        _column_index(columns, "lat", "latitude"),
-                    )
-                    if any(index is None for index in indexes):
-                        print(f"[towers] WARNING: {csv_path.name} lacks MCC/MNC/LAC/CID/lon/lat columns; skipping.")
-                        continue
-                    i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = (int(value) for value in indexes)
-                else:
-                    # Headerless exports use the shared OpenCelliD/MLS column order.
-                    i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = 1, 2, 3, 4, 6, 7
 
-                files_used += 1
-                required_index = max(i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat)
-                for row in reader:
-                    scanned += 1
-                    if len(row) <= required_index:
-                        continue
-                    try:
-                        mcc = int(row[i_mcc].strip())
-                        if mcc not in INDIA_MCCS:
-                            continue
-                        india_rows += 1
-                        mnc = int(row[i_mnc].strip())
-                        lac = int(row[i_lac].strip())
-                        cid = int(row[i_cid].strip())
-                        lon = float(row[i_lon].strip())
-                        lat = float(row[i_lat].strip())
-                    except (ValueError, TypeError, AttributeError):
-                        continue
+        lookup = mapping.get((record["mcc"], record["mnc"]))
+        if lookup and lookup["inactive"]:
+            if source_stats is not None:
+                source_stats["inactive_operator_rows_excluded"] += 1
+            continue
 
-                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
-                        continue
-                    if min(cid, lac, mnc) < 0:
-                        continue
+        circle = lookup["circle"] if lookup else ""
+        operator = lookup["operator"] if lookup else "Unmapped"
+        if circle and circle in bounds:
+            lat_min, lat_max, lon_min, lon_max = bounds[circle]
+            if not (lat_min <= lat <= lat_max and lon_min <= lon <= lon_max):
+                if source_stats is not None:
+                    source_stats["circle_outlier_rows_excluded"] += 1
+                continue
 
-                    cell_key = (int(math.floor(lat / GRID_CELL_DEG)), int(math.floor(lon / GRID_CELL_DEG)))
-                    if use_hdx:
-                        edge_bucket = track_grid.get(cell_key)
-                        if not edge_bucket:
-                            continue
-                        near_track = False
-                        for edge_index in edge_bucket:
-                            if distance_point_to_edge_km(lat, lon, hdx_track_edges[edge_index]) <= max_dist_km:
-                                near_track = True
-                                break
-                        if not near_track:
-                            continue
-                        track_hits += 1
+        radio_generation = normalize_tower_radio(record["radio"])
+        if source_stats is not None:
+            for stat_name, stat_value in (
+                ("radio_generations", radio_generation),
+                ("operators", operator),
+                ("circles", circle or "Unmapped"),
+            ):
+                counter = source_stats[stat_name]
+                counter[stat_value] = counter.get(stat_value, 0) + 1
 
-                    segment_bucket = seg_grid.get(cell_key)
-                    if not segment_bucket:
-                        continue
+        cell_key_grid = (
+            int(math.floor(lat / GRID_CELL_DEG)),
+            int(math.floor(lon / GRID_CELL_DEG)),
+        )
+        if use_hdx:
+            edge_bucket = track_grid.get(cell_key_grid)
+            if not edge_bucket:
+                continue
+            near_track = False
+            for edge_index in edge_bucket:
+                if distance_point_to_edge_km(lat, lon, hdx_track_edges[edge_index]) <= max_dist_km:
+                    near_track = True
+                    break
+            if not near_track:
+                continue
+            if source_stats is not None:
+                source_stats["within_hdx_corridor"] += 1
 
-                    best_distance = snap_radius_km
-                    best_segment: Optional[int] = None
-                    best_offset = 0.0
-                    for segment_index in segment_bucket:
-                        segment_id, alat, alon, blat, blon, segment_length = segments[segment_index]
-                        distance, offset = project_point_to_segment(
-                            lat, lon, alat, alon, blat, blon, segment_length
-                        )
-                        if distance < best_distance:
-                            best_distance = distance
-                            best_segment = segment_id
-                            best_offset = offset
+        segment_bucket = seg_grid.get(cell_key_grid)
+        if not segment_bucket:
+            continue
 
-                    if best_segment is not None:
-                        key = (cid, lac, mnc)
-                        previous = best_match.get(key)
-                        if previous is None or best_distance < previous[0]:
-                            best_match[key] = (best_distance, best_segment, best_offset)
-        except (OSError, EOFError, gzip.BadGzipFile, csv.Error) as exc:
-            print(f"[towers] WARNING: failed to read {csv_path.name} ({type(exc).__name__}); skipping this source.")
+        best_distance = snap_radius_km
+        best_segment: Optional[int] = None
+        best_offset = 0.0
+        for segment_index in segment_bucket:
+            segment_id, alat, alon, blat, blon, segment_length = segments[segment_index]
+            distance, offset = project_point_to_segment(
+                lat, lon, alat, alon, blat, blon, segment_length
+            )
+            if distance < best_distance:
+                best_distance = distance
+                best_segment = segment_id
+                best_offset = offset
+
+        if best_segment is None:
+            continue
+
+        if source_stats is not None:
+            source_stats["snapped_observations"] += 1
+
+        # Provider-fixed (changeable=0) records outrank computed records;
+        # among those, more samples, smaller uncertainty range, newer update,
+        # then shorter distance to the route segment decide duplicate winners.
+        direct_location = 1.0 if record["changeable"] == 0 else 0.0
+        sample_count = float(record["samples"])
+        range_m = record["range_m"]
+        range_penalty = range_m if range_m is not None and range_m > 0 else 1_000_000_000.0
+        quality = (
+            direct_location,
+            sample_count,
+            -range_penalty,
+            float(record["updated"]),
+            -best_distance,
+        )
+
+        key = (record["cid"], record["lac"], record["mnc"])
+        previous = best_match.get(key)
+        if previous is not None:
+            if source_stats is not None:
+                source_stats["duplicate_observations"] += 1
+                if previous[3] != record["mcc"]:
+                    source_stats["cross_mcc_key_collisions"] += 1
+        if previous is None or quality > previous[0]:
+            best_match[key] = (quality, best_segment, best_offset, record["mcc"])
+
+    if source_stats is not None:
+        source_stats["retained_unique_cell_keys"] = len(best_match)
 
     print(
-        f"[towers] {source_label}: read {files_used:,} file(s), scanned {scanned:,} rows "
-        f"({india_rows:,} MCC 404/405 rows"
-        + (f", {track_hits:,} within {max_dist_km:g} km of HDX tracks" if use_hdx else "")
-        + f"); retained {len(best_match):,} snapped cell towers."
+        f"[towers] {source_label}: retained {len(best_match):,} unique snapped cell keys "
+        f"after India-coordinate, carrier/circle, quality, and HDX corridor filtering."
     )
     return [
         (cid, lac, mnc, segment_id, offset_km)
-        for (cid, lac, mnc), (_, segment_id, offset_km) in best_match.items()
+        for (cid, lac, mnc), (_, segment_id, offset_km, _) in best_match.items()
     ]
 
 
@@ -1633,6 +1973,7 @@ def write_manifest(
     towers_meta: Dict[str, object],
     manifest_base_url: str,
     cell_towers_source: str = "unknown",
+    tower_quality_stats: Optional[dict] = None,
 ) -> Path:
     base = manifest_base_url.rstrip("/")
     manifest = {
@@ -1651,6 +1992,7 @@ def write_manifest(
             if "bundled_seed_demo_fallback" in cell_towers_source
             else "Coverage depends on the available geolocated and opt-in crowdsourced source exports."
         ),
+        "tower_data_quality": tower_quality_stats or {},
     }
     # Include the generated source row counts in the same manifest as the
     # compressed database checksums, so each release identifies its data scale.
@@ -1766,6 +2108,44 @@ def load_seed_tower_fallback(
     return fallback
 
 
+def load_mcc_mnc_mapping(mapping_path: Optional[Path]) -> Dict[Tuple[int, int], dict]:
+    """Load the Kaggle MCC-MNC India.csv lookup used to attach operator and telecom circle."""
+    if mapping_path is None or not mapping_path.is_file():
+        return {}
+    mapping: Dict[Tuple[int, int], dict] = {}
+    with open_text_auto(mapping_path) as handle:
+        reader = csv.DictReader(handle)
+        fields = {
+            str(name).strip().lstrip("\ufeff").lower(): name
+            for name in (reader.fieldnames or [])
+        }
+        required = {"mcc", "mnc", "operator", "circle"}
+        if not required.issubset(fields):
+            raise ValueError(
+                f"{mapping_path.name} must contain columns mcc,mnc,operator,circle; "
+                f"found {sorted(fields)}."
+            )
+        for row in reader:
+            mcc = _parse_tower_int(row.get(fields["mcc"]))
+            mnc = _parse_tower_int(row.get(fields["mnc"]))
+            if mcc not in INDIA_MCCS or mnc is None or not (0 <= mnc <= 999):
+                continue
+            operator, inactive = normalize_tower_operator(row.get(fields["operator"]))
+            circle = normalize_tower_circle(row.get(fields["circle"]))
+            if not circle or circle.casefold() == "unknown":
+                circle = ""
+            mapping[(mcc, mnc)] = {
+                "operator": operator,
+                "circle": circle,
+                "inactive": inactive,
+            }
+    print(
+        f"[towers] Loaded {len(mapping):,} MCC/MNC mappings "
+        f"covering {len({item['circle'] for item in mapping.values() if item['circle']}):,} circles."
+    )
+    return mapping
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Build offline timetable.db(.gz), towers.db(.gz), and manifest.json for Find Your Train."
@@ -1790,6 +2170,12 @@ def main() -> int:
         nargs="+",
         default=[],
         help="Optional public cell CSVs/folders (including archived Mozilla Location Service exports); otherwise auto-discover compatible files under data/.",
+    )
+    parser.add_argument(
+        "--mcc-mnc-map",
+        type=Path,
+        default=Path("data/MCC-MNC India.csv"),
+        help="Optional MCC/MNC/operator/circle lookup; defaults to the Kaggle dataset copy under data/.",
     )
     parser.add_argument(
         "--crowdsourced-pings",
@@ -1866,6 +2252,27 @@ def main() -> int:
         args.public_towers,
         excluded_paths=opencellid_inputs,
     )
+    mcc_mnc_mapping = load_mcc_mnc_mapping(args.mcc_mnc_map)
+    tower_quality_stats = {
+        "mapping_file": str(args.mcc_mnc_map) if args.mcc_mnc_map.is_file() else None,
+        "mcc_mnc_mapping_rows": len(mcc_mnc_mapping),
+        "circle_quantiles": "1st/99th percentile of latitude and longitude per mapped circle (groups with 100+ rows)",
+        "india_coordinate_bounds": {"latitude": [6.0, 37.0], "longitude": [68.0, 98.0]},
+        "radio_generation_mapping": {
+            "GSM/GPRS/EDGE": "2G",
+            "UMTS/WCDMA/HSPA": "3G",
+            "LTE/E-UTRAN": "4G",
+            "NR": "5G",
+            "CDMA": "CDMA",
+        },
+        "sqlite_cell_key": "CID/LAC/MNC; MCC is used during source join and collision reporting",
+        "sources": {},
+    }
+    if not mcc_mnc_mapping:
+        print(
+            f"[towers] WARNING: MCC/MNC circle lookup not found at {args.mcc_mnc_map}; "
+            "India bounding-box validation and HDX snapping remain enabled, but circle quantile trimming is skipped."
+        )
     cell_towers_source = "unknown"
 
     hdx_inputs: List[Path] = list(args.hdx_railways)
@@ -1916,6 +2323,8 @@ def main() -> int:
                     hdx_track_edges=hdx_track_edges,
                     max_dist_km=args.max_dist_km,
                     source_label="OpenCelliD",
+                    mcc_mnc_mapping=mcc_mnc_mapping,
+                    quality_stats=tower_quality_stats,
                 )
             )
         if public_tower_inputs:
@@ -1927,6 +2336,8 @@ def main() -> int:
                     hdx_track_edges=hdx_track_edges,
                     max_dist_km=args.max_dist_km,
                     source_label="public/MLS fallback",
+                    mcc_mnc_mapping=mcc_mnc_mapping,
+                    quality_stats=tower_quality_stats,
                 )
             )
         geolocated_towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
@@ -1963,6 +2374,8 @@ def main() -> int:
                     hdx_track_edges=hdx_track_edges,
                     max_dist_km=args.max_dist_km,
                     source_label="OpenCelliD",
+                    mcc_mnc_mapping=mcc_mnc_mapping,
+                    quality_stats=tower_quality_stats,
                 )
             )
         if public_tower_inputs:
@@ -1974,6 +2387,8 @@ def main() -> int:
                     hdx_track_edges=hdx_track_edges,
                     max_dist_km=args.max_dist_km,
                     source_label="public/MLS fallback",
+                    mcc_mnc_mapping=mcc_mnc_mapping,
+                    quality_stats=tower_quality_stats,
                 )
             )
         towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
@@ -2041,6 +2456,7 @@ def main() -> int:
         tw_meta,
         args.manifest_base_url,
         cell_towers_source,
+        tower_quality_stats,
     )
 
     if args.copy_assets_dir:
