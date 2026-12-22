@@ -246,6 +246,15 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
 
+      - name: Verify signed release APK with apksigner
+        working-directory: android
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
       - name: Assemble signed release AAB
         id: bundle_release
         working-directory: android
@@ -259,6 +268,12 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Verify signed release AAB with jarsigner
+        working-directory: android
+        run: |
+          set -euo pipefail
+          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | tail -40
 
       - name: Clean up release signing keystore
         if: ${{ always() }}
