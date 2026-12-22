@@ -1,5 +1,6 @@
 package com.findyourtrain.app.core.sync
 
+import com.findyourtrain.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -11,23 +12,20 @@ import java.net.URL
  * Lightweight zero-dependency Supabase Free sync helper.
  *
  * PRIVACY GUARANTEE:
- * - Strictly handles anonymized opt-in cell pings `(cid, lac, mnc, train_no)`,
+ * - Uses only the client-safe Supabase publishable key generated into BuildConfig.
+ * - Strictly handles opt-in cell pings `(cid, lac, mnc, train_no)`,
  *   manual `ARRIVED`/`DEPARTED` reports, and 1-tap platform confirmations.
- * - NEVER accepts, serializes, or transmits PNR numbers or GPS coordinates.
+ * - NEVER accepts, reads, serializes, or transmits `user_data.db`, saved PNRs,
+ *   recent searches, or GPS coordinates.
  * - Safely no-ops when offline or when SUPABASE_URL / SUPABASE_ANON_KEY are blank.
  */
 class SupabaseSyncClient(
-    private val supabaseUrl: String = DEFAULT_SUPABASE_URL,
-    private val anonKey: String = DEFAULT_SUPABASE_ANON_KEY
+    private val supabaseUrl: String = BuildConfig.SUPABASE_URL,
+    private val publishableKey: String = BuildConfig.SUPABASE_ANON_KEY
 ) {
-    companion object {
-        // Configure once from BuildConfig or local.properties before release
-        const val DEFAULT_SUPABASE_URL = ""
-        const val DEFAULT_SUPABASE_ANON_KEY = ""
-    }
-
     val isConfigured: Boolean
-        get() = supabaseUrl.startsWith("https://") && anonKey.isNotBlank()
+        get() = supabaseUrl.trim().startsWith("https://", ignoreCase = true) &&
+            publishableKey.isNotBlank()
 
     suspend fun sendOptInCellPing(
         trainNo: Int,
@@ -88,8 +86,9 @@ class SupabaseSyncClient(
                     readTimeout = 5000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json")
-                    setRequestProperty("apikey", anonKey)
-                    setRequestProperty("Authorization", "Bearer $anonKey")
+                    // sb_publishable_... values are API keys, not JWTs. Send only
+                    // the apikey header; Authorization is reserved for user access tokens.
+                    setRequestProperty("apikey", publishableKey.trim())
                     setRequestProperty("Prefer", "return=minimal")
                 }
                 OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
