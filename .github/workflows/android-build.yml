@@ -282,6 +282,7 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Verify signed release APK with apksigner
+        id: verify_release_apk_signature
         working-directory: android
         run: |
           set -euo pipefail
@@ -305,17 +306,23 @@ jobs:
           ./gradlew bundleRelease --no-daemon --stacktrace
 
       - name: Verify signed release AAB with jarsigner
+        id: verify_release_aab_signature
         working-directory: android
+        # SIGPIPE-safe: here-string instead of pipe under pipefail.
         run: |
-          set -uo pipefail
+          set -euo pipefail
           out=$(jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab 2>&1)
           rc=$?
-          echo "$out" | tail -80
-          echo "$out" | grep -E "jar verified|jar is unsigned|unsigned entries" || true
-          if [ "$rc" -ne 0 ] || ! echo "$out" | grep -q "jar verified"; then
-            echo "::error::AAB jarsigner verification did not report 'jar verified' (rc=$rc)"
+          printf '%s\n' "$out" | tail -80
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::jarsigner returned non-zero ($rc)"
             exit 1
           fi
+          if ! grep -q "jar verified" <<<"$out"; then
+            echo "::error::jarsigner did not report 'jar verified'"
+            exit 1
+          fi
+          echo "AAB jar verified."
 
       - name: Clean up release signing keystore
         if: ${{ always() }}
@@ -370,7 +377,7 @@ jobs:
       # Keep the reusable CI release tag pointed at the exact commit whose assets passed validation.
       - name: Update CI release tag
         id: update_ci_release_tag
-        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
+        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.verify_release_apk_signature.outcome == 'success' && steps.verify_release_aab_signature.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -388,7 +395,7 @@ jobs:
 
       - name: Publish or update CI GitHub Release
         id: publish_ci_release
-        if: ${{ always() && steps.update_ci_release_tag.outcome == 'success' }}
+        if: ${{ always() && steps.update_ci_release_tag.outcome == 'success' && steps.verify_release_apk_signature.outcome == 'success' && steps.verify_release_aab_signature.outcome == 'success' }}
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ci-latest
