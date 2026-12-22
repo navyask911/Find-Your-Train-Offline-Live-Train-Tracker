@@ -37,9 +37,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Download community timetable snapshot
+      - name: Download complete DataMeet India timetable snapshot
         run: python scripts/download_schedule_data.py --output-dir data
-        continue-on-error: true
 
       - name: Download HDX India railway GeoJSON
         run: python scripts/download_hdx_railways.py --output-dir data/hdx
@@ -73,31 +72,22 @@ jobs:
           if [ "${CROWD_ARGS[0]+set}" = set ]; then
             echo "A supplied Supabase train_pings export will be merged into towers.db."
           fi
-          if [[ -s data/schedules.json && -s data/stations.json ]]; then
-            echo "Using DataMeet community timetable snapshot."
-            python scripts/build_databases.py \
-              --mode real \
-              --schedules data/schedules.json \
-              --stations data/stations.json \
-              --hdx-railways data/hdx \
-              --max-dist-km 2.5 \
-              "${CROWD_ARGS[@]}" \
-              --output-dir dist/db \
-              --copy-assets-dir android/app/src/main/assets \
-              --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
-              --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
-          else
-            echo "Schedule source unavailable; using bundled seed timetable."
-            python scripts/build_databases.py \
-              --mode seed \
-              --hdx-railways data/hdx \
-              --max-dist-km 2.5 \
-              "${CROWD_ARGS[@]}" \
-              --output-dir dist/db \
-              --copy-assets-dir android/app/src/main/assets \
-              --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
-              --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
-          fi
+          test -s data/stations.json
+          test -s data/trains.json
+          test -s data/schedules.json
+          echo "Building the complete available DataMeet station, train-master, and stop datasets."
+          python scripts/build_databases.py \
+            --mode real \
+            --schedules data/schedules.json \
+            --stations data/stations.json \
+            --trains data/trains.json \
+            --hdx-railways data/hdx \
+            --max-dist-km 2.5 \
+            "${CROWD_ARGS[@]}" \
+            --output-dir dist/db \
+            --copy-assets-dir android/app/src/main/assets \
+            --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
+            --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
 
       - name: Verify generated databases and manifest
         run: python scripts/verify_databases.py --db-dir dist/db
