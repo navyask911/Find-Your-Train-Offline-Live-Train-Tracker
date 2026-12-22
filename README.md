@@ -41,14 +41,9 @@ PNR and NTES actions open the official website in the external browser only. The
 
 ## Offline Databases & Updates
 
-The Android app bundles `timetable.db` and `towers.db` in its assets for first-launch installation. The in-app updater retrieves:
+The Android app bundles `timetable.db` and `towers.db` in its assets for first-launch installation. The in-app updater checks the current public release metadata and obtains verified offline timetable and tower updates inside the app. It validates downloaded data before replacing local databases and never replaces `user_data.db`. Update artifacts are not linked or catalogued in this README.
 
-- `manifest.json` from the public `ci-latest` GitHub Release.
-- `timetable.db.gz` and `towers.db.gz` from the same GitHub Release.
-
-It verifies compressed-file SHA-256 values from the manifest before replacing the corresponding local databases. It never replaces `user_data.db`.
-
-The updater uses GitHub Release asset URLs directly and does not depend on GitHub Pages. The workflow also attempts optional Pages publishing. The latest verified workflow reported Pages hosting as unavailable. To enable Pages hosting, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
+The workflow also attempts optional Pages publishing. To enable Pages hosting, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
 
 The offline data pipeline uses DataMeet station/train/schedule data, OpenCelliD cell data where available, and OpenStreetMap/HOT railway geometry distributed through HDX. These community datasets may be incomplete or stale and are not official live railway feeds. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -64,10 +59,6 @@ Requirements: Android SDK, JDK 17 and network access for the initial Gradle depe
 cd android
 ./gradlew test assembleDebug
 ```
-
-The debug APK is produced at:
-
-`android/app/build/outputs/apk/debug/app-debug.apk`
 
 ### Separate web preview
 
