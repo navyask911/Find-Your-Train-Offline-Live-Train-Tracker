@@ -1,0 +1,23 @@
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@
+     <application
+         android:allowBackup="false"
+         android:label="@string/app_name"
++        android:icon="@mipmap/ic_launcher"
++        android:roundIcon="@mipmap/ic_launcher_round"
+         android:localeConfig="@xml/locales_config"
+         android:supportsRtl="true"
+         android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+         android:usesCleartextTraffic="false">
+--- a/android/app/src/main/java/com/findyourtrain/app/core/tracking/TelephonyTrackerService.kt
++++ b/android/app/src/main/java/com/findyourtrain/app/core/tracking/TelephonyTrackerService.kt
+@@
+ import com.findyourtrain.app.core.sync.SupabaseSyncClient
++import com.findyourtrain.app.R
+@@
+-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
++            .setSmallIcon(R.drawable.ic_stat_train)
+@@
+-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
++            .setSmallIcon(R.drawable.ic_stat_train)
