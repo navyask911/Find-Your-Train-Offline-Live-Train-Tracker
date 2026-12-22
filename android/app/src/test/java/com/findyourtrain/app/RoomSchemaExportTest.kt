@@ -38,7 +38,7 @@ class RoomSchemaExportTest {
             val annotation = source.substring(annotationStart, classDeclaration)
             assertTrue(
                 "${database.className} must enable Room schema export.",
-                Regex("""exportSchema\\s*=\\s*true""").containsMatchIn(annotation)
+                annotation.contains("exportSchema = true")
             )
 
             val schemaFile = File("schemas/${database.className}/${database.version}.json")
