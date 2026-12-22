@@ -1,0 +1,536 @@
+-- Reconcile the existing hosted Find Your Train schema without dropping tables
+-- or rewriting existing rows.
+-- © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved
+--
+-- TARGET ONLY: iqkglamxzvjgjuntojgg
+-- Apply only after SupaAgent/user approval. Do not run against another project.
+-- This migration intentionally keeps live train_no TEXT and created_at columns.
+-- It does not alter the existing weekly rollup Cron job.
+
+begin;
+
+do $preflight$
+begin
+  if to_regclass('public.train_pings') is null
+     or to_regclass('public.manual_reports') is null
+     or to_regclass('public.platform_reports') is null
+     or to_regclass('public.verified_towers') is null then
+    raise exception 'Live Find Your Train tables are missing; stop and inspect before reconciling.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'train_pings'
+      and column_name = 'train_no' and data_type = 'text'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'train_pings'
+      and column_name = 'created_at' and data_type = 'timestamp with time zone'
+  ) then
+    raise exception 'train_pings does not match the audited TEXT/created_at contract.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'manual_reports'
+      and column_name = 'train_no' and data_type = 'text'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'manual_reports'
+      and column_name = 'status_note'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'manual_reports'
+      and column_name = 'created_at' and data_type = 'timestamp with time zone'
+  ) then
+    raise exception 'manual_reports does not match the audited TEXT/status_note/created_at contract.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'platform_reports'
+      and column_name = 'train_no' and data_type = 'text'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'platform_reports'
+      and column_name = 'created_at' and data_type = 'timestamp with time zone'
+  ) then
+    raise exception 'platform_reports does not match the audited TEXT/created_at contract.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'verified_towers'
+      and column_name = 'sample_count'
+  ) then
+    raise exception 'verified_towers is not the audited tower rollup table.';
+  end if;
+
+  if not exists (
+    select 1 from pg_extension where extname = 'pg_cron'
+  ) then
+    raise exception 'pg_cron is not installed; stop and configure Cron separately.';
+  end if;
+end;
+$preflight$;
+
+-- Add only the nullable coordinate/reporting support needed by the app.
+alter table public.train_pings
+  add column if not exists lat double precision;
+alter table public.train_pings
+  add column if not exists lon double precision;
+-- The Kotlin client treats MNC as optional; this permits null without changing
+-- any existing MNC values.
+alter table public.train_pings
+  alter column mnc drop not null;
+
+do $train_constraints$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conname = 'train_pings_lat_check'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings
+      add constraint train_pings_lat_check
+      check (lat is null or lat between -90 and 90) not valid;
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conname = 'train_pings_lon_check'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings
+      add constraint train_pings_lon_check
+      check (lon is null or lon between -180 and 180) not valid;
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conname = 'train_pings_coordinates_pair'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings
+      add constraint train_pings_coordinates_pair
+      check ((lat is null) = (lon is null)) not valid;
+  end if;
+end;
+$train_constraints$;
+
+-- Add the reporter token column for RPC-only raw report writes. It remains
+-- nullable for legacy rows; every new RPC insertion requires a 64-char token.
+alter table public.platform_reports
+  add column if not exists reporter_hash text;
+
+-- platform_consensus does not exist in the audited hosted schema.
+create table if not exists public.platform_consensus (
+  train_no text not null,
+  station_code text not null,
+  platform_no text not null,
+  source text not null check (source in ('OSM', 'USER_CONFIRMED', 'ESTIMATED')),
+  confidence_count integer not null default 1 check (confidence_count >= 1),
+  last_verified_at timestamptz not null default pg_catalog.now(),
+  primary key (train_no, station_code)
+);
+
+-- Pending user corrections are private to moderators and write-only for anon.
+create table if not exists public.community_train_submissions (
+  id uuid primary key default gen_random_uuid(),
+  searched_train_no integer not null
+    check (searched_train_no > 0 and searched_train_no < 100000),
+  proposed_train_no integer
+    check (proposed_train_no is null or (proposed_train_no > 0 and proposed_train_no < 100000)),
+  official_train_name text not null
+    check (char_length(btrim(official_train_name)) between 1 and 160),
+  origin_station_name text not null
+    check (char_length(btrim(origin_station_name)) between 1 and 120),
+  origin_station_code text
+    check (origin_station_code is null or origin_station_code ~ '^[A-Z0-9]{2,6}$'),
+  destination_station_name text not null
+    check (char_length(btrim(destination_station_name)) between 1 and 120),
+  destination_station_code text
+    check (destination_station_code is null or destination_station_code ~ '^[A-Z0-9]{2,6}$'),
+  route_stops jsonb not null
+    check (
+      case
+        when jsonb_typeof(route_stops) = 'array'
+        then jsonb_array_length(route_stops) between 2 and 200
+             and pg_column_size(route_stops) <= 65536
+        else false
+      end
+    ),
+  source_attested boolean not null default false check (source_attested is true),
+  moderation_status text not null default 'pending'
+    check (moderation_status in ('pending', 'approved', 'rejected', 'duplicate')),
+  submitted_at timestamptz not null default pg_catalog.now(),
+  reviewed_at timestamptz,
+  moderation_note text
+);
+
+create index if not exists idx_train_pings_lookup
+  on public.train_pings (train_no, created_at desc);
+create index if not exists idx_manual_reports_lookup
+  on public.manual_reports (train_no, created_at desc);
+create index if not exists idx_platform_reports_lookup
+  on public.platform_reports (train_no, station_code, platform_no, created_at desc);
+create unique index if not exists idx_platform_reports_daily_reporter
+  on public.platform_reports (
+    train_no,
+    station_code,
+    reporter_hash,
+    ((created_at at time zone 'UTC')::date)
+  )
+  where reporter_hash is not null;
+create index if not exists idx_community_train_submissions_pending
+  on public.community_train_submissions (submitted_at desc)
+  where moderation_status = 'pending';
+
+-- Replace all existing app-facing policies on these tables with the narrow
+-- intended policy set. In particular, platform_reports receives no client
+-- SELECT or INSERT policy.
+do $drop_policies$
+declare
+  item record;
+begin
+  for item in
+    select schemaname, tablename, policyname
+    from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'train_pings',
+        'manual_reports',
+        'platform_reports',
+        'platform_consensus',
+        'community_train_submissions'
+      )
+  loop
+    execute pg_catalog.format(
+      'drop policy if exists %I on %I.%I',
+      item.policyname, item.schemaname, item.tablename
+    );
+  end loop;
+end;
+$drop_policies$;
+
+alter table public.train_pings enable row level security;
+alter table public.manual_reports enable row level security;
+alter table public.platform_reports enable row level security;
+alter table public.platform_consensus enable row level security;
+alter table public.community_train_submissions enable row level security;
+alter table public.verified_towers enable row level security;
+
+create policy train_pings_anon_insert
+  on public.train_pings for insert to anon
+  with check (
+    train_no ~ '^[0-9]{1,5}$'
+    and (lat is null) = (lon is null)
+    and (lat is null or lat between -90 and 90)
+    and (lon is null or lon between -180 and 180)
+  );
+
+create policy train_pings_anon_recent_position_read
+  on public.train_pings for select to anon
+  using (
+    created_at > pg_catalog.now() - interval '6 hours'
+    and lat is not null
+    and lon is not null
+  );
+
+create policy manual_reports_anon_insert
+  on public.manual_reports for insert to anon
+  with check (
+    train_no ~ '^[0-9]{1,5}$'
+    and status_note in ('ARRIVED', 'DEPARTED')
+  );
+
+create policy platform_consensus_anon_read
+  on public.platform_consensus for select to anon
+  using (true);
+
+create policy community_train_submissions_anon_insert_pending
+  on public.community_train_submissions
+  for insert to anon
+  with check (moderation_status = 'pending' and source_attested is true);
+
+-- Preserve verified_towers read behaviour, but remove broad direct write rights.
+-- The existing SELECT policy remains in place.
+do $tower_policy$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename = 'verified_towers'
+      and policyname = 'verified_towers_anon_read'
+  ) then
+    create policy verified_towers_anon_read
+      on public.verified_towers for select to anon
+      using (true);
+  end if;
+end;
+$tower_policy$;
+
+grant usage on schema public to anon;
+
+revoke all privileges on table public.train_pings from public, anon, authenticated;
+revoke all privileges on table public.manual_reports from public, anon, authenticated;
+revoke all privileges on table public.platform_reports from public, anon, authenticated;
+revoke all privileges on table public.platform_consensus from public, anon, authenticated;
+revoke all privileges on table public.verified_towers from public, anon, authenticated;
+revoke all privileges on table public.community_train_submissions from public, anon, authenticated;
+
+grant select (train_no, lat, lon, created_at), insert (train_no, cid, lac, mnc, lat, lon)
+  on public.train_pings to anon;
+grant insert (train_no, station_code, status_note, delay_min)
+  on public.manual_reports to anon;
+-- Intentionally no direct grants on platform_reports.
+grant select (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
+  on public.platform_consensus to anon;
+grant select (cid, lac, mnc, lat, lon, sample_count, last_seen)
+  on public.verified_towers to anon;
+grant insert (
+  searched_train_no, proposed_train_no, official_train_name,
+  origin_station_name, origin_station_code,
+  destination_station_name, destination_station_code,
+  route_stops, source_attested
+)
+  on public.community_train_submissions to anon;
+
+-- SECURITY DEFINER functions use an empty search_path and fully qualified relations.
+create or replace function public.submit_platform_report(
+  p_train_no text,
+  p_station_code text,
+  p_platform_no text,
+  p_reporter_hash text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $submit_platform_report$
+declare
+  v_train_no text := p_train_no;
+  v_station_code text := pg_catalog.upper(pg_catalog.btrim(p_station_code));
+  v_platform_no text := pg_catalog.upper(pg_catalog.btrim(p_platform_no));
+  v_inserted integer := 0;
+  v_existing_platform text;
+  v_existing_source text;
+  v_existing_count integer;
+  v_match_count integer := 0;
+begin
+  if v_train_no is null or v_train_no !~ '^[0-9]{1,5}$' then
+    raise exception 'Invalid train number' using errcode = '22023';
+  end if;
+  if v_station_code !~ '^[A-Z0-9]{2,6}$' then
+    raise exception 'Invalid station code' using errcode = '22023';
+  end if;
+  if v_platform_no !~ '^[A-Z0-9-]{1,6}$' then
+    raise exception 'Invalid platform number' using errcode = '22023';
+  end if;
+  if p_reporter_hash is null or p_reporter_hash !~ '^[A-Fa-f0-9]{64}$' then
+    raise exception 'Invalid daily reporter token' using errcode = '22023';
+  end if;
+
+  -- Serialize votes for this train/station so simultaneous submissions cannot
+  -- bypass the three-distinct-reporter consensus threshold.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_train_no || ':' || v_station_code, 0)
+  );
+
+  -- A random-salt, daily-rotating reporter token can contribute once per
+  -- train/station/day. Raw rows remain inaccessible to client roles.
+  insert into public.platform_reports (
+    train_no, station_code, platform_no, reporter_hash
+  )
+  values (
+    v_train_no, v_station_code, v_platform_no, p_reporter_hash
+  )
+  on conflict do nothing;
+
+  get diagnostics v_inserted = row_count;
+
+  select pc.platform_no, pc.source, pc.confidence_count
+    into v_existing_platform, v_existing_source, v_existing_count
+  from public.platform_consensus as pc
+  where pc.train_no = v_train_no
+    and pc.station_code = v_station_code
+  for update;
+
+  if found and v_existing_platform = v_platform_no then
+    if v_inserted > 0 then
+      update public.platform_consensus
+      set source = 'USER_CONFIRMED',
+          confidence_count = v_existing_count + 1,
+          last_verified_at = pg_catalog.now()
+      where train_no = v_train_no
+        and station_code = v_station_code;
+      v_existing_count := v_existing_count + 1;
+    end if;
+
+    return pg_catalog.jsonb_build_object(
+      'promoted', true,
+      'platform_no', v_platform_no,
+      'count', v_existing_count
+    );
+  end if;
+
+  select pg_catalog.count(distinct pr.reporter_hash)::integer
+    into v_match_count
+  from public.platform_reports as pr
+  where pr.train_no = v_train_no
+    and pr.station_code = v_station_code
+    and pr.platform_no = v_platform_no
+    and pr.created_at > pg_catalog.now() - interval '24 hours';
+
+  if v_inserted > 0 and v_match_count >= 3 then
+    insert into public.platform_consensus (
+      train_no, station_code, platform_no, source, confidence_count, last_verified_at
+    )
+    values (
+      v_train_no, v_station_code, v_platform_no, 'USER_CONFIRMED', v_match_count, pg_catalog.now()
+    )
+    on conflict (train_no, station_code) do update
+      set platform_no = excluded.platform_no,
+          source = 'USER_CONFIRMED',
+          confidence_count = excluded.confidence_count,
+          last_verified_at = pg_catalog.now();
+
+    return pg_catalog.jsonb_build_object(
+      'promoted', true,
+      'platform_no', v_platform_no,
+      'count', v_match_count
+    );
+  end if;
+
+  return pg_catalog.jsonb_build_object(
+    'promoted', false,
+    'platform_no', coalesce(v_existing_platform, v_platform_no),
+    'count', v_match_count
+  );
+end;
+$submit_platform_report$;
+
+create or replace function public.get_recent_platform_reports(
+  p_train_no text,
+  p_station_code text
+)
+returns table (
+  platform_no text,
+  report_count integer,
+  last_reported_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $get_recent_platform_reports$
+  select
+    pr.platform_no,
+    pg_catalog.count(distinct pr.reporter_hash)::integer as report_count,
+    pg_catalog.max(pr.created_at) as last_reported_at
+  from public.platform_reports as pr
+  where pr.train_no = p_train_no
+    and pr.station_code = pg_catalog.upper(pg_catalog.btrim(p_station_code))
+    and pr.created_at > pg_catalog.now() - interval '24 hours'
+  group by pr.platform_no
+  order by pr.platform_no;
+$get_recent_platform_reports$;
+
+create or replace function public.cleanup_old_pings()
+returns void
+language sql
+security definer
+set search_path = ''
+as $cleanup_old_pings$
+  delete from public.train_pings
+  where created_at < pg_catalog.now() - interval '48 hours';
+
+  delete from public.manual_reports
+  where created_at < pg_catalog.now() - interval '48 hours';
+
+  delete from public.platform_reports
+  where created_at < pg_catalog.now() - interval '30 days';
+$cleanup_old_pings$;
+
+create or replace function public.rollup_and_prune_train_pings()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $rollup_and_prune_train_pings$
+begin
+  insert into public.verified_towers (
+    cid, lac, mnc, lat, lon, sample_count, last_seen
+  )
+  select
+    tp.cid,
+    tp.lac,
+    tp.mnc,
+    pg_catalog.avg(tp.lat),
+    pg_catalog.avg(tp.lon),
+    pg_catalog.count(*)::integer,
+    pg_catalog.max(tp.created_at)
+  from public.train_pings as tp
+  group by tp.cid, tp.lac, tp.mnc
+  on conflict (cid, lac, mnc)
+  do update set
+    lat = coalesce(excluded.lat, public.verified_towers.lat),
+    lon = coalesce(excluded.lon, public.verified_towers.lon),
+    sample_count = public.verified_towers.sample_count + excluded.sample_count,
+    last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
+
+  delete from public.train_pings
+  where created_at < pg_catalog.now() - interval '14 days';
+end;
+$rollup_and_prune_train_pings$;
+
+revoke all on function public.submit_platform_report(text, text, text, text)
+  from public, anon, authenticated;
+grant execute on function public.submit_platform_report(text, text, text, text)
+  to anon;
+
+revoke all on function public.get_recent_platform_reports(text, text)
+  from public, anon, authenticated;
+grant execute on function public.get_recent_platform_reports(text, text)
+  to anon;
+
+revoke all on function public.cleanup_old_pings()
+  from public, anon, authenticated;
+
+revoke all on function public.rollup_and_prune_train_pings()
+  from public, anon, authenticated;
+
+-- rls_auto_enable is an event-trigger function installed in the live project.
+-- Keep the event trigger itself; remove unnecessary client EXECUTE privileges.
+revoke all on function public.rls_auto_enable()
+  from public, anon, authenticated;
+
+
+-- Restrict the pre-existing event trigger's callable ACL without removing the
+-- event trigger. Its DDL-triggered execution does not require a client grant.
+
+-- Keep the existing weekly rollup job untouched and add the separately named
+-- daily short-retention cleanup only when it is not already present.
+do $schedule_cleanup$
+declare
+  existing_job record;
+begin
+  select jobid, schedule, command, active
+    into existing_job
+  from cron.job
+  where jobname = 'fytt-cleanup-old-pings'
+  limit 1;
+
+  if not found then
+    perform cron.schedule(
+      'fytt-cleanup-old-pings',
+      '15 3 * * *',
+      'select public.cleanup_old_pings();'
+    );
+  elsif existing_job.schedule <> '15 3 * * *'
+     or existing_job.command <> 'select public.cleanup_old_pings();'
+     or existing_job.active is not true then
+    raise exception 'Cron job fytt-cleanup-old-pings exists with unexpected settings; inspect it manually.';
+  end if;
+end;
+$schedule_cleanup$;
+
+commit;

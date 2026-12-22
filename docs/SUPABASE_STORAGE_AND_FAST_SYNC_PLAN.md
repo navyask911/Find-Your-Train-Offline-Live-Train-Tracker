@@ -4,7 +4,7 @@
 
 **Repository:** `navyask911/Find-Your-Train-Offline-Live-Train-Tracker`  
 **Target Supabase project:** `iqkglamxzvjgjuntojgg`  
-**Status:** Architecture proposal only. No bucket, SQL migration, Android implementation, or workflow change is included in this commit.
+**Status:** Architecture and repository integration plan. SupaAgent completed a read-only live-project audit on 2026-12-22. Hosted database, Storage and Cron mutations remain pending explicit approval.
 
 This plan preserves the proprietary software license, the offline-first Android model, the personal-data boundary around `user_data.db`, and the ad-free NTES screen.
 
@@ -606,3 +606,110 @@ The Supabase connector currently returns a permission-denied response for direct
 
 **Document status:** proposal for review. No Storage bucket was created, no SQL was executed, no Android source was changed, and no APK/AAB/debug APK build was run.
 
+
+
+## 13. Verified hosted-project audit — 22 December 2026
+
+SupaAgent reported a direct, read-only catalog audit of the exact project ref `iqkglamxzvjgjuntojgg` on 2026-12-22. This section supersedes earlier assumptions in this proposal about whether the bucket exists and whether the live schema matches this file.
+
+### 13.1 Project and current state
+
+| Item | SupaAgent's inspected result |
+|---|---|
+| Project | `findyourtrain's Project` |
+| Project ref | `iqkglamxzvjgjuntojgg` |
+| Region | Mumbai (`ap-south-1`) |
+| PostgreSQL | 17.12 |
+| Health | `ACTIVE_HEALTHY` |
+| Tables | `train_pings`, `manual_reports`, `platform_reports`, `verified_towers` |
+| Rows | All four tables were reported as 0 rows |
+| Missing tables | `platform_consensus`, `community_train_submissions` |
+| Storage | `fytt-public-assets` exists, public, 0 objects |
+| Bucket restrictions | Bucket-specific size and MIME restrictions are unset |
+| Cron | Existing active weekly `weekly-rollup-train-pings` at 03:00 UTC Sunday; no run history reported |
+| Daily cleanup | Missing |
+| `pg_cron` | Version 1.6.4 reported installed |
+| Migration history | Empty according to the migration-history query |
+| Repository main | `6b473c4b703443da699b87018230107d19480229` |
+
+An empty migration history does not prove that the database has never been changed manually through the Dashboard.
+
+### 13.2 Live table contracts
+
+The audited hosted tables use `train_no TEXT` and `created_at TIMESTAMPTZ`, not the integer/`reported_at` structure in the original draft schema.
+
+| Live table | Audited columns relevant to app integration |
+|---|---|
+| `train_pings` | `id bigint identity`, `train_no text`, `cid bigint`, `lac integer`, `mnc integer`, nullable `lat/lon double precision`, `created_at timestamptz` |
+| `manual_reports` | `id bigint identity`, `train_no text`, nullable `station_code text`, required `status_note text`, nullable `delay_min integer`, `created_at timestamptz` |
+| `platform_reports` | `id bigint identity`, `train_no text`, `station_code text`, `platform_no text`, `created_at timestamptz`; no `reporter_hash` column yet |
+| `verified_towers` | `cid bigint`, `lac integer`, `mnc integer`, nullable `lat/lon`, `sample_count integer`, `last_seen timestamptz`; composite key `(cid,lac,mnc)` |
+
+The repository integration therefore preserves these live identifiers and types:
+
+- Send train numbers as strings to PostgREST and RPC arguments.
+- Query `train_pings.created_at` and expose it to Kotlin as the client model's `reportedAtMs`.
+- Send manual arrival/departure labels using the existing required `status_note` field. Do not send the missing `event_type` column.
+- Add the server-only `reporter_hash` column to `platform_reports` during the approved migration; never give the Android role raw table access.
+- Create `platform_consensus` using text train numbers to match the existing related tables.
+
+### 13.3 Audited security problems and approved target model
+
+SupaAgent reported RLS enabled but not forced on all four application tables. It also found broad `anon` and `authenticated` table privileges, permissive anonymous SELECT policies on `platform_reports`, and two SECURITY DEFINER functions with overly broad execute ACLs. `rollup_and_prune_train_pings()` also has no explicit search path.
+
+Target policy model for the repository migration:
+
+- `train_pings`: anon insert for explicitly opted-in pings; recent position reads limited to coordinate-bearing rows and the fields required by the client.
+- `manual_reports`: anon insert only for validated `ARRIVED` / `DEPARTED` `status_note` values.
+- `platform_reports`: no direct anon/authenticated SELECT or INSERT. All client interaction goes through narrowly scoped SECURITY DEFINER RPCs.
+- `platform_consensus`: anon read-only access to the aggregate consensus fields.
+- `verified_towers`: preserve public read use, remove broad direct write privileges.
+- `community_train_submissions`: anon may insert only the allow-listed route fields; no public SELECT/UPDATE/DELETE or client-controlled moderation fields.
+
+SECURITY DEFINER functions must use `SET search_path = ''`, schema-qualified relations, revoked PUBLIC execution, and explicit execute grants only where the app requires the RPC.
+
+### 13.4 RPC contract for the Android client
+
+The repository migration defines:
+
+```text
+public.submit_platform_report(
+  p_train_no text,
+  p_station_code text,
+  p_platform_no text,
+  p_reporter_hash text
+) returns jsonb
+
+public.get_recent_platform_reports(
+  p_train_no text,
+  p_station_code text
+) returns table (
+  platform_no text,
+  report_count integer,
+  last_reported_at timestamptz
+)
+```
+
+The aggregate read function uses `platform_reports.created_at` and returns no reporter hash. The raw report table has no direct app grants. The daily reporter token is a random-salt-derived, rotating token, not an Android hardware identifier.
+
+### 13.5 Cleanup and Storage target
+
+The repository migration adds `public.cleanup_old_pings()` with the intended windows:
+
+- `train_pings`: older than 48 hours.
+- `manual_reports`: older than 48 hours.
+- `platform_reports`: older than 30 days.
+
+It schedules a separately named daily Cron job, `fytt-cleanup-old-pings`, at 03:15 UTC. The existing weekly `weekly-rollup-train-pings` job is left unchanged. The migration must stop rather than create a duplicate or silently change an unexpected same-name job.
+
+The existing public bucket `fytt-public-assets` is empty. The target restrictions remain a maximum 50 MiB per file (subject to the actual project-wide limit) and the JSON/gzip/octet-stream MIME allow-list. Public downloads remain enabled; anonymous writes, updates, deletes and object listing remain disabled.
+
+No static assets or manifest may be uploaded until the publishing pipeline has generated the actual gzip files, measured their sizes, calculated SHA-256 over the exact uploaded bytes, and verified public downloads. The Android updater now supports a versioned Supabase Storage v2 manifest but keeps the GitHub Release fallback while the Storage bucket has no objects.
+
+### 13.6 Approval and execution status
+
+SupaAgent's report stated that its work was read-only and that no SQL, RLS, function, Cron or Storage changes had been applied. The repository migration in this branch is a reviewed draft only. Do not apply it to the hosted project until the user approves the hosted SQL and SupaAgent confirms the final project state.
+
+The Android app still uses the existing build variable names `SUPABASE_URL` and `SUPABASE_ANON_KEY`; the value supplied in the latter must be the client-safe `sb_publishable_` key. No service-role or Supabase secret key belongs in BuildConfig, the Android APK/AAB, or repository files.
+
+The Android workflow remains `workflow_dispatch` only. No workflow dispatch, APK/AAB/debug APK build, release-signing change, app-version change, or repository-visibility change is part of this integration.

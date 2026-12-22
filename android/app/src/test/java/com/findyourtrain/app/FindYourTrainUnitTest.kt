@@ -5,7 +5,9 @@ import com.findyourtrain.app.core.tracking.CellPing
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.RollingCellTracker
 import com.findyourtrain.app.core.tracking.TravelDirection
+import com.findyourtrain.app.core.sync.SupabaseApiContract
 import com.findyourtrain.app.core.util.PlatformConsensus
+import com.findyourtrain.app.core.updater.SupabaseStorageContract
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.StationEntity
@@ -16,6 +18,7 @@ import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,7 +30,7 @@ class FindYourTrainUnitTest {
     @Test
     fun supabaseClient_acceptsPublishableKeyWithoutJwtAssumptions() {
         val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
-            supabaseUrl = "https://example.supabase.co",
+            supabaseUrl = SupabaseApiContract.PROJECT_URL,
             publishableKey = "sb_publishable_test"
         )
         assertTrue(client.isConfigured)
@@ -40,6 +43,64 @@ class FindYourTrainUnitTest {
             publishableKey = ""
         )
         assertFalse(client.isConfigured)
+    }
+
+    @Test
+    fun supabaseClient_rejectsAnyProjectOtherThanFindYourTrain() {
+        val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
+            supabaseUrl = "https://another-project.supabase.co",
+            publishableKey = "sb_publishable_test"
+        )
+        assertFalse(client.isConfigured)
+    }
+
+    @Test
+    fun supabaseApiContract_matchesAuditedLiveSchemaAndValidatesInputs() {
+        assertEquals("created_at", SupabaseApiContract.TRAIN_PINGS_TIMESTAMP_COLUMN)
+        assertEquals("status_note", SupabaseApiContract.MANUAL_REPORT_STATUS_COLUMN)
+        assertEquals("12609", SupabaseApiContract.normalizeTrainNumber(12609))
+        assertNull(SupabaseApiContract.normalizeTrainNumber(0))
+        assertNull(SupabaseApiContract.normalizeTrainNumber(100000))
+        assertEquals("MYS", SupabaseApiContract.normalizeStationCode(" mys "))
+        assertNull(SupabaseApiContract.normalizeStationCode("M"))
+        assertEquals("ARRIVED", SupabaseApiContract.normalizeEventType("arrived"))
+        assertNull(SupabaseApiContract.normalizeEventType("CANCELLED"))
+        assertTrue(SupabaseApiContract.isReporterHash("a".repeat(64)))
+        assertFalse(SupabaseApiContract.isReporterHash("not-a-hash"))
+    }
+
+    @Test
+    fun supabaseStorageContract_acceptsOnlyContentAddressedObjectsInTargetBucket() {
+        val sha = "a".repeat(64)
+        val valid = "https://iqkglamxzvjgjuntojgg.supabase.co/storage/v1/object/public/" +
+            "fytt-public-assets/bundles/timetable/v202613/$sha/timetable.db.gz"
+        assertTrue(SupabaseStorageContract.isAllowedManifestUrl(SupabaseStorageContract.STORAGE_MANIFEST_URL))
+        assertTrue(SupabaseStorageContract.isAllowedDatabaseUrl(valid, "timetable", 202613, sha))
+        assertFalse(
+            SupabaseStorageContract.isAllowedDatabaseUrl(
+                valid.replace("iqkglamxzvjgjuntojgg", "another-project"),
+                "timetable",
+                202613,
+                sha
+            )
+        )
+        assertFalse(
+            SupabaseStorageContract.isAllowedDatabaseUrl(
+                valid.replace("fytt-public-assets", "other-bucket"),
+                "timetable",
+                202613,
+                sha
+            )
+        )
+        assertFalse(
+            SupabaseStorageContract.isAllowedDatabaseUrl(
+                valid.replace("/v202613/", "/v202612/"),
+                "timetable",
+                202613,
+                sha
+            )
+        )
+        assertEquals(50L * 1024L * 1024L, SupabaseStorageContract.MAX_SINGLE_FILE_BYTES)
     }
 
     @Test

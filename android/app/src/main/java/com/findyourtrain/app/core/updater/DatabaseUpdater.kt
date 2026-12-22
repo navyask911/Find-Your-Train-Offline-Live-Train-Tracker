@@ -10,9 +10,9 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.security.MessageDigest
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 data class DbManifest(
@@ -22,7 +22,10 @@ data class DbManifest(
     val towersUrl: String,
     val generatedAtUtc: String? = null,
     val timetableSha256: String? = null,
-    val towersSha256: String? = null
+    val towersSha256: String? = null,
+    val timetableSizeBytes: Long? = null,
+    val towersSizeBytes: Long? = null,
+    val maximumCompressedSizeBytes: Long? = null
 )
 
 data class UpdateResult(
@@ -35,11 +38,15 @@ data class UpdateResult(
 )
 
 /**
- * Zero-cost delta updater for Find Your Train.
- * - Reads manifest.json and database assets from the public ci-latest GitHub Release.
- * - Compares the release SHA-256 values and validates each gzipped SQLite download before swap.
- * - Safely closes Room, clears WAL/SHM sidecar files, and swaps atomically.
- * - NEVER touches user_data.db (saved_pnrs remain 100% intact).
+ * Offline-first updater for Find Your Train.
+ *
+ * - Tries the project-scoped public Supabase Storage manifest first.
+ * - Falls back to the existing ci-latest GitHub Release while Storage assets
+ *   are being provisioned or temporarily unavailable.
+ * - Accepts only content-addressed objects from the exact Supabase project
+ *   and bucket; validates compressed size, SHA-256 and the SQLite file header.
+ * - Safely swaps only timetable.db and towers.db.
+ * - NEVER opens, replaces, or otherwise touches user_data.db.
  */
 class DatabaseUpdater(
     private val context: Context,
@@ -54,19 +61,17 @@ class DatabaseUpdater(
         const val KEY_TIMETABLE_SHA256 = "timetable_sha256"
         const val KEY_TOWERS_SHA256 = "towers_sha256"
         const val BUNDLED_VERSION = 202613
-        const val DEFAULT_MANIFEST_URL =
-            "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/manifest.json"
-        const val DEFAULT_RELEASE_ASSET_BASE_URL =
-            "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest"
+        const val DEFAULT_MANIFEST_URL = SupabaseStorageContract.STORAGE_MANIFEST_URL
+        const val LEGACY_MANIFEST_URL = SupabaseStorageContract.LEGACY_MANIFEST_URL
+        const val DEFAULT_RELEASE_ASSET_BASE_URL = SupabaseStorageContract.LEGACY_RELEASE_ASSET_BASE_URL
     }
 
     fun getLocalTimetableVersion(): Int = prefs.getInt(KEY_TIMETABLE_VER, BUNDLED_VERSION)
     fun getLocalTowersVersion(): Int = prefs.getInt(KEY_TOWERS_VER, BUNDLED_VERSION)
 
     /**
-     * Copies pre-bundled assets/timetable.db and assets/towers.db on first launch
-     * if they do not exist yet in the app's databases/ directory.
-     * Safe to call synchronously before Room.getInstance(); NEVER touches user_data.db.
+     * Copies pre-bundled assets/timetable.db and assets/towers.db on first launch.
+     * Safe before Room opens; NEVER touches user_data.db.
      */
     fun ensureBundledDatabasesInstalled() {
         val timetableVersion = prefs.getInt(KEY_TIMETABLE_VER, 0)
@@ -122,8 +127,6 @@ class DatabaseUpdater(
                 throw IOException("Bundled asset $dbName is empty.")
             }
 
-            // MainActivity installs the assets before Room is opened. Close defensively
-            // as the updater is also used from the instrumentation test.
             if (dbName == TimetableDatabase.DB_NAME) TimetableDatabase.closeAndReset()
             if (dbName == TowersDatabase.DB_NAME) TowersDatabase.closeAndReset()
 
@@ -154,14 +157,14 @@ class DatabaseUpdater(
     suspend fun checkAndUpdate(
         onProgress: (String) -> Unit = {}
     ): UpdateResult = withContext(Dispatchers.IO) {
-        onProgress("Checking the ci-latest GitHub Release manifest.json...")
+        onProgress("Checking Supabase Storage manifest (GitHub release fallback enabled)...")
         val manifest = fetchManifest()
             ?: return@withContext UpdateResult(
                 updatedTimetable = false,
                 updatedTowers = false,
                 timetableVersion = getLocalTimetableVersion(),
                 towersVersion = getLocalTowersVersion(),
-                message = "Could not reach update manifest. Continuing offline."
+                message = "Could not reach a verified update manifest. Continuing offline."
             )
 
         var updatedTimetable = false
@@ -179,6 +182,8 @@ class DatabaseUpdater(
                 fileUrl = manifest.timetableUrl,
                 dbName = TimetableDatabase.DB_NAME,
                 expectedCompressedSha256 = manifest.timetableSha256,
+                expectedCompressedSizeBytes = manifest.timetableSizeBytes,
+                maximumCompressedSizeBytes = manifest.maximumCompressedSizeBytes,
                 onBeforeSwap = { TimetableDatabase.closeAndReset() }
             )
             if (ok) {
@@ -202,6 +207,8 @@ class DatabaseUpdater(
                 fileUrl = manifest.towersUrl,
                 dbName = TowersDatabase.DB_NAME,
                 expectedCompressedSha256 = manifest.towersSha256,
+                expectedCompressedSizeBytes = manifest.towersSizeBytes,
+                maximumCompressedSizeBytes = manifest.maximumCompressedSizeBytes,
                 onBeforeSwap = { TowersDatabase.closeAndReset() }
             )
             if (ok) {
@@ -219,15 +226,15 @@ class DatabaseUpdater(
             updatedTimetable && updatedTowers ->
                 "Updated timetable & tower maps (user_data.db untouched)."
             updatedTimetable && towersUpdateFailed ->
-                "Updated timetable.db; towers.db download or SHA-256 verification failed, so the previous tower map was kept."
+                "Updated timetable.db; towers.db download or verification failed, so the previous tower map was kept."
             updatedTowers && timetableUpdateFailed ->
-                "Updated towers.db; timetable.db download or SHA-256 verification failed, so the previous timetable was kept."
+                "Updated towers.db; timetable.db download or verification failed, so the previous timetable was kept."
             updatedTimetable ->
                 "Updated timetable.db to v${manifest.timetableVersion}."
             updatedTowers ->
                 "Updated towers.db to v${manifest.towersVersion}."
             timetableUpdateFailed || towersUpdateFailed ->
-                "A newer release database was found, but its download or SHA-256 verification failed. Existing databases were kept."
+                "A newer database was found, but download or integrity verification failed. Existing databases were kept."
             else ->
                 "All offline databases are already up to date."
         }
@@ -242,41 +249,97 @@ class DatabaseUpdater(
         )
     }
 
-    private fun fetchManifest(): DbManifest? = try {
-        val conn = (URL(manifestUrl).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 8000
-            readTimeout = 8000
-            requestMethod = "GET"
+    private fun fetchManifest(): DbManifest? {
+        fetchManifestFrom(manifestUrl)?.let { return it }
+        if (manifestUrl != LEGACY_MANIFEST_URL) {
+            fetchManifestFrom(LEGACY_MANIFEST_URL)?.let { return it }
         }
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) null
-            else {
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(body)
-                // The CI release contains the manifest and both gzipped SQLite assets together.
-                // Use the release asset URLs directly so the in-app updater does not depend on
-                // GitHub Pages deployment being enabled for this repository.
-                DbManifest(
-                    timetableVersion = json.getInt("timetable_version"),
-                    timetableUrl = "$DEFAULT_RELEASE_ASSET_BASE_URL/timetable.db.gz",
-                    towersVersion = json.getInt("towers_version"),
-                    towersUrl = "$DEFAULT_RELEASE_ASSET_BASE_URL/towers.db.gz",
-                    generatedAtUtc = json.optString("generated_at_utc").takeIf { it.isNotBlank() && it != "null" },
-                    timetableSha256 = json.optString("timetable_sha256").takeIf { it.matches(Regex("(?i)^[a-f0-9]{64}$")) },
-                    towersSha256 = json.optString("towers_sha256").takeIf { it.matches(Regex("(?i)^[a-f0-9]{64}$")) }
-                )
+        return null
+    }
+
+    private fun fetchManifestFrom(sourceUrl: String): DbManifest? {
+        if (!SupabaseStorageContract.isAllowedManifestUrl(sourceUrl)) return null
+        val isStorageManifest = sourceUrl == SupabaseStorageContract.STORAGE_MANIFEST_URL
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(sourceUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 8000
+                requestMethod = "GET"
+                instanceFollowRedirects = false
             }
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val timetableVersion = json.getInt("timetable_version")
+            val towersVersion = json.getInt("towers_version")
+            if (timetableVersion <= 0 || towersVersion <= 0) return null
+
+            val timetableSha = json.optString("timetable_sha256")
+            val towersSha = json.optString("towers_sha256")
+            if (!timetableSha.matches(Regex("(?i)^[a-f0-9]{64}$")) ||
+                !towersSha.matches(Regex("(?i)^[a-f0-9]{64}$"))
+            ) return null
+
+            val timetableSize = json.optLong("timetable_size_bytes", -1L)
+                .takeIf { it > 0L }
+                ?: return null
+            val towersSize = json.optLong("towers_size_bytes", -1L)
+                .takeIf { it > 0L }
+                ?: return null
+
+            val timetableUrl: String
+            val towersUrl: String
+            val maximumSize: Long?
+            if (isStorageManifest) {
+                if (json.optInt("schema_version", 0) != 2) return null
+                if (timetableSize > SupabaseStorageContract.MAX_SINGLE_FILE_BYTES ||
+                    towersSize > SupabaseStorageContract.MAX_SINGLE_FILE_BYTES
+                ) return null
+                timetableUrl = json.getString("timetable_url")
+                towersUrl = json.getString("towers_url")
+                if (!SupabaseStorageContract.isAllowedDatabaseUrl(
+                        timetableUrl, "timetable", timetableVersion, timetableSha
+                    ) ||
+                    !SupabaseStorageContract.isAllowedDatabaseUrl(
+                        towersUrl, "towers", towersVersion, towersSha
+                    )
+                ) return null
+                maximumSize = SupabaseStorageContract.MAX_SINGLE_FILE_BYTES
+            } else {
+                // Legacy release assets are deliberately fixed; ignore any URL
+                // fields in the older manifest rather than trusting redirects.
+                timetableUrl = "$DEFAULT_RELEASE_ASSET_BASE_URL/timetable.db.gz"
+                towersUrl = "$DEFAULT_RELEASE_ASSET_BASE_URL/towers.db.gz"
+                maximumSize = null
+            }
+
+            DbManifest(
+                timetableVersion = timetableVersion,
+                timetableUrl = timetableUrl,
+                towersVersion = towersVersion,
+                towersUrl = towersUrl,
+                generatedAtUtc = json.optString("generated_at_utc")
+                    .takeIf { it.isNotBlank() && it != "null" },
+                timetableSha256 = timetableSha,
+                towersSha256 = towersSha,
+                timetableSizeBytes = timetableSize,
+                towersSizeBytes = towersSize,
+                maximumCompressedSizeBytes = maximumSize
+            )
+        } catch (_: Exception) {
+            null
         } finally {
-            conn.disconnect()
+            conn?.disconnect()
         }
-    } catch (_: Exception) {
-        null
     }
 
     private fun downloadAndSwapDatabase(
         fileUrl: String,
         dbName: String,
         expectedCompressedSha256: String? = null,
+        expectedCompressedSizeBytes: Long? = null,
+        maximumCompressedSizeBytes: Long? = null,
         onBeforeSwap: () -> Unit
     ): Boolean {
         val targetFile = context.getDatabasePath(dbName)
@@ -293,66 +356,85 @@ class DatabaseUpdater(
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
+                val contentLength = conn.contentLengthLong
+                if (maximumCompressedSizeBytes != null &&
+                    contentLength > maximumCompressedSizeBytes
+                ) return false
+
+                var downloadedBytes = 0L
                 FileOutputStream(tempGzipFile).use { out ->
-                    conn.inputStream.use { input -> input.copyTo(out, bufferSize = 8192) }
+                    conn.inputStream.use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            downloadedBytes += read
+                            if (maximumCompressedSizeBytes != null &&
+                                downloadedBytes > maximumCompressedSizeBytes
+                            ) throw IOException("Compressed database exceeds the Storage file-size limit.")
+                            out.write(buffer, 0, read)
+                        }
+                        out.fd.sync()
+                    }
                 }
+                if (expectedCompressedSizeBytes != null &&
+                    downloadedBytes != expectedCompressedSizeBytes
+                ) return false
             } finally {
                 conn.disconnect()
             }
 
-            if (!tempGzipFile.exists() || tempGzipFile.length() == 0L) {
-                tempGzipFile.delete()
-                return false
-            }
+            if (!tempGzipFile.isFile || tempGzipFile.length() == 0L) return false
             if (!expectedCompressedSha256.isNullOrBlank()) {
                 val actualSha = sha256(tempGzipFile)
-                if (!actualSha.equals(expectedCompressedSha256, ignoreCase = true)) {
-                    tempGzipFile.delete()
-                    return false
-                }
+                if (!actualSha.equals(expectedCompressedSha256, ignoreCase = true)) return false
             }
+
             GZIPInputStream(BufferedInputStream(tempGzipFile.inputStream())).use { gzipIn ->
                 FileOutputStream(tempFile).use { out ->
                     gzipIn.copyTo(out, bufferSize = 8192)
+                    out.fd.sync()
                 }
             }
             tempGzipFile.delete()
 
-            if (!tempFile.exists() || tempFile.length() == 0L) {
-                tempFile.delete()
-                return false
+            if (!tempFile.isFile || tempFile.length() < SQLITE_HEADER.size) return false
+            val hasSqliteHeader = tempFile.inputStream().use { input ->
+                val header = ByteArray(SQLITE_HEADER.size)
+                var offset = 0
+                while (offset < header.size) {
+                    val read = input.read(header, offset, header.size - offset)
+                    if (read < 0) break
+                    offset += read
+                }
+                offset == header.size && header.contentEquals(SQLITE_HEADER)
             }
+            if (!hasSqliteHeader) return false
 
-            // Close Room instance cleanly before file swap
             onBeforeSwap()
-
-            // Remove SQLite WAL/SHM sidecar files so the new DB opens cleanly
             File("${targetFile.path}-wal").delete()
             File("${targetFile.path}-shm").delete()
 
-            if (backupFile.exists()) backupFile.delete()
-            if (targetFile.exists()) {
-                targetFile.renameTo(backupFile)
+            if (backupFile.exists() && !backupFile.delete()) {
+                throw IOException("Could not remove stale backup for $dbName.")
+            }
+            val hadTarget = targetFile.exists()
+            if (hadTarget && !targetFile.renameTo(backupFile)) {
+                throw IOException("Could not back up existing $dbName before refresh.")
             }
 
-            val swapped = tempFile.renameTo(targetFile)
-            if (swapped) {
+            if (tempFile.renameTo(targetFile)) {
                 backupFile.delete()
                 true
             } else {
-                // Roll back original DB if rename fails
                 if (backupFile.exists()) backupFile.renameTo(targetFile)
-                tempFile.delete()
                 false
             }
         } catch (_: Exception) {
-            tempFile.delete()
-            tempGzipFile.delete()
-            if (!targetFile.exists() && backupFile.exists()) {
-                backupFile.renameTo(targetFile)
-            }
+            if (!targetFile.exists() && backupFile.exists()) backupFile.renameTo(targetFile)
             false
         } finally {
+            tempFile.delete()
             tempGzipFile.delete()
         }
     }
@@ -369,4 +451,6 @@ class DatabaseUpdater(
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+
+    private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 }
