@@ -8,6 +8,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
+concurrency:
+  group: android-build-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pages: write
@@ -21,7 +25,7 @@ jobs:
       contents: write
       pages: write
       id-token: write
-    timeout-minutes: 60
+    timeout-minutes: 45
     environment:
       name: github-pages
     steps:
@@ -41,16 +45,32 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Create weekly source-data cache epoch
+        id: source_cache_epoch
+        run: echo "week=$(date -u +'%G-W%V')" >> "$GITHUB_OUTPUT"
+
+      # Refresh the large DataMeet/HDX/Kaggle downloads at most once per UTC week.
+      - name: Restore cached DataMeet, HDX and Kaggle source data
+        id: source_data_cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: fytt-source-v3-${{ runner.os }}-${{ steps.source_cache_epoch.outputs.week }}-${{ hashFiles('scripts/download_schedule_data.py', 'scripts/download_hdx_railways.py', 'scripts/download_kaggle_towers.py', 'scripts/download_opencellid.py') }}
+
+
       - name: Test tower data cleaning helpers
         run: python -m unittest discover -s scripts -p 'test_*.py' -v
 
       - name: Download complete DataMeet India timetable snapshot
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/stations.json') == '' || hashFiles('data/trains.json') == '' || hashFiles('data/schedules.json') == '' }}
         run: python scripts/download_schedule_data.py --output-dir data
 
       - name: Download HDX India railway GeoJSON
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/hdx/**/*') == '' }}
         run: python scripts/download_hdx_railways.py --output-dir data/hdx
 
       - name: Download OpenCelliD India exports (MCC 404 and 405; optional)
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' }}
         env:
           OPENCELLID_API_TOKEN: ${{ secrets.OPENCELLID_API_TOKEN }}
         run: |
@@ -66,6 +86,7 @@ jobs:
         continue-on-error: true
 
       - name: Install KaggleHub and download India mobile-network coverage
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/kaggle_404.csv', 'data/kaggle_404.csv.gz') == '' || hashFiles('data/kaggle_405.csv', 'data/kaggle_405.csv.gz') == '' }}
         env:
           # Optional: public Kaggle datasets usually download without a token.
           # Provide this secret only if Kaggle requires account authentication.
@@ -75,7 +96,23 @@ jobs:
           python scripts/download_kaggle_towers.py --output-dir data
         continue-on-error: true
 
+      - name: Prepare generated-database cache directory
+        run: mkdir -p dist/db
+
+      # Includes the builder and every downloaded source file in its content key.
+      - name: Restore generated timetable and tower databases
+        id: generated_db_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist/db
+            android/app/src/main/assets/timetable.db
+            android/app/src/main/assets/towers.db
+          key: fytt-generated-db-v4-${{ runner.os }}-${{ hashFiles('scripts/build_databases.py', 'data/**/*') }}
+
       - name: Build timetable and tower databases
+        if: ${{ steps.generated_db_cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
         shell: bash
         run: |
           mkdir -p dist/db

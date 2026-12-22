@@ -85,6 +85,44 @@ class TowerCleaningTests(unittest.TestCase):
         self.assertEqual(record["changeable"], 0)
         self.assertEqual(record["radio"], "LTE")
 
+    def test_spatial_grid_follows_line_path_instead_of_filling_bounding_box(self):
+        edge = (12.0, 77.0, 14.0, 79.0)
+        grid = pipeline.build_edge_grid([edge], max_dist_km=2.5)
+
+        # A sampled diagonal occupies tens of path cells, not thousands of
+        # cells from the full rectangular bounding box.
+        self.assertLess(len(grid), 100)
+        empty_corner = (
+            int(12.1 // pipeline.GRID_CELL_DEG),
+            int(78.9 // pipeline.GRID_CELL_DEG),
+        )
+        self.assertNotIn(empty_corner, grid)
+
+    def test_spatial_grid_returns_nearby_edges_and_skips_distant_cells(self):
+        from array import array
+
+        edges = [
+            (12.0, 77.0, 12.1, 77.1),
+            (25.0, 90.0, 25.1, 90.1),
+        ]
+        grid = pipeline.build_edge_grid(edges, max_dist_km=2.5)
+        seen = array("I", [0]) * len(edges)
+
+        nearby = list(
+            pipeline.grid_candidate_indices(
+                grid, 12.05, 77.05, 2.5, seen, marker=1
+            )
+        )
+        self.assertIn(0, nearby)
+        self.assertNotIn(1, nearby)
+
+        distant = list(
+            pipeline.grid_candidate_indices(
+                grid, 18.0, 84.0, 2.5, seen, marker=2
+            )
+        )
+        self.assertEqual([], distant)
+
     def test_kaggle_header_aliases_include_long_coordinate(self):
         columns = pipeline._tower_csv_columns(
             ["radio", "mcc", "net", "area", "cell", "unit", "long", "lat", "range", "samples"]
