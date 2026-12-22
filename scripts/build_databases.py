@@ -2108,44 +2108,6 @@ def load_seed_tower_fallback(
     return fallback
 
 
-def load_mcc_mnc_mapping(mapping_path: Optional[Path]) -> Dict[Tuple[int, int], dict]:
-    """Load the Kaggle MCC-MNC India.csv lookup used to attach operator and telecom circle."""
-    if mapping_path is None or not mapping_path.is_file():
-        return {}
-    mapping: Dict[Tuple[int, int], dict] = {}
-    with open_text_auto(mapping_path) as handle:
-        reader = csv.DictReader(handle)
-        fields = {
-            str(name).strip().lstrip("\ufeff").lower(): name
-            for name in (reader.fieldnames or [])
-        }
-        required = {"mcc", "mnc", "operator", "circle"}
-        if not required.issubset(fields):
-            raise ValueError(
-                f"{mapping_path.name} must contain columns mcc,mnc,operator,circle; "
-                f"found {sorted(fields)}."
-            )
-        for row in reader:
-            mcc = _parse_tower_int(row.get(fields["mcc"]))
-            mnc = _parse_tower_int(row.get(fields["mnc"]))
-            if mcc not in INDIA_MCCS or mnc is None or not (0 <= mnc <= 999):
-                continue
-            operator, inactive = normalize_tower_operator(row.get(fields["operator"]))
-            circle = normalize_tower_circle(row.get(fields["circle"]))
-            if not circle or circle.casefold() == "unknown":
-                circle = ""
-            mapping[(mcc, mnc)] = {
-                "operator": operator,
-                "circle": circle,
-                "inactive": inactive,
-            }
-    print(
-        f"[towers] Loaded {len(mapping):,} MCC/MNC mappings "
-        f"covering {len({item['circle'] for item in mapping.values() if item['circle']}):,} circles."
-    )
-    return mapping
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Build offline timetable.db(.gz), towers.db(.gz), and manifest.json for Find Your Train."
