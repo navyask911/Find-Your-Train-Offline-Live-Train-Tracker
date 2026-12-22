@@ -82,6 +82,7 @@ import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -194,6 +195,7 @@ fun LiveTrackerScreen(
     var alarmThreshold by remember { mutableStateOf(15) }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
+    var routeLoadError by remember { mutableStateOf<String?>(null) }
     var pendingReports by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var showRouteMap by remember { mutableStateOf(false) }
     var showAllStops by remember { mutableStateOf(false) }
@@ -215,7 +217,12 @@ fun LiveTrackerScreen(
         // Do not let the previous train's route or crowd estimate leak into a new search.
         stops = emptyList()
         timetableEstimate = null
-        if (trainNo > 0) {
+        routeLoadError = null
+        if (trainNo <= 0) {
+            routeLoadError = "Enter a valid train number to load its offline route."
+            return@LaunchedEffect
+        }
+        try {
             val openedAt = System.currentTimeMillis()
             val existing = userDb.dao().getSavedLiveTrain(trainNo)
             userDb.dao().upsertSavedLiveTrain(
@@ -226,12 +233,18 @@ fun LiveTrackerScreen(
                     isCompleted = false
                 )
             )
+            stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+            trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127
+            val rawLayout = timetableDb.dao().getCoachLayout(trainNo)?.composition
+                ?: "ENG,GEN,S1,S2,B1,A1,GEN"
+            coaches = rawLayout.split(",")
+            if (stops.size < 2) routeLoadError = "Offline route details are unavailable for this train."
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            stops = emptyList()
+            routeLoadError = "The offline route database could not be read. You can still check this train on official NTES."
         }
-        stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
-        trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127
-        val rawLayout = timetableDb.dao().getCoachLayout(trainNo)?.composition
-            ?: "ENG,GEN,S1,S2,B1,A1,GEN"
-        coaches = rawLayout.split(",")
     }
 
     val displayedCoaches = if (coachReversed) coaches.reversed() else coaches
@@ -378,8 +391,14 @@ fun LiveTrackerScreen(
             maxRouteKm = maxKm,
             alarm = alarm
         )
-        ContextCompat.startForegroundService(context, intent)
-        statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+        try {
+            ContextCompat.startForegroundService(context, intent)
+            statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+        } catch (_: SecurityException) {
+            statusFeedback = "Android blocked the location foreground service. Check location permissions and retry."
+        } catch (_: IllegalStateException) {
+            statusFeedback = "Android cannot start tracking from the current app state. Keep Find Your Train open and retry."
+        }
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -509,7 +528,7 @@ fun LiveTrackerScreen(
                         TrainRouteMap(stops = stops, currentKm = displayedKm, delayLabel = delayLabel, context = context)
                     } else if (stops.isEmpty()) {
                         Text(
-                            "Loading route details…",
+                            routeLoadError ?: "Loading route details…",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

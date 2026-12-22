@@ -19,7 +19,8 @@ class StationRepository(private val dao: TimetableDao) {
                     .getOrDefault(emptyList())
                     .forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
             }
-            dao.searchStationsFallback(variant, limit * 2)
+            runCatching { dao.searchStationsFallback(variant, limit * 2) }
+                .getOrDefault(emptyList())
                 .forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
         }
 
@@ -45,13 +46,15 @@ class StationRepository(private val dao: TimetableDao) {
         latitude: Double,
         longitude: Double,
         limit: Int = 5
-    ): List<NearbyStation> =
-        HybridLocationMatcher.nearestStations(
+    ): List<NearbyStation> {
+        val stations = runCatching { dao.getAllStations() }.getOrDefault(emptyList())
+        return HybridLocationMatcher.nearestStations(
             latitude = latitude,
             longitude = longitude,
-            stations = dao.getAllStations(),
+            stations = stations,
             limit = limit
         )
+    }
 }
 
 object StationSearchTerms {

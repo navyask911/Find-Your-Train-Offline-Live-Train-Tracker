@@ -3,6 +3,7 @@ package com.findyourtrain.app.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.navigation.ExternalBrowserLauncher
 import com.findyourtrain.app.core.monetization.AdPlacement
 import com.findyourtrain.app.core.monetization.ProPassManager
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
@@ -91,6 +93,7 @@ import com.findyourtrain.app.data.timetable.TrainEntity
 import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private data class RecentTrackedTrainCard(
@@ -139,6 +142,8 @@ fun SearchScreen(
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
     var trainResults by remember { mutableStateOf<List<TrainEntity>>(emptyList()) }
+    var hasPerformedRouteSearch by remember { mutableStateOf(false) }
+    var lookupErrorMessage by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
@@ -160,9 +165,15 @@ fun SearchScreen(
                     "Nearest stations from your current on-device location."
                 }
             }
-        } catch (_: SecurityException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (exception: Exception) {
             nearbyStations = emptyList()
-            nearbyMessage = "Location permission is unavailable. Cell-ID tracking can still be used."
+            nearbyMessage = if (exception is SecurityException) {
+                "Location permission is unavailable. Cell-ID tracking can still be used."
+            } else {
+                "Nearby stations could not be loaded. You can still search trains offline."
+            }
         } finally {
             nearbyLoading = false
         }
@@ -210,29 +221,35 @@ fun SearchScreen(
     var recentTrackedTrain by remember { mutableStateOf<RecentTrackedTrainCard?>(null) }
 
     LaunchedEffect(activeLiveTrains.firstOrNull()?.trainNo) {
-        val active = activeLiveTrains.firstOrNull()
-        recentTrackedTrain = if (active == null) {
-            null
-        } else {
-            val train = timetableDb.dao().getTrainByNumber(active.trainNo)
-            val route = timetableDb.dao().getScheduleWithPlatforms(active.trainNo)
-            if (train == null || route.size < 2) {
+        try {
+            val active = activeLiveTrains.firstOrNull()
+            recentTrackedTrain = if (active == null) {
                 null
             } else {
-                val first = route.first()
-                val last = route.last()
-                val startMinute = first.departureMin.takeIf { it >= 0 } ?: first.arrivalMin
-                var endMinute = last.arrivalMin.takeIf { it >= 0 } ?: last.departureMin
-                while (endMinute < startMinute) endMinute += 1440
-                val duration = (endMinute - startMinute).coerceAtLeast(0)
-                RecentTrackedTrainCard(
-                    trainNo = train.trainNo,
-                    trainName = train.name,
-                    fromCode = first.stationCode,
-                    toCode = last.stationCode,
-                    durationLabel = "${duration / 60}h ${duration % 60}m"
-                )
+                val train = timetableDb.dao().getTrainByNumber(active.trainNo)
+                val route = timetableDb.dao().getScheduleWithPlatforms(active.trainNo)
+                if (train == null || route.size < 2) {
+                    null
+                } else {
+                    val first = route.first()
+                    val last = route.last()
+                    val startMinute = first.departureMin.takeIf { it >= 0 } ?: first.arrivalMin
+                    var endMinute = last.arrivalMin.takeIf { it >= 0 } ?: last.departureMin
+                    while (endMinute < startMinute) endMinute += 1440
+                    val duration = (endMinute - startMinute).coerceAtLeast(0)
+                    RecentTrackedTrainCard(
+                        trainNo = train.trainNo,
+                        trainName = train.name,
+                        fromCode = first.stationCode,
+                        toCode = last.stationCode,
+                        durationLabel = "${duration / 60}h ${duration % 60}m"
+                    )
+                }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            recentTrackedTrain = null
         }
     }
 
@@ -245,34 +262,50 @@ fun SearchScreen(
             return
         }
         errorMsg = null
+        hasPerformedRouteSearch = true
+        lookupErrorMessage = null
         scope.launch {
-            // Try SQLite FTS5 prefix lookup first, falling back to LIKE match
-            val fromMatch = stationRepository.findStation(from)
-            val toMatch = stationRepository.findStation(to)
-
-            val resolvedFrom = fromMatch?.code ?: from
-            val resolvedTo = toMatch?.code ?: to
-            routeResults = timetableDb.dao().findTrainsBetweenStations(resolvedFrom, resolvedTo)
-            userDb.dao().insertRecentSearch(
-                RecentSearchEntity(
-                    queryType = "ROUTE",
-                    queryValue = "$resolvedFrom-$resolvedTo",
-                    searchedAt = System.currentTimeMillis()
+            try {
+                // Try SQLite FTS5 prefix lookup first, falling back to the LIKE query.
+                val fromMatch = stationRepository.findStation(from)
+                val toMatch = stationRepository.findStation(to)
+                val resolvedFrom = fromMatch?.code ?: from
+                val resolvedTo = toMatch?.code ?: to
+                routeResults = timetableDb.dao().findTrainsBetweenStations(resolvedFrom, resolvedTo)
+                userDb.dao().insertRecentSearch(
+                    RecentSearchEntity(
+                        queryType = "ROUTE",
+                        queryValue = "$resolvedFrom-$resolvedTo",
+                        searchedAt = System.currentTimeMillis()
+                    )
                 )
-            )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                routeResults = emptyList()
+                lookupErrorMessage = "The offline timetable search could not be completed."
+            }
+        }
+    }
+
+    suspend fun loadTrainResults(query: String) {
+        try {
+            trainResults = timetableDb.dao().searchTrains(query)
+            lookupErrorMessage = null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            trainResults = emptyList()
+            lookupErrorMessage = "The offline train database could not be searched."
         }
     }
 
     fun performSearch() {
-        scope.launch {
-            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
-        }
+        scope.launch { loadTrainResults(trainQuery.trim()) }
     }
 
     LaunchedEffect(trainQuery, activeTab) {
-        if (activeTab == 1) {
-            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
-        }
+        if (activeTab == 1) loadTrainResults(trainQuery.trim())
     }
 
     LazyColumn(
@@ -683,12 +716,18 @@ fun SearchScreen(
         if (activeTab == 0) {
             if (visibleRouteResults.isEmpty()) {
                 item {
-                    Text(
-                        text = "Tap Find Trains to query bundled offline schedules via SQLite FTS5.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 12.dp)
-                    )
+                    if (hasPerformedRouteSearch) {
+                        OfficialNtesEmptyState(
+                            message = lookupErrorMessage ?: "No matching offline trains were found for this route."
+                        )
+                    } else {
+                        Text(
+                            text = "Tap Find Trains to query bundled offline schedules via SQLite FTS5.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp)
+                        )
+                    }
                 }
             } else {
                 items(visibleRouteResults, key = { it.trainNo }) { row ->
@@ -745,6 +784,16 @@ fun SearchScreen(
                     }
                 }
             }
+        } else if (trainResults.isEmpty()) {
+            item {
+                OfficialNtesEmptyState(
+                    message = lookupErrorMessage ?: if (trainQuery.isBlank()) {
+                        "No offline train records are available right now."
+                    } else {
+                        "No matching train was found in the offline database."
+                    }
+                )
+            }
         } else {
             items(trainResults, key = { it.trainNo }) { train ->
                 Card(
@@ -793,11 +842,13 @@ fun SearchScreen(
         }
 
         item {
-            AdBannerPlaceholder(
-                placement = AdPlacement.SEARCH_LIST,
-                isProActive = proPass.isProActive(),
-                isDestinationAlarmActive = trackingState.activeAlarmStation != null && !trackingState.alarmTriggered
-            )
+            if (visibleRouteResults.isNotEmpty() || (activeTab == 1 && trainResults.isNotEmpty())) {
+                AdBannerPlaceholder(
+                    placement = AdPlacement.SEARCH_LIST,
+                    isProActive = proPass.isProActive(),
+                    isDestinationAlarmActive = trackingState.activeAlarmStation != null && !trackingState.alarmTriggered
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -901,6 +952,33 @@ private fun NearbyStationList(
                 Text("${nearby.station.name} (${nearby.station.code})", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 Text(String.format("%.1f km", nearby.distanceKm), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun OfficialNtesEmptyState(message: String) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Button(
+            onClick = {
+                if (!ExternalBrowserLauncher.open(context, ExternalBrowserLauncher.OFFICIAL_NTES_URL)) {
+                    Toast.makeText(context, "No browser is available to open the NTES website.", Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Check on Official NTES")
         }
     }
 }

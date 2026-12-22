@@ -1,11 +1,6 @@
 name: Android Debug APK, Signed Release APK/AAB and Offline Data
 
 on:
-  push:
-    branches: [main, build/android-offline-release]
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -157,7 +152,7 @@ jobs:
 
       - name: Persist verified full-India databases as Android assets
         id: persist_real_assets
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/build/android-offline-release' && steps.verify_databases.outcome == 'success' && steps.validate_android_resources.outcome == 'success' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/build/android-offline-release' && steps.verify_databases.outcome == 'success' && steps.validate_android_resources.outcome == 'success' }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -172,7 +167,7 @@ jobs:
 
       - name: Publish databases and manifest to GitHub Pages
         id: pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -180,7 +175,7 @@ jobs:
 
       - name: Upload database bundle for GitHub Pages
         id: upload_pages_artifact
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/db
@@ -188,13 +183,13 @@ jobs:
 
       - name: Deploy database bundle and manifest to GitHub Pages
         id: deploy_pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success' && steps.upload_pages_artifact.outcome == 'success'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success' && steps.upload_pages_artifact.outcome == 'success'
         uses: actions/deploy-pages@v4
         continue-on-error: true
 
       - name: Warn when GitHub Pages hosting is unavailable
         if: >-
-          ${{ github.event_name == 'push' &&
+          ${{ github.event_name == 'workflow_dispatch' &&
               github.ref == 'refs/heads/main' &&
               (steps.pages.outcome != 'success' ||
                steps.upload_pages_artifact.outcome != 'success' ||
@@ -423,7 +418,7 @@ jobs:
 
       - name: Update CI release tag
         id: update_ci_release_tag
-        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.verify_release_apk_signature.outcome == 'success' && steps.verify_release_aab_signature.outcome == 'success' && steps.fts5_instrumentation.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.verify_release_apk_signature.outcome == 'success' && steps.verify_release_aab_signature.outcome == 'success' && steps.fts5_instrumentation.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

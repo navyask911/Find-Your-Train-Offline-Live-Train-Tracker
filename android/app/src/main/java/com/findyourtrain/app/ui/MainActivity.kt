@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -79,6 +80,7 @@ import com.findyourtrain.app.ui.screens.SearchScreen
 import com.findyourtrain.app.ui.screens.SettingsDialog
 import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -117,31 +119,83 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
-        // Copy pre-bundled assets/timetable.db & assets/towers.db on first launch (user_data.db untouched)
-        DatabaseUpdater(applicationContext).ensureBundledDatabasesInstalled()
+        showDatabaseStartupScreen(isLoading = true)
+        initializeApplication()
+    }
 
-        val settingsStore = UserSettingsStore(applicationContext)
-        val initialSettings = settingsStore.load()
-        LocaleHelper.applyLocale(initialSettings.localeCode)
+    private fun initializeApplication() {
+        lifecycleScope.launch {
+            val databaseError = withContext(Dispatchers.IO) {
+                try {
+                    // Bundled DB copies can be large disk IO. Finish them before Room opens databases.
+                    DatabaseUpdater(applicationContext).ensureBundledDatabasesInstalled()
+                    null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (exception: Exception) {
+                    exception
+                }
+            }
+            if (databaseError != null) {
+                showDatabaseStartupScreen(isLoading = false)
+                return@launch
+            }
 
-        val timetableDb = TimetableDatabase.getInstance(applicationContext)
-        TowersDatabase.getInstance(applicationContext)
-        val userDb = UserDataDatabase.getInstance(applicationContext)
+            try {
+                val settingsStore = UserSettingsStore(applicationContext)
+                val initialSettings = settingsStore.load()
+                LocaleHelper.applyLocale(initialSettings.localeCode)
 
+                val timetableDb = TimetableDatabase.getInstance(applicationContext)
+                TowersDatabase.getInstance(applicationContext)
+                val userDb = UserDataDatabase.getInstance(applicationContext)
+
+                setContent {
+                    var settings by remember { mutableStateOf(initialSettings) }
+                    FindYourTrainTheme(themeMode = settings.themeMode) {
+                        FindYourTrainApp(
+                            timetableDb = timetableDb,
+                            userDb = userDb,
+                            settings = settings,
+                            onSettingsChange = { updated ->
+                                settings = updated
+                                settingsStore.save(updated)
+                            },
+                            notificationRequest = liveTrackerNotificationRequest.value
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showDatabaseStartupScreen(isLoading = false)
+            }
+        }
+    }
+
+    private fun showDatabaseStartupScreen(isLoading: Boolean) {
         setContent {
-            var settings by remember { mutableStateOf(initialSettings) }
-
-            FindYourTrainTheme(themeMode = settings.themeMode) {
-                FindYourTrainApp(
-                    timetableDb = timetableDb,
-                    userDb = userDb,
-                    settings = settings,
-                    onSettingsChange = { updated ->
-                        settings = updated
-                        settingsStore.save(updated)
-                    },
-                    notificationRequest = liveTrackerNotificationRequest.value
-                )
+            FindYourTrainTheme(themeMode = UserSettingsData().themeMode) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (isLoading) CircularProgressIndicator()
+                        Text(
+                            if (isLoading) "Preparing offline train databases…"
+                            else "Offline databases could not be prepared. Your personal PNR data was not changed."
+                        )
+                        if (!isLoading) {
+                            TextButton(onClick = { initializeApplication() }) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -40,6 +40,7 @@ import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.MainActivity
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,7 +78,11 @@ data class LiveTrackingState(
  */
 class TelephonyTrackerService : Service() {
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, exception ->
+            Log.e(TAG, "A background tracking operation failed; retaining the last available position.", exception)
+        }
+    )
     private val tracker = RollingCellTracker(maxBufferSize = 5)
 
     private lateinit var telephonyManager: TelephonyManager
@@ -218,6 +223,10 @@ class TelephonyTrackerService : Service() {
                     Log.e(TAG, "Could not promote location tracking service; stopping safely.", exception)
                     stopSelf()
                     return START_NOT_STICKY
+                } catch (exception: IllegalStateException) {
+                    Log.e(TAG, "Android rejected the location foreground-service transition; stopping safely.", exception)
+                    stopSelf()
+                    return START_NOT_STICKY
                 }
                 registerCellListener()
                 serviceScope.launch {
@@ -270,6 +279,10 @@ class TelephonyTrackerService : Service() {
             )
         } catch (exception: SecurityException) {
             Log.e(TAG, "Could not restore the location foreground service.", exception)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        } catch (exception: IllegalStateException) {
+            Log.e(TAG, "Android rejected restoration of the location foreground service.", exception)
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -336,6 +349,8 @@ class TelephonyTrackerService : Service() {
             telephonyManager.allCellInfo?.let { handleCellInfoList(it) }
         } catch (_: SecurityException) {
             // Permission not granted yet; service remains ready for manual reports
+        } catch (exception: IllegalStateException) {
+            Log.w(TAG, "Cell-info listener is unavailable in the current telephony state.", exception)
         }
     }
 
@@ -373,6 +388,10 @@ class TelephonyTrackerService : Service() {
         } catch (_: IllegalArgumentException) {
             runCatching { locationManager.removeUpdates(listener) }
             locationListener = null
+        } catch (exception: IllegalStateException) {
+            runCatching { locationManager.removeUpdates(listener) }
+            locationListener = null
+            Log.w(TAG, "Location updates are unavailable in the current service state.", exception)
         }
     }
 

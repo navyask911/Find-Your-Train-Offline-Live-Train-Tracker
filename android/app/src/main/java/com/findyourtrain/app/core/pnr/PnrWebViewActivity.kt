@@ -3,10 +3,9 @@ package com.findyourtrain.app.core.pnr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import com.findyourtrain.app.core.navigation.ExternalBrowserLauncher
 
 /**
  * Opens the official PNR enquiry in the user's external browser.
@@ -34,16 +33,11 @@ object OfficialPnrEnquiry {
             Toast.LENGTH_SHORT
         ).show()
 
-        return try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_PNR_URL))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
-            true
-        } catch (_: android.content.ActivityNotFoundException) {
+        val opened = ExternalBrowserLauncher.open(context, OFFICIAL_PNR_URL)
+        if (!opened) {
             Toast.makeText(context, "No browser is available to open the official page.", Toast.LENGTH_LONG).show()
-            false
         }
+        return opened
     }
 }
 

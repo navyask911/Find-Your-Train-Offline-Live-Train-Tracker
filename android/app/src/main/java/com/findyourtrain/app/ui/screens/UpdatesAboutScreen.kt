@@ -1,9 +1,6 @@
 package com.findyourtrain.app.ui.screens
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,13 +40,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.findyourtrain.app.core.navigation.ExternalBrowserLauncher
 import com.findyourtrain.app.core.updater.DatabaseUpdater
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.theme.SignalGreen
 import kotlinx.coroutines.launch
-
-private const val NTES_HOME_URL = "https://enquiry.indianrail.gov.in/mntes/"
 
 private val MAIN_ENQUIRIES = listOf(
     "Spot Your Train",
@@ -76,9 +72,7 @@ private val USEFUL_LINKS = listOf(
 )
 
 private fun openOfficialNtes(context: Context) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(NTES_HOME_URL)))
-    } catch (_: ActivityNotFoundException) {
+    if (!ExternalBrowserLauncher.open(context, ExternalBrowserLauncher.OFFICIAL_NTES_URL)) {
         Toast.makeText(context, "No browser is available to open the NTES website.", Toast.LENGTH_LONG).show()
     }
 }

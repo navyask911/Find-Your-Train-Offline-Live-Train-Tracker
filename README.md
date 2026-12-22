@@ -52,20 +52,9 @@ The updater uses GitHub Release asset URLs directly and does not depend on GitHu
 
 The offline data pipeline uses DataMeet station/train/schedule data, OpenCelliD cell data where available, and OpenStreetMap/HOT railway geometry distributed through HDX. These community datasets may be incomplete or stale and are not official live railway feeds. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Download the Latest CI Release
+## Distribution
 
-The [`ci-latest` prerelease](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/tag/ci-latest) contains six assets:
-
-| Asset | Purpose | Download |
-|---|---|---|
-| `app-release.apk` | Signed Android release APK | [Download APK](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/app-release.apk) |
-| `app-release.aab` | Signed Android App Bundle | [Download AAB](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/app-release.aab) |
-| `app-debug.apk` | Debug build for testing | [Download debug APK](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/app-debug.apk) |
-| `timetable.db.gz` | Compressed offline timetable database | [Download timetable](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/timetable.db.gz) |
-| `towers.db.gz` | Compressed offline cell-tower database | [Download towers](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/towers.db.gz) |
-| `manifest.json` | Database versions, metadata and SHA-256 values | [Download manifest](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/manifest.json) |
-
-The CI workflow verifies the signed release APK with `apksigner` and the AAB with `jarsigner` before publication. The debug APK is intended for testing, not store distribution.
+Find Your Train is proprietary software. © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved. It is distributed only through official channels. This README does not provide public compiled-app or offline-database download links.
 
 ## Build the Android App
 
@@ -95,7 +84,7 @@ This is a Kotlin/Gradle Android application using Jetpack Compose, Room, bundled
 
 ## Build and CI Validation
 
-The GitHub Actions workflow **Android Debug APK, Signed Release APK/AAB and Offline Data** runs for pushes to `main` and the configured build branch, and for pull requests targeting `main`.
+The GitHub Actions workflow **Android Debug APK, Signed Release APK/AAB and Offline Data** is manual-dispatch only. Pushing changes to `main` or opening a pull request does not trigger its heavy Android build.
 
 The workflow builds and verifies the offline databases, validates Android XML and 22 locale resources, runs JVM unit tests, assembles debug and signed release artifacts, checks APK/AAB signatures, and runs the bundled SQLite FTS5 instrumentation test. Updating `ci-latest` and publishing the release are gated on the required validation and signature steps, including successful FTS5 instrumentation.
 
