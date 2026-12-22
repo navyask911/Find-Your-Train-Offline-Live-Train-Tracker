@@ -809,7 +809,7 @@ fun SearchScreen(
             text = {
                 Text(
                     "Location is used on-device to find nearby railway stations and improve train tracking. " +
-                        "Coordinates are not uploaded unless you separately enable Share live status."
+                        "Coordinates are used only on this device; active train identity is never uploaded."
                 )
             },
             confirmButton = {

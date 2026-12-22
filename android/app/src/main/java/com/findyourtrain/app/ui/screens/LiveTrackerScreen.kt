@@ -66,16 +66,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.tracking.AlarmMode
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
-import java.util.UUID
-import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.PlatformDataEntity
-import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.StopWithStationRow
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
@@ -174,15 +170,7 @@ private fun RailwayRouteProgress(
     }
 }
 
-private data class CrowdsourcedRoutePosition(
-    val distanceKm: Double,
-    val nearestStationCode: String,
-    val reportedAtMs: Long
-)
-
 private const val DEVICE_FIX_STALE_MS = 3 * 60_000L
-private const val CROWD_FIX_STALE_MS = 5 * 60_000L
-private const val CROWD_POLL_INTERVAL_MS = 60_000L
 
 @Composable
 fun LiveTrackerScreen(
@@ -199,30 +187,19 @@ fun LiveTrackerScreen(
     var stops by remember { mutableStateOf<List<StopWithStationRow>>(emptyList()) }
     var trainRunDays by remember { mutableStateOf(127) }
     var timetableEstimate by remember { mutableStateOf<TimetablePositionEstimate?>(null) }
-    var crowdsourcedPosition by remember(trainNo) { mutableStateOf<CrowdsourcedRoutePosition?>(null) }
     var clockNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     var coaches by remember { mutableStateOf<List<String>>(emptyList()) }
     var coachReversed by remember { mutableStateOf(false) }
-    var shareLiveStatus by remember(trainNo) { mutableStateOf(false) }
-    var pendingShareOptIn by remember(trainNo) { mutableStateOf(false) }
     var alarmMode by remember { mutableStateOf(AlarmMode.DISTANCE_KM) }
     var alarmThreshold by remember { mutableStateOf(15) }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
-    val syncClient = remember { SupabaseSyncClient() }
-    val sessionHash = remember { UUID.randomUUID().toString().replace("-", "").take(16) }
     var pendingReports by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var showRouteMap by remember { mutableStateOf(false) }
     var showAllStops by remember { mutableStateOf(false) }
     var autoScrollToTrain by remember { mutableStateOf(true) }
     var autoStartAttemptedTrainNo by remember { mutableIntStateOf(0) }
     val timelineListState = rememberLazyListState()
-
-    LaunchedEffect(trainNo, trackingState.trainNo, trackingState.isTracking, trackingState.isSharingLiveStatus) {
-        shareLiveStatus = trackingState.isTracking &&
-            trackingState.trainNo == trainNo &&
-            trackingState.isSharingLiveStatus
-    }
 
     LaunchedEffect(timelineListState) {
         timelineListState.interactionSource.interactions.collect { interaction ->
@@ -238,7 +215,6 @@ fun LiveTrackerScreen(
         // Do not let the previous train's route or crowd estimate leak into a new search.
         stops = emptyList()
         timetableEstimate = null
-        crowdsourcedPosition = null
         if (trainNo > 0) {
             val openedAt = System.currentTimeMillis()
             val existing = userDb.dao().getSavedLiveTrain(trainNo)
@@ -285,67 +261,7 @@ fun LiveTrackerScreen(
         }
     }
 
-    LaunchedEffect(trainNo, stops) {
-        if (trainNo <= 0 || stops.size < 2) {
-            crowdsourcedPosition = null
-            return@LaunchedEffect
-        }
-
-        val route = stops.map { stop ->
-            StationRoutePoint(
-                stationCode = stop.stationCode,
-                stationName = stop.stationName,
-                latitude = stop.stationLat,
-                longitude = stop.stationLon,
-                distanceKm = stop.distanceKm
-            )
-        }
-        while (true) {
-            val now = System.currentTimeMillis()
-            val current = TelephonyTrackerService.state.value
-            val fixAgeMs = now - current.lastLiveFixAtMs
-            val hasFreshDeviceFix = current.isTracking && current.trainNo == trainNo &&
-                current.locationSource in setOf("GPS", "CELL-ID") &&
-                current.lastLiveFixAtMs > 0L &&
-                fixAgeMs in 0L..DEVICE_FIX_STALE_MS
-            val hasFreshServiceCrowd = current.isTracking && current.trainNo == trainNo &&
-                current.locationSource == "CROWDSOURCED" &&
-                current.lastLiveFixAtMs > 0L &&
-                fixAgeMs in 0L..CROWD_FIX_STALE_MS
-
-            if (hasFreshDeviceFix || hasFreshServiceCrowd) {
-                crowdsourcedPosition = null
-            } else {
-                // Read-only recent opt-in pings remain available even when the rider
-                // declines device location permission and the foreground service cannot start.
-                val crowd = syncClient.fetchLatestCrowdsourcedPosition(
-                    trainNo = trainNo,
-                    sinceMs = now - CROWD_FIX_STALE_MS
-                )
-                val recentCrowd = crowd?.takeIf { candidate ->
-                    candidate.reportedAtMs <= now &&
-                        now - candidate.reportedAtMs in 0L..CROWD_FIX_STALE_MS &&
-                        (current.trainNo != trainNo || current.lastLiveFixAtMs <= 0L ||
-                            candidate.reportedAtMs > current.lastLiveFixAtMs)
-                }
-                val snapped = recentCrowd?.let { candidate ->
-                    HybridLocationMatcher.snapToRoute(
-                        latitude = candidate.latitude,
-                        longitude = candidate.longitude,
-                        route = route
-                    )
-                }
-                crowdsourcedPosition = if (recentCrowd != null && snapped != null) {
-                    CrowdsourcedRoutePosition(
-                        distanceKm = snapped.routeDistanceKm,
-                        nearestStationCode = snapped.nearestStationCode,
-                        reportedAtMs = recentCrowd.reportedAtMs
-                    )
-                } else null
-            }
-            delay(CROWD_POLL_INTERVAL_MS)
-        }
-    }
+    // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
 
     val trackingFixAgeMs = clockNowMs - trackingState.lastLiveFixAtMs
     val hasFreshDevicePosition = trackingState.isTracking &&
@@ -353,18 +269,7 @@ fun LiveTrackerScreen(
         trackingState.locationSource in setOf("GPS", "CELL-ID") &&
         trackingState.lastLiveFixAtMs > 0L &&
         trackingFixAgeMs in 0L..DEVICE_FIX_STALE_MS
-    val hasFreshServiceCrowdPosition = trackingState.isTracking &&
-        trackingState.trainNo == trainNo &&
-        trackingState.locationSource == "CROWDSOURCED" &&
-        trackingState.lastLiveFixAtMs > 0L &&
-        trackingFixAgeMs in 0L..CROWD_FIX_STALE_MS
-    val hasFreshLivePosition = hasFreshDevicePosition || hasFreshServiceCrowdPosition
-    val freshDirectCrowdPosition = if (!hasFreshDevicePosition && !hasFreshServiceCrowdPosition) {
-        crowdsourcedPosition?.takeIf {
-            clockNowMs - it.reportedAtMs in 0L..CROWD_FIX_STALE_MS
-        }
-    } else null
-    val hasFreshDirectCrowdPosition = freshDirectCrowdPosition != null
+    val hasFreshLivePosition = hasFreshDevicePosition
     val liveFixAgeMs = if (hasFreshLivePosition) {
         trackingFixAgeMs.coerceAtLeast(0L)
     } else 0L
@@ -372,17 +277,15 @@ fun LiveTrackerScreen(
         trackingState.speedKmh * (liveFixAgeMs / 3_600_000.0)
     } else 0.0
     val displayedKm = when {
-        hasFreshDevicePosition || hasFreshServiceCrowdPosition ->
+        hasFreshDevicePosition ->
             trackingState.currentKm + shortDeadReckoningKm
-        hasFreshDirectCrowdPosition -> freshDirectCrowdPosition?.distanceKm ?: 0.0
         timetableEstimate != null -> timetableEstimate?.distanceKm ?: 0.0
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> trackingState.currentKm
         else -> 0.0
     }.coerceIn(0.0, maxKm.coerceAtLeast(0.0))
     val displayedSource = when {
-        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.locationSource
-        hasFreshDirectCrowdPosition -> "CROWDSOURCED"
+        hasFreshDevicePosition -> trackingState.locationSource
         timetableEstimate != null -> "TIMETABLE"
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> "DEAD-RECKONING"
@@ -391,20 +294,17 @@ fun LiveTrackerScreen(
     val sourceLabel = when (displayedSource) {
         "GPS" -> "Live (GPS)"
         "CELL-ID" -> "Live (Cell Tower)"
-        "CROWDSOURCED" -> "Live (Crowdsourced)"
         "TIMETABLE" -> "Estimated (Timetable)"
         "TIMETABLE-NO-RUN" -> "Timetable · No active run"
         "DEAD-RECKONING" -> "Estimated (Dead Reckoning)"
         else -> displayedSource
     }
     val nearestRouteStationCode = when {
-        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.nearestStationCode
-        hasFreshDirectCrowdPosition -> crowdsourcedPosition?.nearestStationCode
+        hasFreshDevicePosition -> trackingState.nearestStationCode
         else -> timetableEstimate?.stationCode
     }
     val activePositionTimestampMs = when {
-        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.lastLiveFixAtMs
-        hasFreshDirectCrowdPosition -> crowdsourcedPosition?.reportedAtMs ?: 0L
+        hasFreshDevicePosition -> trackingState.lastLiveFixAtMs
         else -> 0L
     }
     val currentStopIndex = stops.indexOfFirst { it.distanceKm >= displayedKm }
@@ -436,7 +336,7 @@ fun LiveTrackerScreen(
     val hiddenStopCount = (stops.size - visibleStopIndices.size).coerceAtLeast(0)
     val nextStop = stops.firstOrNull { it.distanceKm > displayedKm + 0.05 } ?: stops.lastOrNull()
     val distanceToNextStopKm = nextStop?.let { (it.distanceKm - displayedKm).coerceAtLeast(0.0) } ?: 0.0
-    val freshnessLabel = if (hasFreshLivePosition || hasFreshDirectCrowdPosition) {
+    val freshnessLabel = if (hasFreshLivePosition) {
         "Updated ${((clockNowMs - activePositionTimestampMs).coerceAtLeast(0L) / 1000L)}s ago"
     } else if (timetableEstimate != null) {
         "Offline timetable · refreshed now"
@@ -444,13 +344,11 @@ fun LiveTrackerScreen(
         "No current position"
     }
     val scheduleVarianceMinutes = if (
-        (hasFreshLivePosition || hasFreshDirectCrowdPosition) &&
+        hasFreshLivePosition &&
         timetableEstimate != null &&
-        (trackingState.speedKmh > 0 || hasFreshDirectCrowdPosition)
+        trackingState.speedKmh > 0
     ) {
-        val actualKm = if (hasFreshDirectCrowdPosition) {
-            freshDirectCrowdPosition?.distanceKm ?: trackingState.currentKm
-        } else trackingState.currentKm
+        val actualKm = trackingState.currentKm
         val effectiveSpeed = trackingState.speedKmh.coerceAtLeast(1)
         timetableEstimate?.let { estimate ->
             ((estimate.distanceKm - actualKm) / effectiveSpeed * 60.0).roundToInt()
@@ -462,7 +360,7 @@ fun LiveTrackerScreen(
         else -> "On time"
     }
 
-    fun startTrackingNow(shareOptIn: Boolean = shareLiveStatus) {
+    fun startTrackingNow() {
         val target = stops.lastOrNull()
         val alarm = target?.let {
             DestinationAlarmConfig(
@@ -478,8 +376,7 @@ fun LiveTrackerScreen(
             context = context,
             trainNo = trainNo,
             maxRouteKm = maxKm,
-            alarm = alarm,
-            shareLiveStatus = shareOptIn
+            alarm = alarm
         )
         ContextCompat.startForegroundService(context, intent)
         statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
@@ -489,20 +386,14 @@ fun LiveTrackerScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (locationProvider.hasLocationPermission()) {
-            val shouldShare = pendingShareOptIn || shareLiveStatus
-            pendingShareOptIn = false
-            shareLiveStatus = shouldShare
-            startTrackingNow(shareOptIn = shouldShare)
+            startTrackingNow()
         } else {
-            pendingShareOptIn = false
-            shareLiveStatus = false
-            statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; read-only community and timetable estimates can still be shown."
+            statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; offline timetable estimates can still be shown."
         }
     }
 
     // Entering a train's live screen automatically requests the best on-device source.
-    // The service itself prioritizes GPS, Cell-ID, recent opt-in crowdsourced positions,
-    // then the offline IST timetable; no local PNR data is involved.
+    // The service prioritizes GPS, Cell-ID, then the offline IST timetable; no local PNR data is involved.
     LaunchedEffect(trainNo, stops.size, trackingState.trainNo, trackingState.isTracking) {
         if (trainNo > 0 && stops.isNotEmpty() &&
             trackingState.trainNo != trainNo && autoStartAttemptedTrainNo != trainNo
@@ -573,7 +464,7 @@ fun LiveTrackerScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (hasFreshDevicePosition) "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered" else if (hasFreshServiceCrowdPosition || hasFreshDirectCrowdPosition) "Position matched from a recent rider opt-in ping; your own location is not required to read it." else if (timetableEstimate != null) "Position estimated from the offline DataMeet timetable in IST." else if (displayedSource == "DEAD-RECKONING") "Position extrapolated from the last local fix." else "No active run at the current IST time.",
+                        text = if (hasFreshDevicePosition) "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered" else if (timetableEstimate != null) "Position estimated from the offline DataMeet timetable in IST." else if (displayedSource == "DEAD-RECKONING") "Position extrapolated from the last local fix." else "No active run at the current IST time.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -684,11 +575,7 @@ fun LiveTrackerScreen(
                                         }
                                     )
                                     statusFeedback = "Reported arrived at ${nextStop.stationCode}."
-                                    if (shareLiveStatus) {
-                                        scope.launch {
-                                            syncClient.sendManualReport(trainNo, nextStop.stationCode, "ARRIVED")
-                                        }
-                                    }
+                                    // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
                                 }
                             },
                             modifier = Modifier.weight(1f)
@@ -706,11 +593,7 @@ fun LiveTrackerScreen(
                                         }
                                     )
                                     statusFeedback = "Reported departed from ${currentStop.stationCode}."
-                                    if (shareLiveStatus) {
-                                        scope.launch {
-                                            syncClient.sendManualReport(trainNo, currentStop.stationCode, "DEPARTED")
-                                        }
-                                    }
+                                    // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
                                 }
                             },
                             modifier = Modifier.weight(1f)
@@ -740,7 +623,7 @@ fun LiveTrackerScreen(
                     }
 
                     Text(
-                        text = "Community sharing remains off until you explicitly choose Yes below. PNRs stay on this device.",
+                        text = "Live GPS and Cell-ID matching stay on this device. Active train identity is not uploaded.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -975,52 +858,7 @@ fun LiveTrackerScreen(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Inside this train?", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(
-                        onClick = {
-                            if (trackingState.isTracking && trackingState.trainNo == trainNo) {
-                                shareLiveStatus = true
-                                context.startService(
-                                    Intent(context, TelephonyTrackerService::class.java).apply {
-                                        action = TelephonyTrackerService.ACTION_UPDATE_SHARING
-                                        putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, true)
-                                    }
-                                )
-                            } else if (locationProvider.hasLocationPermission()) {
-                                shareLiveStatus = true
-                                startTrackingNow(shareOptIn = true)
-                            } else {
-                                // Do not visually or functionally opt in until the rider
-                                // grants the location permission needed for their own pings.
-                                pendingShareOptIn = true
-                                showLocationDisclosure = true
-                            }
-                            statusFeedback = "Live sharing is opt-in. You can turn it off by choosing No."
-                        }
-                    ) { Text(if (shareLiveStatus) "Yes ✓" else "Yes") }
-                    TextButton(
-                        onClick = {
-                            shareLiveStatus = false
-                            pendingShareOptIn = false
-                            if (trackingState.isTracking && trackingState.trainNo == trainNo) {
-                                context.startService(
-                                    Intent(context, TelephonyTrackerService::class.java).apply {
-                                        action = TelephonyTrackerService.ACTION_UPDATE_SHARING
-                                        putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, false)
-                                    }
-                                )
-                            }
-                            statusFeedback = "Live sharing is off."
-                        }
-                    ) { Text(if (shareLiveStatus) "No" else "No ✓") }
-                }
-            }
+            // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.            }
         }
     }
     }
@@ -1063,7 +901,7 @@ fun LiveTrackerScreen(
                         pendingReports = pendingReports + (reportKey to nextCount)
                         statusFeedback = "Queued PF $pf for ${target.stationCode} ($nextCount/${PlatformConsensus.CONSENSUS_THRESHOLD} reports needed)."
                     }
-                    syncClient.submitPlatformReport(trainNo, target.stationCode, pf, sessionHash)
+// Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
                 }
                 pickerTarget = null
             },
@@ -1073,20 +911,14 @@ fun LiveTrackerScreen(
 
     if (showLocationDisclosure) {
         AlertDialog(
-            onDismissRequest = {
-                showLocationDisclosure = false
-                if (pendingShareOptIn) {
-                    pendingShareOptIn = false
-                    shareLiveStatus = false
-                }
-            },
+            onDismissRequest = { showLocationDisclosure = false },
             title = { Text("Enable location for hybrid tracking?") },
             text = {
                 Text(
                     "Find Your Train first tries on-device GPS, then local Cell-ID matching against towers.db. " +
-                        "If neither is fresh it checks recent opt-in community positions, then the offline IST timetable. " +
+                        "If neither is fresh it uses the offline IST timetable. " +
                         "Android may also ask for Phone permission solely for Cell-ID updates; call state and phone numbers are not read. " +
-                        "Your saved PNRs and active train list stay on this device. Community pings are sent only after you choose Yes."
+                        "Your saved PNRs and active train list stay on this device; active train identity is never uploaded."
                 )
             },
             confirmButton = {
@@ -1103,13 +935,7 @@ fun LiveTrackerScreen(
                 }) { Text("Continue") }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showLocationDisclosure = false
-                    if (pendingShareOptIn) {
-                        pendingShareOptIn = false
-                        shareLiveStatus = false
-                    }
-                }) { Text("Not now") }
+                TextButton(onClick = { showLocationDisclosure = false }) { Text("Not now") }
             }
         )
     }
