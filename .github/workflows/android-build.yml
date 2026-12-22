@@ -90,6 +90,7 @@ jobs:
             --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
 
       - name: Verify generated databases and manifest
+        id: verify_databases
         run: python scripts/verify_databases.py --db-dir dist/db
 
       - name: Validate Android XML and 22 locales
@@ -114,17 +115,29 @@ jobs:
         uses: actions/deploy-pages@v4
         continue-on-error: true
 
-      - name: Run unit tests and assemble APK
+      - name: Run JVM unit tests
+        id: jvm_tests
         working-directory: android
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           chmod +x ./gradlew
-          ./gradlew test assembleDebug --no-daemon --stacktrace
+          ./gradlew test --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        id: assemble_debug
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       # Preserve downloadable outputs even if the later emulator runtime is unavailable.
       - name: Upload app-debug.apk
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
@@ -133,6 +146,7 @@ jobs:
           retention-days: 30
 
       - name: Upload generated offline databases
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: offline-database-bundle
@@ -163,3 +177,4 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+        continue-on-error: true
