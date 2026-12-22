@@ -189,6 +189,28 @@ jobs:
         uses: actions/deploy-pages@v4
         continue-on-error: true
 
+      # Pre-resolve the KSP plugin marker before tests; retry only this lightweight
+      # Gradle help check to absorb transient Maven/Plugin Portal resolution failures.
+      - name: Warm Gradle plugin resolution (retry on plugin portal flake)
+        working-directory: android
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Gradle plugin resolution preflight attempt ${attempt}/3"
+            if ./gradlew --no-daemon help; then
+              exit 0
+            else
+              rc=$?
+            fi
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Gradle plugin resolution preflight failed after 3 attempts."
+              exit "$rc"
+            fi
+            delay=$((attempt * 30))
+            echo "Gradle plugin resolution preflight failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
+
       - name: Run JVM unit tests
         id: jvm_tests
         working-directory: android
@@ -272,8 +294,15 @@ jobs:
       - name: Verify signed release AAB with jarsigner
         working-directory: android
         run: |
-          set -euo pipefail
-          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | tail -40
+          set -uo pipefail
+          out=$(jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab 2>&1)
+          rc=$?
+          echo "$out" | tail -80
+          echo "$out" | grep -E "jar verified|jar is unsigned|unsigned entries" || true
+          if [ "$rc" -ne 0 ] || ! echo "$out" | grep -q "jar verified"; then
+            echo "::error::AAB jarsigner verification did not report 'jar verified' (rc=$rc)"
+            exit 1
+          fi
 
       - name: Clean up release signing keystore
         if: ${{ always() }}
