@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Used solely for CellInfo tracking; the app does not read call state or phone numbers. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
     <!-- Required for continuous in-train tracking & destination alarms -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

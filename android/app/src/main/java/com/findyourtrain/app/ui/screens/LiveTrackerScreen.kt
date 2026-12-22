@@ -3,6 +3,7 @@ package com.findyourtrain.app.ui.screens
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -95,8 +96,17 @@ private fun RailwayRouteProgress(
     stops: List<StopWithStationRow>,
     currentKm: Double
 ) {
-    if (stops.size < 2) return
-    val maxKm = stops.last().distanceKm.coerceAtLeast(0.001)
+    if (stops.isEmpty()) {
+        Text("Loading route details…", style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    if (stops.size < 2) {
+        Text("Route details are unavailable for this train.", style = MaterialTheme.typography.bodySmall)
+        return
+    }
+    val firstStop = stops.firstOrNull() ?: return
+    val lastStop = stops.lastOrNull() ?: return
+    val maxKm = lastStop.distanceKm.coerceAtLeast(0.001)
     val targetProgress = (currentKm / maxKm).toFloat().coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
@@ -157,7 +167,7 @@ private fun RailwayRouteProgress(
             }
         }
         Text(
-            text = "${previousStation?.stationCode ?: stops.first().stationCode}  →  ${nextStation?.stationCode ?: stops.last().stationCode}",
+            text = "${previousStation?.stationCode ?: firstStop.stationCode}  →  ${nextStation?.stationCode ?: lastStop.stationCode}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -312,25 +322,26 @@ fun LiveTrackerScreen(
                     trainNo = trainNo,
                     sinceMs = now - CROWD_FIX_STALE_MS
                 )
-                val isRecent = crowd != null &&
-                    crowd.reportedAtMs <= now &&
-                    now - crowd.reportedAtMs in 0L..CROWD_FIX_STALE_MS &&
-                    (current.trainNo != trainNo || current.lastLiveFixAtMs <= 0L ||
-                        crowd.reportedAtMs > current.lastLiveFixAtMs)
-                val snapped = if (isRecent) {
+                val recentCrowd = crowd?.takeIf { candidate ->
+                    candidate.reportedAtMs <= now &&
+                        now - candidate.reportedAtMs in 0L..CROWD_FIX_STALE_MS &&
+                        (current.trainNo != trainNo || current.lastLiveFixAtMs <= 0L ||
+                            candidate.reportedAtMs > current.lastLiveFixAtMs)
+                }
+                val snapped = recentCrowd?.let { candidate ->
                     HybridLocationMatcher.snapToRoute(
-                        latitude = crowd!!.latitude,
-                        longitude = crowd.longitude,
+                        latitude = candidate.latitude,
+                        longitude = candidate.longitude,
                         route = route
                     )
-                } else null
-                crowdsourcedPosition = snapped?.let {
-                    CrowdsourcedRoutePosition(
-                        distanceKm = it.routeDistanceKm,
-                        nearestStationCode = it.nearestStationCode,
-                        reportedAtMs = crowd!!.reportedAtMs
-                    )
                 }
+                crowdsourcedPosition = if (recentCrowd != null && snapped != null) {
+                    CrowdsourcedRoutePosition(
+                        distanceKm = snapped.routeDistanceKm,
+                        nearestStationCode = snapped.nearestStationCode,
+                        reportedAtMs = recentCrowd.reportedAtMs
+                    )
+                } else null
             }
             delay(CROWD_POLL_INTERVAL_MS)
         }
@@ -348,10 +359,12 @@ fun LiveTrackerScreen(
         trackingState.lastLiveFixAtMs > 0L &&
         trackingFixAgeMs in 0L..CROWD_FIX_STALE_MS
     val hasFreshLivePosition = hasFreshDevicePosition || hasFreshServiceCrowdPosition
-    val hasFreshDirectCrowdPosition = !hasFreshDevicePosition &&
-        !hasFreshServiceCrowdPosition &&
-        crowdsourcedPosition != null &&
-        clockNowMs - crowdsourcedPosition!!.reportedAtMs in 0L..CROWD_FIX_STALE_MS
+    val freshDirectCrowdPosition = if (!hasFreshDevicePosition && !hasFreshServiceCrowdPosition) {
+        crowdsourcedPosition?.takeIf {
+            clockNowMs - it.reportedAtMs in 0L..CROWD_FIX_STALE_MS
+        }
+    } else null
+    val hasFreshDirectCrowdPosition = freshDirectCrowdPosition != null
     val liveFixAgeMs = if (hasFreshLivePosition) {
         trackingFixAgeMs.coerceAtLeast(0L)
     } else 0L
@@ -361,8 +374,8 @@ fun LiveTrackerScreen(
     val displayedKm = when {
         hasFreshDevicePosition || hasFreshServiceCrowdPosition ->
             trackingState.currentKm + shortDeadReckoningKm
-        hasFreshDirectCrowdPosition -> crowdsourcedPosition!!.distanceKm
-        timetableEstimate != null -> timetableEstimate!!.distanceKm
+        hasFreshDirectCrowdPosition -> freshDirectCrowdPosition?.distanceKm ?: 0.0
+        timetableEstimate != null -> timetableEstimate?.distanceKm ?: 0.0
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> trackingState.currentKm
         else -> 0.0
@@ -435,9 +448,13 @@ fun LiveTrackerScreen(
         timetableEstimate != null &&
         (trackingState.speedKmh > 0 || hasFreshDirectCrowdPosition)
     ) {
-        val actualKm = if (hasFreshDirectCrowdPosition) crowdsourcedPosition!!.distanceKm else trackingState.currentKm
+        val actualKm = if (hasFreshDirectCrowdPosition) {
+            freshDirectCrowdPosition?.distanceKm ?: trackingState.currentKm
+        } else trackingState.currentKm
         val effectiveSpeed = trackingState.speedKmh.coerceAtLeast(1)
-        ((timetableEstimate!!.distanceKm - actualKm) / effectiveSpeed * 60.0).roundToInt()
+        timetableEstimate?.let { estimate ->
+            ((estimate.distanceKm - actualKm) / effectiveSpeed * 60.0).roundToInt()
+        }
     } else null
     val delayLabel = when {
         scheduleVarianceMinutes == null -> "Delay unavailable"
@@ -471,7 +488,7 @@ fun LiveTrackerScreen(
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        if (permissions.values.any { it }) {
+        if (locationProvider.hasLocationPermission()) {
             val shouldShare = pendingShareOptIn || shareLiveStatus
             pendingShareOptIn = false
             shareLiveStatus = shouldShare
@@ -599,9 +616,25 @@ fun LiveTrackerScreen(
                     }
                     if (showRouteMap) {
                         TrainRouteMap(stops = stops, currentKm = displayedKm, delayLabel = delayLabel, context = context)
-                    } else if (stops.size >= 2) {
+                    } else if (stops.isEmpty()) {
                         Text(
-                            text = "${stops.first().stationName} → ${stops.last().stationName}",
+                            "Loading route details…",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else if (stops.size >= 2) {
+                        val firstStop = stops.firstOrNull()
+                        val lastStop = stops.lastOrNull()
+                        if (firstStop != null && lastStop != null) {
+                            Text(
+                                text = "${firstStop.stationName} → ${lastStop.stationName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    } else {
+                        Text(
+                            "Route details are unavailable for this train.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1052,18 +1085,21 @@ fun LiveTrackerScreen(
                 Text(
                     "Find Your Train first tries on-device GPS, then local Cell-ID matching against towers.db. " +
                         "If neither is fresh it checks recent opt-in community positions, then the offline IST timetable. " +
+                        "Android may also ask for Phone permission solely for Cell-ID updates; call state and phone numbers are not read. " +
                         "Your saved PNRs and active train list stay on this device. Community pings are sent only after you choose Yes."
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     showLocationDisclosure = false
-                    locationPermissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
+                    val trackingPermissions = buildList {
+                        add(Manifest.permission.ACCESS_FINE_LOCATION)
+                        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            add(Manifest.permission.READ_PHONE_STATE)
+                        }
+                    }
+                    locationPermissionLauncher.launch(trackingPermissions.toTypedArray())
                 }) { Text("Continue") }
             },
             dismissButton = {

@@ -10,6 +10,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.util.Log
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -27,6 +29,7 @@ import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.data.towers.TowersDatabase
@@ -108,6 +111,8 @@ class TelephonyTrackerService : Service() {
         const val ALARM_CHANNEL_ID = "find_your_train_alarm"
         const val TRACKING_NOTIFICATION_ID = 1001
         const val ALARM_NOTIFICATION_ID = 1002
+
+        private const val TAG = "TelephonyTrackerService"
 
         const val ACTION_START = "com.findyourtrain.app.ACTION_START_TRACKING"
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
@@ -208,7 +213,30 @@ class TelephonyTrackerService : Service() {
                 lastCrowdsourcedPollTimestampMs = 0L
                 lastKnownKm = 0.0
 
-                startForeground(TRACKING_NOTIFICATION_ID, buildTrackingNotification("Starting GPS + Cell-ID tracking..."))
+                val hasLocationPermission =
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED ||
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED
+                if (!hasLocationPermission) {
+                    Log.w(TAG, "Location permission missing; refusing to start location foreground service.")
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+
+                val notification = buildTrackingNotification("Starting GPS + Cell-ID tracking...")
+                try {
+                    ServiceCompat.startForeground(
+                        this,
+                        TRACKING_NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                    )
+                } catch (exception: SecurityException) {
+                    Log.e(TAG, "Could not promote location tracking service; stopping safely.", exception)
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 registerCellListener()
                 serviceScope.launch {
                     val scheduleRows = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo)
@@ -246,7 +274,11 @@ class TelephonyTrackerService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val callback = object : TelephonyCallback(), TelephonyCallback.CellInfoListener {
                     override fun onCellInfoChanged(cellInfo: MutableList<CellInfo>) {
-                        handleCellInfoList(cellInfo)
+                        try {
+                            handleCellInfoList(cellInfo)
+                        } catch (exception: SecurityException) {
+                            Log.w(TAG, "Cell-info permission unavailable; keeping the last known position.", exception)
+                        }
                     }
                 }
                 telephonyCallback = callback
@@ -604,7 +636,13 @@ class TelephonyTrackerService : Service() {
         locationListener?.let { listener -> runCatching { locationManager.removeUpdates(listener) } }
         locationListener = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            telephonyCallback?.let { telephonyManager.unregisterTelephonyCallback(it) }
+            telephonyCallback?.let { callback ->
+                try {
+                    telephonyManager.unregisterTelephonyCallback(callback)
+                } catch (exception: Exception) {
+                    Log.w(TAG, "Telephony callback was already unregistered or unavailable.", exception)
+                }
+            }
             telephonyCallback = null
         }
         _state.value = LiveTrackingState(isTracking = false)
