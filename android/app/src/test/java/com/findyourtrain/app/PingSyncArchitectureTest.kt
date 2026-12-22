@@ -91,6 +91,123 @@ class PingSyncArchitectureTest {
     }
 
     @Test
+    fun firstLowConfidenceGpsFixBypassesCellOnlyMinimumInterval() {
+        val firstCellPingAt = 1_800_000_000_000L
+        val cellOnly = PingAdmissionPolicy.evaluate(
+            PingAdmissionState(),
+            PingObservation(
+                cid = 123,
+                lac = 456,
+                mnc = 404,
+                observedAtMs = firstCellPingAt,
+                verifiedSampleCount = 1
+            ),
+            PingSyncMode.BALANCED
+        )
+        assertTrue(cellOnly.enqueue)
+        assertNull(cellOnly.state.lastLatitudeE4)
+        assertNull(cellOnly.state.lastLongitudeE4)
+
+        val gpsFixAt = firstCellPingAt + 10_000L
+        val firstGpsFix = PingAdmissionPolicy.evaluate(
+            cellOnly.state,
+            PingObservation(
+                cid = 123,
+                lac = 456,
+                mnc = 404,
+                observedAtMs = gpsFixAt,
+                latitude = 12.9040,
+                longitude = 77.6040,
+                verifiedSampleCount = 1
+            ),
+            PingSyncMode.BALANCED
+        )
+
+        assertTrue("First low-confidence GPS fix must bypass the cell-only interval.", firstGpsFix.enqueue)
+        assertEquals("admitted", firstGpsFix.reason)
+        assertEquals(129040, firstGpsFix.latitudeE4)
+        assertEquals(776040, firstGpsFix.longitudeE4)
+        assertEquals(gpsFixAt, firstGpsFix.state.lastEnqueuedAtMs)
+        assertEquals(2, firstGpsFix.state.hourCount)
+    }
+
+    @Test
+    fun matureTowerDriftFixBypassesTheOrdinaryPingInterval() {
+        val now = 1_800_000_000_000L
+        val prior = PingAdmissionState(
+            lastCid = 123,
+            lastLac = 456,
+            lastMnc = 404,
+            seenCount = 4,
+            lastEnqueuedAtMs = now - 30_000L,
+            lastLatitudeE4 = 129000,
+            lastLongitudeE4 = 776000
+        )
+
+        val drift = PingAdmissionPolicy.evaluate(
+            prior,
+            PingObservation(
+                cid = 123,
+                lac = 456,
+                mnc = 404,
+                observedAtMs = now,
+                latitude = 12.9200,
+                longitude = 77.6000,
+                verifiedSampleCount = 20,
+                driftVerification = true
+            ),
+            PingSyncMode.BALANCED
+        )
+
+        assertTrue("Verified drift must not wait for the normal ping interval.", drift.enqueue)
+        assertEquals(129200, drift.latitudeE4)
+        assertEquals(776000, drift.longitudeE4)
+        assertEquals(now, drift.state.lastEnqueuedAtMs)
+    }
+
+    @Test
+    fun matureTowerReceivesBoundedPeriodicGpsVerification() {
+        val now = 1_800_000_000_000L
+        val balancedInterval = PingSyncMode.BALANCED.policy().matureTowerGpsVerificationIntervalMs
+        val conservativeInterval = PingSyncMode.CONSERVATIVE.policy().matureTowerGpsVerificationIntervalMs
+
+        assertEquals(15 * 60_000L, balancedInterval)
+        assertEquals(30 * 60_000L, conservativeInterval)
+        assertTrue(
+            PingAdmissionPolicy.shouldVerifyMatureTower(
+                sampleCount = 5,
+                lastGpsSampleAtMs = now - balancedInterval,
+                nowMs = now,
+                mode = PingSyncMode.BALANCED
+            )
+        )
+        assertFalse(
+            PingAdmissionPolicy.shouldVerifyMatureTower(
+                sampleCount = 5,
+                lastGpsSampleAtMs = now - balancedInterval + 1L,
+                nowMs = now,
+                mode = PingSyncMode.BALANCED
+            )
+        )
+        assertFalse(
+            PingAdmissionPolicy.shouldVerifyMatureTower(
+                sampleCount = 4,
+                lastGpsSampleAtMs = now - balancedInterval * 2,
+                nowMs = now,
+                mode = PingSyncMode.BALANCED
+            )
+        )
+        assertTrue(
+            PingAdmissionPolicy.shouldVerifyMatureTower(
+                sampleCount = 5,
+                lastGpsSampleAtMs = 0L,
+                nowMs = now,
+                mode = PingSyncMode.BALANCED
+            )
+        )
+    }
+
+    @Test
     fun movementGateRequiresThresholdAndQuantizesToFourDecimals() {
         val now = 1_800_000_000_000L
         val prior = PingAdmissionState(

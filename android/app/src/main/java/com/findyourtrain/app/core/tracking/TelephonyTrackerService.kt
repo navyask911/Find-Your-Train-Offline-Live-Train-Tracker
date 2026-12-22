@@ -102,6 +102,7 @@ class TelephonyTrackerService : Service() {
     private lateinit var timetableDb: TimetableDatabase
     private lateinit var locationManager: LocationManager
     private var deadReckoningJob: Job? = null
+    private var matureTowerVerificationJob: Job? = null
     private var telephonyCallback: TelephonyCallback? = null
     private var locationListener: LocationListener? = null
     private var routePoints: List<StationRoutePoint> = emptyList()
@@ -113,6 +114,7 @@ class TelephonyTrackerService : Service() {
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
     private var lastGpsTimestampMs: Long = 0L
+    @Volatile private var lastGpsSampleTimestampMs: Long = 0L
     private var lastLiveLocationTimestampMs: Long = 0L
 
     private var activeTrainNo: Int = 0
@@ -130,6 +132,7 @@ class TelephonyTrackerService : Service() {
         const val ALARM_NOTIFICATION_ID = 1002
 
         private const val TAG = "TelephonyTrackerService"
+        private const val MATURE_TOWER_VERIFICATION_CHECK_INTERVAL_MS = 60_000L
 
         const val ACTION_START = "com.findyourtrain.app.ACTION_START_TRACKING"
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
@@ -255,6 +258,7 @@ class TelephonyTrackerService : Service() {
                 alarmAlreadyFired = false
                 lastLiveLocationTimestampMs = 0L
                 lastGpsTimestampMs = 0L
+                lastGpsSampleTimestampMs = 0L
                 lastGpsLatitude = null
                 lastGpsLongitude = null
                 lastKnownKm = 0.0
@@ -313,6 +317,7 @@ class TelephonyTrackerService : Service() {
                     // until the cell callback can refine the sampling decision.
                     registerLocationListener()
                     registerCellListener()
+                    startMatureTowerVerificationLoop()
                 }
                 startDeadReckoningLoop()
                 updateState(isDeadReckoning = false, locationSource = "CELL-ID")
@@ -463,6 +468,11 @@ class TelephonyTrackerService : Service() {
 
     private fun handleGpsLocation(location: Location) {
         val now = System.currentTimeMillis()
+        // Record every GPS sample, including fixes that cannot be matched to a
+        // route, so the mature-tower verifier remains bounded rather than retrying.
+        lastGpsSampleTimestampMs = now
+        lastGpsLatitude = location.latitude
+        lastGpsLongitude = location.longitude
         serviceScope.launch {
             val metadata = lastCellMetadata
             val cachedTower = metadata?.let {
@@ -481,10 +491,12 @@ class TelephonyTrackerService : Service() {
                     cachedTower.latitude,
                     cachedTower.longitude
                 ) > syncMode.policy().gpsDivergenceRadiusMeters
+            // Mature towers use one bounded verification fix. Even when drift is
+            // detected, stop continuous updates; the outbox records the drift and
+            // the periodic checker schedules the next verification window.
             val shouldKeepSampling =
                 cachedTower == null ||
-                    PingAdmissionPolicy.shouldSampleGps(cachedTower.sampleCount, syncMode) ||
-                    divergesFromCache
+                    PingAdmissionPolicy.shouldSampleGps(cachedTower.sampleCount, syncMode)
             if (shouldKeepSampling) registerLocationListener() else stopGpsSampling()
 
             // The ping queue receives only cell identity + an optional, filtered GPS
@@ -549,6 +561,34 @@ class TelephonyTrackerService : Service() {
         }
     }
 
+    private fun startMatureTowerVerificationLoop() {
+        matureTowerVerificationJob?.cancel()
+        matureTowerVerificationJob = serviceScope.launch {
+            while (true) {
+                delay(MATURE_TOWER_VERIFICATION_CHECK_INTERVAL_MS)
+                val metadata = lastCellMetadata ?: continue
+                val verifiedTower = verifiedTowerCacheDb.dao().lookup(
+                    metadata.cid.toLong(), metadata.lac, metadata.mnc
+                ) ?: continue
+                val mode = PingSyncMode.fromKey(
+                    com.findyourtrain.app.core.util.UserSettingsStore(applicationContext).load().pingSyncMode
+                )
+                val now = System.currentTimeMillis()
+                if (PingAdmissionPolicy.shouldVerifyMatureTower(
+                        sampleCount = verifiedTower.sampleCount,
+                        lastGpsSampleAtMs = lastGpsSampleTimestampMs,
+                        nowMs = now,
+                        mode = mode
+                    )
+                ) {
+                    // registerLocationListener() is idempotent. The GPS callback
+                    // stops it again for mature towers after exactly one fix.
+                    registerLocationListener()
+                }
+            }
+        }
+    }
+
     private fun stopGpsSampling() {
         locationListener?.let { listener ->
             runCatching { locationManager.removeUpdates(listener) }
@@ -582,10 +622,11 @@ class TelephonyTrackerService : Service() {
                     verifiedTower.latitude,
                     verifiedTower.longitude
                 ) > syncMode.policy().gpsDivergenceRadiusMeters
+            // A fresh fix is used to classify drift; it does not trigger repeated
+            // sampling for a mature tower. The periodic verifier handles the next fix.
             val shouldSampleGps =
                 verifiedTower == null ||
-                    PingAdmissionPolicy.shouldSampleGps(verifiedTower.sampleCount, syncMode) ||
-                    gpsDiverges
+                    PingAdmissionPolicy.shouldSampleGps(verifiedTower.sampleCount, syncMode)
             if (shouldSampleGps) registerLocationListener() else stopGpsSampling()
 
             if (shareLiveStatusEnabled) {
@@ -816,6 +857,9 @@ class TelephonyTrackerService : Service() {
         lastLiveLocationTimestampMs = 0L
         lastGpsTimestampMs = 0L
         deadReckoningJob?.cancel()
+        matureTowerVerificationJob?.cancel()
+        matureTowerVerificationJob = null
+        lastGpsSampleTimestampMs = 0L
         stopGpsSampling()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             telephonyCallback?.let { callback ->

@@ -23,19 +23,25 @@ data class PingModePolicy(
     val maximumPerTrip: Int,
     val movementThresholdMeters: Double,
     val confidenceThreshold: Int,
-    val gpsDivergenceRadiusMeters: Double
+    val gpsDivergenceRadiusMeters: Double,
+    val matureTowerGpsVerificationIntervalMs: Long
 )
 
 fun PingSyncMode.policy(): PingModePolicy = when (this) {
-    PingSyncMode.CONSERVATIVE -> PingModePolicy(15 * 60_000L, 4, 60, 500.0, 8, 1_500.0)
-    PingSyncMode.BALANCED -> PingModePolicy(5 * 60_000L, 12, 180, 300.0, 5, 1_000.0)
+    PingSyncMode.CONSERVATIVE -> PingModePolicy(
+        15 * 60_000L, 4, 60, 500.0, 8, 1_500.0, 30 * 60_000L
+    )
+    PingSyncMode.BALANCED -> PingModePolicy(
+        5 * 60_000L, 12, 180, 300.0, 5, 1_000.0, 15 * 60_000L
+    )
     PingSyncMode.OFF -> PingModePolicy(
         minimumIntervalMs = Long.MAX_VALUE,
         maximumPerHour = 0,
         maximumPerTrip = 0,
         movementThresholdMeters = Double.MAX_VALUE,
         confidenceThreshold = 5,
-        gpsDivergenceRadiusMeters = 1_000.0
+        gpsDivergenceRadiusMeters = 1_000.0,
+        matureTowerGpsVerificationIntervalMs = 30 * 60_000L
     )
 }
 
@@ -79,6 +85,24 @@ object PingAdmissionPolicy {
 
     fun shouldSampleGps(sampleCount: Int?, mode: PingSyncMode): Boolean =
         sampleCount == null || sampleCount < mode.policy().confidenceThreshold
+
+    /**
+     * A mature tower still needs an occasional single GPS fix to discover drift.
+     * The service calls this from a one-minute checker and stops the listener
+     * again after the verification callback.
+     */
+    fun shouldVerifyMatureTower(
+        sampleCount: Int?,
+        lastGpsSampleAtMs: Long,
+        nowMs: Long,
+        mode: PingSyncMode
+    ): Boolean {
+        val confidenceThreshold = mode.policy().confidenceThreshold
+        if (sampleCount == null || sampleCount < confidenceThreshold || nowMs <= 0L) return false
+        if (lastGpsSampleAtMs <= 0L) return true
+        if (nowMs < lastGpsSampleAtMs) return false
+        return nowMs - lastGpsSampleAtMs >= mode.policy().matureTowerGpsVerificationIntervalMs
+    }
 
     fun distanceMeters(
         firstLatitude: Double,
@@ -150,7 +174,8 @@ object PingAdmissionPolicy {
         val hourWindowStart = if (hourExpired) now else state.hourWindowStartMs
         val currentHourCount = if (hourExpired) 0 else state.hourCount
         val policy = mode.policy()
-        if (state.lastEnqueuedAtMs > 0L &&
+        val isPriorityCoordinateFix = firstLowConfidenceGpsFix || observation.driftVerification
+        if (!isPriorityCoordinateFix && state.lastEnqueuedAtMs > 0L &&
             (now < state.lastEnqueuedAtMs || now - state.lastEnqueuedAtMs < policy.minimumIntervalMs)
         ) {
             // Do not change last-recorded-cell identity when the observation
