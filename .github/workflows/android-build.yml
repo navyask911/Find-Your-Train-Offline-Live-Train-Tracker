@@ -20,8 +20,6 @@ jobs:
     timeout-minutes: 60
     environment:
       name: github-pages
-    env:
-      OPENCELLID_API_TOKEN: ${{ secrets.OPENCELLID_API_TOKEN }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -47,15 +45,34 @@ jobs:
         run: python scripts/download_hdx_railways.py --output-dir data/hdx
         continue-on-error: true
 
-      - name: Download OpenCelliD India exports (optional)
-        if: env.OPENCELLID_API_TOKEN != ''
-        run: python scripts/download_opencellid.py --output-dir data
+      - name: Download OpenCelliD India exports (MCC 404 and 405; optional)
+        env:
+          OPENCELLID_API_TOKEN: ${{ secrets.OPENCELLID_API_TOKEN }}
+        run: |
+          mkdir -p data
+          if [[ -z "$OPENCELLID_API_TOKEN" ]]; then
+            echo "OPENCELLID_API_TOKEN is not configured; public/MLS and crowdsourced fallback inputs will still be considered."
+            exit 0
+          fi
+          # OpenCelliD country snapshots already cover the rolling last 18 months.
+          # The downloader attempts both MCCs independently so one rate-limit does not
+          # prevent the other country file from being used.
+          python scripts/download_opencellid.py --mcc 404 405 --output-dir data
         continue-on-error: true
 
       - name: Build timetable and tower databases
         shell: bash
         run: |
           mkdir -p dist/db
+          CROWD_ARGS=()
+          for ping_file in data/train_pings.csv data/train_pings.json data/train_pings.csv.gz data/train_pings.json.gz data/crowdsourced/train_pings.csv data/crowdsourced/train_pings.json; do
+            if [[ -s "$ping_file" ]]; then
+              CROWD_ARGS+=(--crowdsourced-pings "$ping_file")
+            fi
+          done
+          if [ "${CROWD_ARGS[0]+set}" = set ]; then
+            echo "A supplied Supabase train_pings export will be merged into towers.db."
+          fi
           if [[ -s data/schedules.json && -s data/stations.json ]]; then
             echo "Using DataMeet community timetable snapshot."
             python scripts/build_databases.py \
@@ -63,6 +80,8 @@ jobs:
               --schedules data/schedules.json \
               --stations data/stations.json \
               --hdx-railways data/hdx \
+              --max-dist-km 2.5 \
+              "${CROWD_ARGS[@]}" \
               --output-dir dist/db \
               --copy-assets-dir android/app/src/main/assets \
               --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
@@ -72,6 +91,8 @@ jobs:
             python scripts/build_databases.py \
               --mode seed \
               --hdx-railways data/hdx \
+              --max-dist-km 2.5 \
+              "${CROWD_ARGS[@]}" \
               --output-dir dist/db \
               --copy-assets-dir android/app/src/main/assets \
               --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
