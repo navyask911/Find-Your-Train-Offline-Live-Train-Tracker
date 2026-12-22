@@ -24,6 +24,15 @@ Railway line geometry (and any point features present in the export) is derived 
 
 Attribution should identify OpenStreetMap contributors and HOT/HDX as the data-export source. OSM database-derived content is subject to ODbL obligations.
 
+## Mozilla Location Service (MLS) — optional archived cell exports
+
+The database builder can optionally ingest locally supplied, archived MLS aggregate cell-network CSV exports. Mozilla's published MLS FAQ states that its aggregated cell-location dataset was released under **CC0 / public-domain dedication**. The MLS download service was retired in 2024; this project does not attempt to download from the retired service. Keep a copy of the original archive/source metadata with any supplied file.
+
+- Original data and licensing FAQ: https://wiki.mozilla.org/Services/Location/FAQ
+- MLS data export format: https://github.com/mozilla/ichnaea/blob/main/docs/import_export.rst
+- Retirement notice: https://github.com/mozilla/ichnaea/issues/2065
+
+
 ## DataMeet — Indian Railways schedules and stations
 
 The optional DataMeet community railways dataset is declared **CC0** in its source repository.
