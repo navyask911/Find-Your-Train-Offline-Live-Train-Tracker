@@ -700,7 +700,7 @@ The repository migration adds `public.cleanup_old_pings()` with the intended win
 - `manual_reports`: older than 48 hours.
 - `platform_reports`: older than 30 days.
 
-It schedules a separately named daily Cron job, `fytt-cleanup-old-pings`, at 03:15 UTC. The existing weekly `weekly-rollup-train-pings` job is left unchanged. The migration must stop rather than create a duplicate or silently change an unexpected same-name job.
+It transitions the existing `weekly-rollup-train-pings` job from Sunday-only to daily at 03:00 UTC, then schedules the separately named `fytt-cleanup-old-pings` job at 03:15 UTC. This sequencing aggregates cell observations before raw rows older than 48 hours are removed. The migration checks the audited job name, command, active state and expected old schedule; unexpected drift aborts instead of overwriting an unrelated job.
 
 The existing public bucket `fytt-public-assets` is empty. The target restrictions remain a maximum 50 MiB per file (subject to the actual project-wide limit) and the JSON/gzip/octet-stream MIME allow-list. Public downloads remain enabled; anonymous writes, updates, deletes and object listing remain disabled.
 

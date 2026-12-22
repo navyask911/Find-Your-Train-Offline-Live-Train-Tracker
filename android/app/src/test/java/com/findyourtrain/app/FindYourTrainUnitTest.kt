@@ -58,6 +58,8 @@ class FindYourTrainUnitTest {
     fun supabaseApiContract_matchesAuditedLiveSchemaAndValidatesInputs() {
         assertEquals("created_at", SupabaseApiContract.TRAIN_PINGS_TIMESTAMP_COLUMN)
         assertEquals("status_note", SupabaseApiContract.MANUAL_REPORT_STATUS_COLUMN)
+        assertTrue(SupabaseApiContract.hasRequiredMnc(404))
+        assertFalse(SupabaseApiContract.hasRequiredMnc(null))
         assertEquals("12609", SupabaseApiContract.normalizeTrainNumber(12609))
         assertNull(SupabaseApiContract.normalizeTrainNumber(0))
         assertNull(SupabaseApiContract.normalizeTrainNumber(100000))

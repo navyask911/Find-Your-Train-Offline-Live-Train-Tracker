@@ -5,7 +5,7 @@
 -- TARGET ONLY: iqkglamxzvjgjuntojgg
 -- Apply only after SupaAgent/user approval. Do not run against another project.
 -- This migration intentionally keeps live train_no TEXT and created_at columns.
--- It does not alter the existing weekly rollup Cron job.
+-- It transitions the existing weekly roll-up job to daily before 48-hour cleanup.
 
 begin;
 
@@ -28,6 +28,14 @@ begin
       and column_name = 'created_at' and data_type = 'timestamp with time zone'
   ) then
     raise exception 'train_pings does not match the audited TEXT/created_at contract.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'train_pings'
+      and column_name = 'mnc' and data_type = 'integer' and is_nullable = 'NO'
+  ) then
+    raise exception 'train_pings.mnc is not the audited NOT NULL integer column; stop and inspect.';
   end if;
 
   if not exists (
@@ -74,15 +82,11 @@ begin
 end;
 $preflight$;
 
--- Add only the nullable coordinate/reporting support needed by the app.
+-- Preserve the audited mnc integer NOT NULL invariant. Android fails closed when MNC is absent.
 alter table public.train_pings
   add column if not exists lat double precision;
 alter table public.train_pings
   add column if not exists lon double precision;
--- The Kotlin client treats MNC as optional; this permits null without changing
--- any existing MNC values.
-alter table public.train_pings
-  alter column mnc drop not null;
 
 do $train_constraints$
 begin
@@ -172,13 +176,8 @@ create index if not exists idx_manual_reports_lookup
   on public.manual_reports (train_no, created_at desc);
 create index if not exists idx_platform_reports_lookup
   on public.platform_reports (train_no, station_code, platform_no, created_at desc);
-create unique index if not exists idx_platform_reports_daily_reporter
-  on public.platform_reports (
-    train_no,
-    station_code,
-    reporter_hash,
-    ((created_at at time zone 'UTC')::date)
-  )
+create index if not exists idx_platform_reports_reporter_day
+  on public.platform_reports (train_no, station_code, reporter_hash, created_at desc)
   where reporter_hash is not null;
 create index if not exists idx_community_train_submissions_pending
   on public.community_train_submissions (submitted_at desc)
@@ -279,7 +278,7 @@ revoke all privileges on table public.community_train_submissions from public, a
 
 grant select (train_no, lat, lon, created_at), insert (train_no, cid, lac, mnc, lat, lon)
   on public.train_pings to anon;
-grant insert (train_no, station_code, status_note, delay_min)
+grant insert (train_no, station_code, status_note)
   on public.manual_reports to anon;
 -- Intentionally no direct grants on platform_reports.
 grant select (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
@@ -296,10 +295,7 @@ grant insert (
 
 -- SECURITY DEFINER functions use an empty search_path and fully qualified relations.
 create or replace function public.submit_platform_report(
-  p_train_no text,
-  p_station_code text,
-  p_platform_no text,
-  p_reporter_hash text
+  p_train_no text, p_station_code text, p_platform_no text, p_reporter_hash text
 )
 returns jsonb
 language plpgsql
@@ -311,8 +307,9 @@ declare
   v_station_code text := pg_catalog.upper(pg_catalog.btrim(p_station_code));
   v_platform_no text := pg_catalog.upper(pg_catalog.btrim(p_platform_no));
   v_inserted integer := 0;
+  v_day_start timestamptz;
+  v_already_reported boolean := false;
   v_existing_platform text;
-  v_existing_source text;
   v_existing_count integer;
   v_match_count integer := 0;
 begin
@@ -329,29 +326,33 @@ begin
     raise exception 'Invalid daily reporter token' using errcode = '22023';
   end if;
 
-  -- Serialize votes for this train/station so simultaneous submissions cannot
-  -- bypass the three-distinct-reporter consensus threshold.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_train_no || ':' || v_station_code, 0)
   );
 
-  -- A random-salt, daily-rotating reporter token can contribute once per
-  -- train/station/day. Raw rows remain inaccessible to client roles.
-  insert into public.platform_reports (
-    train_no, station_code, platform_no, reporter_hash
-  )
-  values (
-    v_train_no, v_station_code, v_platform_no, p_reporter_hash
-  )
-  on conflict do nothing;
+  v_day_start :=
+    pg_catalog.date_trunc('day', pg_catalog.now() at time zone 'UTC') at time zone 'UTC';
 
-  get diagnostics v_inserted = row_count;
+  select exists (
+    select 1 from public.platform_reports as prior
+    where prior.train_no = v_train_no
+      and prior.station_code = v_station_code
+      and prior.reporter_hash = p_reporter_hash
+      and prior.created_at >= v_day_start
+      and prior.created_at < v_day_start + interval '1 day'
+  )
+  into v_already_reported;
 
-  select pc.platform_no, pc.source, pc.confidence_count
-    into v_existing_platform, v_existing_source, v_existing_count
+  if not v_already_reported then
+    insert into public.platform_reports (train_no, station_code, platform_no, reporter_hash)
+    values (v_train_no, v_station_code, v_platform_no, p_reporter_hash);
+    v_inserted := 1;
+  end if;
+
+  select pc.platform_no, pc.confidence_count
+    into v_existing_platform, v_existing_count
   from public.platform_consensus as pc
-  where pc.train_no = v_train_no
-    and pc.station_code = v_station_code
+  where pc.train_no = v_train_no and pc.station_code = v_station_code
   for update;
 
   if found and v_existing_platform = v_platform_no then
@@ -360,15 +361,11 @@ begin
       set source = 'USER_CONFIRMED',
           confidence_count = v_existing_count + 1,
           last_verified_at = pg_catalog.now()
-      where train_no = v_train_no
-        and station_code = v_station_code;
+      where train_no = v_train_no and station_code = v_station_code;
       v_existing_count := v_existing_count + 1;
     end if;
-
     return pg_catalog.jsonb_build_object(
-      'promoted', true,
-      'platform_no', v_platform_no,
-      'count', v_existing_count
+      'promoted', true, 'platform_no', v_platform_no, 'count', v_existing_count
     );
   end if;
 
@@ -392,17 +389,13 @@ begin
           source = 'USER_CONFIRMED',
           confidence_count = excluded.confidence_count,
           last_verified_at = pg_catalog.now();
-
     return pg_catalog.jsonb_build_object(
-      'promoted', true,
-      'platform_no', v_platform_no,
-      'count', v_match_count
+      'promoted', true, 'platform_no', v_platform_no, 'count', v_match_count
     );
   end if;
 
   return pg_catalog.jsonb_build_object(
-    'promoted', false,
-    'platform_no', coalesce(v_existing_platform, v_platform_no),
+    'promoted', false, 'platform_no', coalesce(v_existing_platform, v_platform_no),
     'count', v_match_count
   );
 end;
@@ -507,30 +500,53 @@ revoke all on function public.rls_auto_enable()
 -- Restrict the pre-existing event trigger's callable ACL without removing the
 -- event trigger. Its DDL-triggered execution does not require a client grant.
 
--- Keep the existing weekly rollup job untouched and add the separately named
--- daily short-retention cleanup only when it is not already present.
-do $schedule_cleanup$
+-- The existing roll-up must run daily at 03:00 UTC before 48-hour cleanup at 03:15.
+-- Change only the audited job definition; abort if it has drifted.
+do $schedule_jobs$
 declare
-  existing_job record;
+  v_rollup_count integer;
+  v_rollup_job record;
+  v_cleanup_count integer;
+  v_cleanup_job record;
 begin
-  select jobid, schedule, command, active
-    into existing_job
-  from cron.job
-  where jobname = 'fytt-cleanup-old-pings'
-  limit 1;
+  select pg_catalog.count(*)::integer into v_rollup_count
+  from cron.job where jobname = 'weekly-rollup-train-pings';
+  if v_rollup_count <> 1 then
+    raise exception 'Expected exactly one weekly-rollup-train-pings job; found %. Inspect Cron manually.', v_rollup_count;
+  end if;
 
-  if not found then
+  select jobid, schedule, command, active into v_rollup_job
+  from cron.job where jobname = 'weekly-rollup-train-pings' limit 1;
+  if v_rollup_job.command <> 'select public.rollup_and_prune_train_pings();'
+     or v_rollup_job.active is not true then
+    raise exception 'Existing weekly roll-up job has unexpected command/status; inspect Cron manually.';
+  end if;
+
+  if v_rollup_job.schedule = '0 3 * * 0' then
+    perform cron.alter_job(v_rollup_job.jobid, '0 3 * * *');
+  elsif v_rollup_job.schedule <> '0 3 * * *' then
+    raise exception 'Existing roll-up schedule is unexpected (%); inspect Cron manually.', v_rollup_job.schedule;
+  end if;
+
+  select pg_catalog.count(*)::integer into v_cleanup_count
+  from cron.job where jobname = 'fytt-cleanup-old-pings';
+  if v_cleanup_count = 0 then
     perform cron.schedule(
-      'fytt-cleanup-old-pings',
-      '15 3 * * *',
+      'fytt-cleanup-old-pings', '15 3 * * *',
       'select public.cleanup_old_pings();'
     );
-  elsif existing_job.schedule <> '15 3 * * *'
-     or existing_job.command <> 'select public.cleanup_old_pings();'
-     or existing_job.active is not true then
-    raise exception 'Cron job fytt-cleanup-old-pings exists with unexpected settings; inspect it manually.';
+  elsif v_cleanup_count = 1 then
+    select schedule, command, active into v_cleanup_job
+    from cron.job where jobname = 'fytt-cleanup-old-pings' limit 1;
+    if v_cleanup_job.schedule <> '15 3 * * *'
+       or v_cleanup_job.command <> 'select public.cleanup_old_pings();'
+       or v_cleanup_job.active is not true then
+      raise exception 'Cron job fytt-cleanup-old-pings exists with unexpected settings; inspect it manually.';
+    end if;
+  else
+    raise exception 'Multiple fytt-cleanup-old-pings jobs exist; inspect Cron manually.';
   end if;
 end;
-$schedule_cleanup$;
+$schedule_jobs$;
 
 commit;

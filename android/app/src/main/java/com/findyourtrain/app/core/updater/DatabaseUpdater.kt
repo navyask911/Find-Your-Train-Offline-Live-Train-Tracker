@@ -266,7 +266,8 @@ class DatabaseUpdater(
                 connectTimeout = 5000
                 readTimeout = 8000
                 requestMethod = "GET"
-                instanceFollowRedirects = false
+                // Storage resolves directly; only the fixed GitHub release URL needs CDN redirects.
+                instanceFollowRedirects = !isStorageManifest
             }
             if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
             val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -349,10 +350,15 @@ class DatabaseUpdater(
         val backupFile = File(targetFile.parentFile, "$dbName.bak")
 
         return try {
-            val conn = (URL(fileUrl).openConnection() as HttpURLConnection).apply {
+            val downloadUri = URL(fileUrl)
+            val allowGitHubCdnRedirect = downloadUri.host.equals("github.com", ignoreCase = true) &&
+                downloadUri.path.startsWith(
+                    "/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/releases/download/ci-latest/"
+                )
+            val conn = (downloadUri.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 30000
-                instanceFollowRedirects = true
+                instanceFollowRedirects = allowGitHubCdnRedirect
             }
             try {
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return false
@@ -398,7 +404,7 @@ class DatabaseUpdater(
             }
             tempGzipFile.delete()
 
-            if (!tempFile.isFile || tempFile.length() < SQLITE_HEADER.size) return false
+            if (!tempFile.isFile || tempFile.length() < SQLITE_HEADER.size.toLong()) return false
             val hasSqliteHeader = tempFile.inputStream().use { input ->
                 val header = ByteArray(SQLITE_HEADER.size)
                 var offset = 0

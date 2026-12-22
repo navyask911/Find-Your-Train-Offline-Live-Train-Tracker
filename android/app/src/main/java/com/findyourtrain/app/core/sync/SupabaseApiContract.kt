@@ -13,6 +13,8 @@ internal object SupabaseApiContract {
     const val TRAIN_PINGS_TIMESTAMP_COLUMN = "created_at"
     const val MANUAL_REPORT_STATUS_COLUMN = "status_note"
 
+    fun hasRequiredMnc(value: Int?): Boolean = value != null
+
     private val trainNumberPattern = Regex("^[0-9]{1,5}$")
     private val stationCodePattern = Regex("^[A-Z0-9]{2,6}$")
     private val platformNumberPattern = Regex("^[A-Z0-9-]{1,6}$")

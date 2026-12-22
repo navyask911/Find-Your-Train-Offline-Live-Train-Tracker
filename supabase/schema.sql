@@ -17,7 +17,7 @@ create table if not exists public.train_pings (
   train_no text not null,
   cid bigint not null,
   lac integer not null,
-  mnc integer,
+  mnc integer not null,
   lat double precision,
   lon double precision,
   created_at timestamptz not null default pg_catalog.now(),
@@ -60,13 +60,8 @@ create table if not exists public.platform_reports (
 create index if not exists idx_platform_reports_lookup
   on public.platform_reports (train_no, station_code, platform_no, created_at desc);
 
-create unique index if not exists idx_platform_reports_daily_reporter
-  on public.platform_reports (
-    train_no,
-    station_code,
-    reporter_hash,
-    ((created_at at time zone 'UTC')::date)
-  )
+create index if not exists idx_platform_reports_reporter_day
+  on public.platform_reports (train_no, station_code, reporter_hash, created_at desc)
   where reporter_hash is not null;
 
 -- 4. Current reviewed platform consensus.
@@ -195,7 +190,7 @@ revoke all privileges on table public.community_train_submissions from public, a
 
 grant select (train_no, lat, lon, created_at), insert (train_no, cid, lac, mnc, lat, lon)
   on public.train_pings to anon;
-grant insert (train_no, station_code, status_note, delay_min)
+grant insert (train_no, station_code, status_note)
   on public.manual_reports to anon;
 -- No direct client table grants on platform_reports.
 grant select (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
@@ -212,10 +207,7 @@ grant insert (
 
 -- SECURITY DEFINER functions use an empty search_path and fully qualified relations.
 create or replace function public.submit_platform_report(
-  p_train_no text,
-  p_station_code text,
-  p_platform_no text,
-  p_reporter_hash text
+  p_train_no text, p_station_code text, p_platform_no text, p_reporter_hash text
 )
 returns jsonb
 language plpgsql
@@ -227,8 +219,9 @@ declare
   v_station_code text := pg_catalog.upper(pg_catalog.btrim(p_station_code));
   v_platform_no text := pg_catalog.upper(pg_catalog.btrim(p_platform_no));
   v_inserted integer := 0;
+  v_day_start timestamptz;
+  v_already_reported boolean := false;
   v_existing_platform text;
-  v_existing_source text;
   v_existing_count integer;
   v_match_count integer := 0;
 begin
@@ -245,29 +238,33 @@ begin
     raise exception 'Invalid daily reporter token' using errcode = '22023';
   end if;
 
-  -- Serialize votes for this train/station so simultaneous submissions cannot
-  -- bypass the three-distinct-reporter consensus threshold.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_train_no || ':' || v_station_code, 0)
   );
 
-  -- A random-salt, daily-rotating reporter token can contribute once per
-  -- train/station/day. Raw rows remain inaccessible to client roles.
-  insert into public.platform_reports (
-    train_no, station_code, platform_no, reporter_hash
-  )
-  values (
-    v_train_no, v_station_code, v_platform_no, p_reporter_hash
-  )
-  on conflict do nothing;
+  v_day_start :=
+    pg_catalog.date_trunc('day', pg_catalog.now() at time zone 'UTC') at time zone 'UTC';
 
-  get diagnostics v_inserted = row_count;
+  select exists (
+    select 1 from public.platform_reports as prior
+    where prior.train_no = v_train_no
+      and prior.station_code = v_station_code
+      and prior.reporter_hash = p_reporter_hash
+      and prior.created_at >= v_day_start
+      and prior.created_at < v_day_start + interval '1 day'
+  )
+  into v_already_reported;
 
-  select pc.platform_no, pc.source, pc.confidence_count
-    into v_existing_platform, v_existing_source, v_existing_count
+  if not v_already_reported then
+    insert into public.platform_reports (train_no, station_code, platform_no, reporter_hash)
+    values (v_train_no, v_station_code, v_platform_no, p_reporter_hash);
+    v_inserted := 1;
+  end if;
+
+  select pc.platform_no, pc.confidence_count
+    into v_existing_platform, v_existing_count
   from public.platform_consensus as pc
-  where pc.train_no = v_train_no
-    and pc.station_code = v_station_code
+  where pc.train_no = v_train_no and pc.station_code = v_station_code
   for update;
 
   if found and v_existing_platform = v_platform_no then
@@ -276,15 +273,11 @@ begin
       set source = 'USER_CONFIRMED',
           confidence_count = v_existing_count + 1,
           last_verified_at = pg_catalog.now()
-      where train_no = v_train_no
-        and station_code = v_station_code;
+      where train_no = v_train_no and station_code = v_station_code;
       v_existing_count := v_existing_count + 1;
     end if;
-
     return pg_catalog.jsonb_build_object(
-      'promoted', true,
-      'platform_no', v_platform_no,
-      'count', v_existing_count
+      'promoted', true, 'platform_no', v_platform_no, 'count', v_existing_count
     );
   end if;
 
@@ -308,17 +301,13 @@ begin
           source = 'USER_CONFIRMED',
           confidence_count = excluded.confidence_count,
           last_verified_at = pg_catalog.now();
-
     return pg_catalog.jsonb_build_object(
-      'promoted', true,
-      'platform_no', v_platform_no,
-      'count', v_match_count
+      'promoted', true, 'platform_no', v_platform_no, 'count', v_match_count
     );
   end if;
 
   return pg_catalog.jsonb_build_object(
-    'promoted', false,
-    'platform_no', coalesce(v_existing_platform, v_platform_no),
+    'promoted', false, 'platform_no', coalesce(v_existing_platform, v_platform_no),
     'count', v_match_count
   );
 end;

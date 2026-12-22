@@ -72,6 +72,8 @@ class SupabaseSyncClient(
         longitude: Double? = null
     ): Boolean {
         val trainNoText = SupabaseApiContract.normalizeTrainNumber(trainNo) ?: return false
+        // The audited live table requires mnc NOT NULL; do not silently omit it.
+        if (!SupabaseApiContract.hasRequiredMnc(mnc)) return false
         if ((latitude == null) != (longitude == null)) return false
         if (latitude != null && (!latitude.isFinite() || latitude !in -90.0..90.0)) return false
         if (longitude != null && (!longitude.isFinite() || longitude !in -180.0..180.0)) return false
@@ -82,7 +84,7 @@ class SupabaseSyncClient(
                 put("train_no", trainNoText)
                 put("cid", cid)
                 put("lac", lac)
-                if (mnc != null) put("mnc", mnc)
+                put("mnc", mnc)
                 if (latitude != null && longitude != null) {
                     put("lat", latitude)
                     put("lon", longitude)
