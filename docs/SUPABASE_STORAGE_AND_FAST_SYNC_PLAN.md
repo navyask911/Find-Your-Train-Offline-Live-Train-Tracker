@@ -3,8 +3,16 @@
 © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved
 
 **Repository:** `navyask911/Find-Your-Train-Offline-Live-Train-Tracker`  
-**Target Supabase project:** `iqkglamxzvjgjuntojgg`  
-**Status:** Architecture and repository integration plan. SupaAgent completed a read-only live-project audit on 2026-12-22. Hosted database, Storage and Cron mutations remain pending explicit approval.
+**Branch / PR:** `fix/supabase-live-schema-reconciliation` — [PR #3](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/pull/3), **Draft — do not merge**  
+**Recorded PR head before this documentation-only update:** `c68e979a`  
+**Main base:** `6b473c4b`  
+**Target Supabase project:** `findyourtrain's Project` — project ref `iqkglamxzvjgjuntojgg`  
+**Project region / PostgreSQL:** `ap-south-1` / `17.12`  
+**Storage manifest URL:** `https://iqkglamxzvjgjuntojgg.supabase.co/storage/v1/object/public/fytt-public-assets/manifests/manifest.json`  
+**Owner / License:** `© 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved` — Proprietary; NOT open source.  
+**Build gate:** `.github/workflows/android-build.yml` is `workflow_dispatch` only. Do not dispatch it or build an APK, AAB, or debug APK.
+
+**Status:** Architecture and repository integration plan. SupaAgent completed a read-only live-project audit on 2026-12-22. Hosted database, Storage and Cron mutations remain pending explicit approval. The project identity above is the only Supabase target for this repository; do not access VibeSync Supabase.
 
 This plan preserves the proprietary software license, the offline-first Android model, the personal-data boundary around `user_data.db`, and the ad-free NTES screen.
 
@@ -715,5 +723,75 @@ No static assets or manifest may be uploaded until the publishing pipeline has g
 SupaAgent's report stated that its work was read-only and that no SQL, RLS, function, Cron or Storage changes had been applied. The repository migration in this branch is a reviewed draft only. Do not apply it to the hosted project until the user approves the hosted SQL and SupaAgent confirms the final project state.
 
 The Android app still uses the existing build variable names `SUPABASE_URL` and `SUPABASE_ANON_KEY`; the value supplied in the latter must be the client-safe `sb_publishable_` key. No service-role or Supabase secret key belongs in BuildConfig, the Android APK/AAB, or repository files.
+
+## 14. Technical Design Record (TDR)
+
+**Record status:** Accepted architectural direction for the Find Your Train offline/live sync design. This PR implements the Postgres roll-up high-water mark and documents the end-to-end design; the client-side batching and compression figures below are design assumptions and rollout targets, not a claim that production traffic has already been measured.
+
+### 14.1 Context and problem
+
+Rail journeys frequently cross weak, congested, or intermittent mobile-network coverage. Uploads must therefore survive long offline periods, reconnects, process restarts, and retries without requiring a continuously active connection. A naïve one-request-per-observation design also produces avoidable Postgres writes, HTTP overhead, and egress, putting Supabase Free-tier row, database-size, and bandwidth allowances under pressure as adoption grows.
+
+The app has a separate privacy boundary: personal PNRs and saved journeys are private device data, not crowdsourcing inputs. A network outage or backend quota must never make the offline timetable or a user's locally saved journeys unavailable.
+
+### 14.2 Decision
+
+1. **Local-first tower resolution.** Resolve radio observations against the local tower cache keyed by the composite `(cid, lac, mnc)`. Do not require a network round trip to obtain the locally available tower match.
+2. **Client-side suppression before upload.** Deduplicate repeated observations and apply movement/change gating on-device. Upload only accepted observations; do not send every repeated radio sample merely because it was observed.
+3. **Durable, compressed batches.** Queue accepted observations for Android `WorkManager` delivery. Encode repeated fields as deltas where the batch format permits, gzip the payload, and transmit bounded batches when connectivity is available. Retries must be safe and must not cause duplicate aggregate contributions. WorkManager batching reduces request overhead; client-side filtering is what reduces the number of raw rows inserted.
+4. **Idempotent server aggregation.** Use the private `public.train_ping_rollup_state` high-water mark (`last_processed_ping_id`) to aggregate only `train_pings.id` values above the committed cursor. Serialize roll-ups, choose a bounded upper ID while inserts are coordinated, and commit the `verified_towers` upsert and cursor advance in the same transaction. A retry with no new IDs must not increase `sample_count` again.
+5. **Separate aggregation from raw-position retention.** Roll-up state is not a deletion cursor. Keep the newest six hours of raw pings available for live-position reads; the independent 48-hour cleanup policy handles raw-row retention. Do not prune recent rows as part of roll-up.
+
+### 14.3 Compliance and data boundaries
+
+- Preserve the live schema contracts: `train_pings.mnc NOT NULL`, `train_pings.train_no` as `text`, and `train_pings.created_at` as `timestamptz`. A device that cannot provide MNC must skip the opt-in tower ping rather than invent or send a nullable MNC.
+- Keep raw `platform_reports` isolated behind narrowly scoped RPCs. No Android/client role receives raw table access or `reporter_hash`; the aggregate read contract exposes only `platform_no`, `report_count`, and `last_reported_at`.
+- No scraping, WebView, iframe, DOM extraction, browser automation, or automated NTES/Indian Railways data collection. Official NTES remains an external user-opened destination.
+- NTES screens and their missing-train fallback remain completely ad-free.
+- `user_data.db` remains 100% local. Its `saved_pnrs`, `saved_live_trains`, and `recent_searches` tables are never uploaded, remotely queried, included in sync batches, or replaced by a timetable/tower update. No PNR, passenger identity, or personal journey record is sent to Supabase.
+- The only Supabase project in scope is `findyourtrain's Project` (`iqkglamxzvjgjuntojgg`). No VibeSync project access, hosted mutation, or credential expansion is implied by this record.
+
+### 14.4 Consequences and scale estimates
+
+The following are planning estimates, not measurements from live production. They are intended to expose order-of-magnitude pressure and make the assumptions reviewable.
+
+**Raw ping write assumptions**
+
+- “Users” means installed app instances.
+- An average of **10%** of installations are active cell-ping contributors on a given day.
+- The naïve comparison is one raw ping every minute during a two-hour rail-travel window: **120 raw row inserts per active contributor-day**.
+- The gated target averages **12 accepted ping rows per active contributor-day**, a 90% reduction in raw ping inserts. A WorkManager batch may carry those accepted rows together; batching alone does not reduce the row count.
+- The 48-hour live-row estimate assumes a steady daily rate and cleanup at the 48-hour boundary. It covers `train_pings` only, not manual/platform reports, indexes, or `verified_towers` aggregate rows.
+
+| Installed users | Active contributors/day (10%) | Raw DB row inserts/day — naïve | Raw DB row inserts/day — gated target | `train_pings` rows retained for 48h — naïve | `train_pings` rows retained for 48h — gated target |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | 1,000 | 120,000 | 12,000 | 240,000 | 24,000 |
+| 100,000 | 10,000 | 1,200,000 | 120,000 | 2,400,000 | 240,000 |
+| 1,000,000 | 100,000 | 12,000,000 | 1,200,000 | 24,000,000 | 2,400,000 |
+
+The gated target reduces raw ping inserts by 90% against this deliberately simple one-minute baseline. It does not prove a particular Free-tier capacity: actual row width, index overhead, report traffic, active-contributor share, sampling policy, and cleanup lag must be measured. At 100k and especially 1M installs, the projected live-row volumes should be treated as a scale warning, not as a promise that a Supabase Free database can sustain the load. Reassess quotas, partitioning/retention, sampling and paid capacity before such rollout.
+
+**Storage egress assumptions**
+
+- The current storage plan targets a combined compressed timetable+tower bundle pair of **80 MiB** and a combined snapshot payload of **1 MiB**. These are planning caps/targets, not measured published object sizes.
+- For a conservative, transparent adoption scenario, assume **1% of installs** download the 1 MiB snapshot once per day, and **1% of installs** receive one 80 MiB DB-bundle refresh per month.
+- The figures below are aggregate bytes served to clients per 30-day month. They are not a prediction of Supabase's cached-versus-uncached billing split; CDN cache behaviour, object popularity, geography, update cadence and actual artifact sizes change the measured counters.
+
+| Installed users | Snapshot egress/month | DB bundle egress/month | Estimated total Storage egress/month |
+|---:|---:|---:|---:|
+| 10,000 | 2.93 GiB | 0.78 GiB | **3.71 GiB** |
+| 100,000 | 29.30 GiB | 7.81 GiB | **37.11 GiB** |
+| 1,000,000 | 292.97 GiB | 78.13 GiB | **371.09 GiB (about 0.36 TiB)** |
+
+These egress values scale linearly with the assumed 1% cohorts. If every installation fetches snapshots daily or receives each DB release, actual egress will be substantially higher. The 10k scenario is already material against Free-tier bandwidth allowances; the 100k and 1M scenarios are not Free-tier operating targets. Validate actual gzip sizes and CDN/cache counters with a staged rollout, and pause or reduce refreshes before quotas are exhausted.
+
+**Operational consequences**
+
+- Client-side deduplication/movement gating is the primary control for raw Postgres row volume. Delta encoding and gzip reduce network bytes; WorkManager batching reduces request overhead and provides durable retry behaviour.
+- The roll-up cursor prevents repeated aggregates when the scheduled job retries, but it does not itself shrink raw ingress. Keep the independent 48-hour cleanup and monitor the six-hour live-position query window.
+- Treat the 10k/100k/1M tables as capacity-planning scenarios. Before broad rollout, measure contributor rates, pings per trip, actual row/index size, compressed bundle/snapshot sizes, CDN egress split, and Cron duration on the exact target project.
+- Never solve quota pressure by uploading personal records, exposing raw platform reporters, scraping official sites, adding ads to NTES, or shortening the live-position window without a separate product/data decision.
+
+
 
 The Android workflow remains `workflow_dispatch` only. No workflow dispatch, APK/AAB/debug APK build, release-signing change, app-version change, or repository-visibility change is part of this integration.
