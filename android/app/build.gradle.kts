@@ -5,6 +5,23 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Supabase publishable keys are intended for client-side use. Never pass a
+// Supabase secret/service-role key through these BuildConfig fields.
+fun String.asBuildConfigLiteral(): String {
+    val escaped = replace("\\", "\\\\")
+        .replace("\"", "\\\"")
+        .replace("\n", "\\n")
+        .replace("\r", "\\r")
+    return "\"$escaped\""
+}
+
+val supabaseUrlForBuild = providers.environmentVariable("SUPABASE_URL")
+    .orElse(providers.gradleProperty("SUPABASE_URL"))
+    .getOrElse("")
+val supabasePublishableKeyForBuild = providers.environmentVariable("SUPABASE_ANON_KEY")
+    .orElse(providers.gradleProperty("SUPABASE_ANON_KEY"))
+    .getOrElse("")
+
 android {
     namespace = "com.findyourtrain.app"
     compileSdk = 35
@@ -15,6 +32,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        // Values are blank for local/offline builds unless supplied at build time.
+        buildConfigField("String", "SUPABASE_URL", supabaseUrlForBuild.asBuildConfigLiteral())
+        buildConfigField("String", "SUPABASE_ANON_KEY", supabasePublishableKeyForBuild.asBuildConfigLiteral())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
