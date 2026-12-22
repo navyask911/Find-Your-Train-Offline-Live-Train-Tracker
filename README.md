@@ -17,7 +17,7 @@ Find Your Train is privately maintained proprietary software. **NOT open source.
 - **Destination alarms:** local tracking progress can trigger a destination alert while a tracking session is running.
 - **Saved PNR manager with external-browser handoff:** save 10-digit PNRs locally, review Active and Past Trips, set local departure reminders, and open the official enquiry page. The app copies the PNR digits to the clipboard; the user pastes and submits them in the external browser. The app does not retrieve PNR status itself.
 - **Offline database delta updates:** the updater checks a public release manifest and downloads only changed compressed timetable/tower databases, verifying SHA-256 values before replacement.
-- **Local platform confirmation:** platform suggestions and consensus are handled locally in the current release; platform reports are not uploaded to a community backend.
+- **Community platform confirmation:** platform reports are submitted through a protected RPC and promoted after three distinct daily pseudonymous reports; client reads expose aggregate counts only.
 
 ## Data, Privacy and Storage
 
@@ -31,9 +31,9 @@ The Android app keeps three separate app-private Room/SQLite databases:
 | `towers.db` | Cell-tower fingerprints used for local Cell-ID matching | Bundled at install; eligible for updates from the public `ci-latest` release assets. |
 | `user_data.db` | `saved_pnrs`, `saved_live_trains` and `recent_searches` | Local personal data; excluded from the public database update process. |
 
-Saved PNRs and saved/active train selections remain on the device. This release does not send PNRs, train identity, GPS/cell pings, manual reports or platform reports to Supabase. The source still contains a Supabase helper with method definitions, but no current Android screen or service invokes its upload/read methods.
+Saved PNRs (`saved_pnrs`), saved/active train selections (`saved_live_trains`) and recent searches remain 100% local in `user_data.db`; they are never uploaded to Supabase. The tracking service sends live train/cell pings only after the rider explicitly enables **Share live status** for the current session. A fresh GPS fix may be included. Tapping **Arrived** or **Departed** submits only the selected train, station and event type. Platform selections are submitted through the platform-report RPC with a daily rotating SHA-256 pseudonym; platform reads use an aggregate-only RPC and never expose `reporter_hash`.
 
-**Legacy preference disclosure:** For backward compatibility, the legacy `share_live_status_default` preference may still be stored locally in Android SharedPreferences. It is **not displayed in the Settings UI**, cannot be toggled by the user, and does not transmit any data to Supabase; Supabase upload/read paths are disabled in this release. No train identity, cell metadata, GPS fix or PNR is transmitted to Supabase by the current Android app.
+Live sharing is off by default and is not auto-enabled by the legacy `share_live_status_default` preference. A random per-install salt used to derive the daily platform pseudonym is held in app-private SharedPreferences; no raw device identifier or personal data is sent.
 
 PNR and NTES actions open the official website in the external browser only. The app does not embed railway pages in a WebView or iframe, scrape their content or automate form submission. The Updates/NTES screen displays zero advertising.
 

@@ -1,6 +1,9 @@
 package com.findyourtrain.app.core.sync
 
+import android.content.Context
+import android.util.Base64
 import com.findyourtrain.app.BuildConfig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -10,11 +13,27 @@ import java.time.Instant
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 data class CrowdsourcedPosition(
     val latitude: Double,
     val longitude: Double,
     val reportedAtMs: Long
+)
+
+data class RecentPlatformReport(
+    val platformNo: String,
+    val reportCount: Int,
+    val lastReportedAtMs: Long
+)
+
+data class PlatformReportSubmission(
+    val promoted: Boolean,
+    val platformNo: String,
+    val count: Int
 )
 
 /**
@@ -97,6 +116,8 @@ class SupabaseSyncClient(
                 !longitude.isFinite() || longitude !in -180.0..180.0
             ) return@withContext null
             CrowdsourcedPosition(latitude, longitude, reportedAt)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         } finally {
@@ -121,20 +142,120 @@ class SupabaseSyncClient(
         )
     }
 
+    /**
+     * Returns a per-install, daily-rotating SHA-256 reporter token. The random
+     * local salt is stored outside user_data.db; no device ID or personal data
+     * is used or sent to Supabase.
+     */
+    fun dailyReporterHash(context: Context): String {
+        val preferences = context.applicationContext.getSharedPreferences(
+            "platform_report_identity",
+            Context.MODE_PRIVATE
+        )
+        val localSalt = preferences.getString("salt", null) ?: run {
+            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            Base64.encodeToString(bytes, Base64.NO_WRAP).also { generated ->
+                preferences.edit().putString("salt", generated).apply()
+            }
+        }
+        val dailyInput = "$localSalt:${LocalDate.now(ZoneOffset.UTC)}"
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(dailyInput.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    }
+
+    /** Reads only grouped counts from the aggregate RPC; raw reporter hashes are never selected. */
+    suspend fun fetchRecentPlatformReports(
+        trainNo: Int,
+        stationCode: String
+    ): List<RecentPlatformReport>? {
+        if (!isConfigured || trainNo <= 0) return null
+        val response = postJsonForResponse(
+            path = "/rest/v1/rpc/get_recent_platform_reports",
+            body = JSONObject().apply {
+                put("p_train_no", trainNo)
+                put("p_station_code", stationCode.trim().uppercase().take(6))
+            }
+        ) ?: return null
+        return runCatching {
+            val rows = JSONArray(response)
+            buildList {
+                for (index in 0 until rows.length()) {
+                    val row = rows.getJSONObject(index)
+                    val platformNo = row.optString("platform_no").trim()
+                    val reportCount = row.optInt("report_count", 0)
+                    if (platformNo.isNotEmpty() && reportCount > 0) {
+                        val reportedAtMs = runCatching {
+                            Instant.parse(row.getString("last_reported_at")).toEpochMilli()
+                        }.getOrDefault(0L)
+                        add(RecentPlatformReport(platformNo, reportCount, reportedAtMs))
+                    }
+                }
+            }
+        }.getOrNull()
+    }
+
+    /** Sends a platform vote and parses the server-authoritative consensus result. */
     suspend fun submitPlatformReport(
         trainNo: Int,
         stationCode: String,
         platformNo: String,
         anonymousSessionHash: String
-    ): Boolean = postJson(
-        path = "/rest/v1/rpc/submit_platform_report",
-        body = JSONObject().apply {
-            put("p_train_no", trainNo)
-            put("p_station_code", stationCode.uppercase().take(6))
-            put("p_platform_no", platformNo.uppercase().take(6))
-            put("p_reporter_hash", anonymousSessionHash.take(64))
+    ): PlatformReportSubmission? {
+        if (!isConfigured || trainNo <= 0 || anonymousSessionHash.isBlank()) return null
+        val response = postJsonForResponse(
+            path = "/rest/v1/rpc/submit_platform_report",
+            body = JSONObject().apply {
+                put("p_train_no", trainNo)
+                put("p_station_code", stationCode.trim().uppercase().take(6))
+                put("p_platform_no", platformNo.trim().uppercase().take(6))
+                put("p_reporter_hash", anonymousSessionHash.take(64))
+            }
+        ) ?: return null
+        return runCatching {
+            val result = if (response.trimStart().startsWith("[")) {
+                JSONArray(response).optJSONObject(0) ?: JSONObject()
+            } else {
+                JSONObject(response)
+            }
+            val normalizedPlatform = result.optString("platform_no", platformNo).trim()
+            if (normalizedPlatform.isEmpty()) return@runCatching null
+            PlatformReportSubmission(
+                promoted = result.optBoolean("promoted", false),
+                platformNo = normalizedPlatform,
+                count = result.optInt("count", 0).coerceAtLeast(0)
+            )
+        }.getOrNull()
+    }
+
+    private suspend fun postJsonForResponse(path: String, body: JSONObject): String? =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext null
+            var conn: HttpURLConnection? = null
+            try {
+                conn = (URL("${supabaseUrl.trimEnd('/')}$path")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("apikey", publishableKey.trim())
+                }
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(body.toString())
+                }
+                if (conn.responseCode !in 200..299) return@withContext null
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            } finally {
+                conn?.disconnect()
+            }
         }
-    )
 
     private suspend fun postJson(path: String, body: JSONObject): Boolean =
         withContext(Dispatchers.IO) {
@@ -157,6 +278,8 @@ class SupabaseSyncClient(
                     writer.write(body.toString())
                 }
                 conn.responseCode in 200..299
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 false
             } finally {

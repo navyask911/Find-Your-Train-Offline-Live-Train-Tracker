@@ -182,7 +182,39 @@ $$;
 
 grant execute on function public.submit_platform_report(integer, text, text, text) to anon, authenticated;
 
--- 6. Periodic cleanup helper (run via pg_cron or manual dashboard schedule to stay within free tier)
+
+-- 6. Aggregate-only platform report read API.
+-- Never return reporter_hash or expose the raw platform_reports table to clients.
+create or replace function public.get_recent_platform_reports(
+  p_train_no integer,
+  p_station_code text
+)
+returns table (
+  platform_no text,
+  report_count integer,
+  last_reported_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $platform_report_aggregate$
+  select
+    pr.platform_no,
+    pg_catalog.count(distinct pr.reporter_hash)::integer as report_count,
+    pg_catalog.max(pr.reported_at) as last_reported_at
+  from public.platform_reports as pr
+  where pr.train_no = p_train_no
+    and pr.station_code = pg_catalog.upper(pg_catalog.btrim(p_station_code))
+    and pr.reported_at > pg_catalog.now() - interval '24 hours'
+  group by pr.platform_no
+  order by pr.platform_no;
+$platform_report_aggregate$;
+
+revoke all on function public.get_recent_platform_reports(integer, text) from public;
+grant execute on function public.get_recent_platform_reports(integer, text) to anon, authenticated;
+
+-- 7. Periodic cleanup helper (run via pg_cron or manual dashboard schedule to stay within free tier)
 create or replace function public.cleanup_old_pings()
 returns void
 language sql

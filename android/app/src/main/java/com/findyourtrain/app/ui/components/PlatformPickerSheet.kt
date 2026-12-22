@@ -40,7 +40,10 @@ fun PlatformPickerSheet(
     coachReversed: Boolean,
     onToggleCoachReverse: () -> Unit,
     onSelectPlatform: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    pendingReportCounts: Map<String, Int> = emptyMap(),
+    isSubmitting: Boolean = false,
+    statusMessage: String? = null
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -73,6 +76,7 @@ fun PlatformPickerSheet(
                         val isCurrent = pf == currentPlatform
                         OutlinedButton(
                             onClick = { onSelectPlatform(pf) },
+                            enabled = !isSubmitting,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp),
@@ -86,14 +90,40 @@ fun PlatformPickerSheet(
                                 contentColor = if (isCurrent) SignalGreen else MaterialTheme.colorScheme.onSurface
                             )
                         ) {
-                            Text(
-                                text = pf,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = pf,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                val pending = pendingReportCounts[pf] ?: 0
+                                if (pf == currentPlatform) {
+                                    Text("Current", style = MaterialTheme.typography.labelSmall)
+                                } else if (pending > 0) {
+                                    Text(
+                                        "$pending/${PlatformConsensus.CONSENSUS_THRESHOLD}",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            if (isSubmitting) {
+                Text(
+                    "Submitting platform report…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            statusMessage?.let { message ->
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // Coach direction toggle
@@ -133,7 +163,7 @@ fun PlatformPickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Requires ${PlatformConsensus.CONSENSUS_THRESHOLD} matching rider reports before updating.",
+                    text = "Requires ${PlatformConsensus.CONSENSUS_THRESHOLD} matching platform reports before updating.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)

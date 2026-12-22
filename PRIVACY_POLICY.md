@@ -8,42 +8,44 @@
 
 ## 1. Scope
 
-This policy describes the current Android release of Find Your Train. The app is designed to keep personal journey information and train-location calculations on the device. This policy distinguishes the app's local processing from actions the user chooses to complete on an external website.
+This policy describes the current Android release of Find Your Train. Personal journey records remain on the device. GPS and Cell-ID route matching is performed locally; only the limited live-status fields described below are transmitted when the rider explicitly opts in. Manual station and platform reports are separate, user-initiated submissions.
 
 ## 2. Data Storage Summary
 
 | Data | Local On-Device (`user_data.db`) | Supabase (Optional) | External Browser |
 |---|---|---|---|
 | Saved PNRs | Stored in `saved_pnrs`. The local reminder scheduler also records WorkManager scheduling metadata. | **Not sent.** No current Android call site sends a PNR to Supabase; the helper methods do not accept PNR data. | The app copies the PNR digits to the Android clipboard and opens the fixed official enquiry page. The user pastes and submits the PNR. |
-| Saved / active live trains | Train number and local journey-selection state are stored in `saved_live_trains`. | **Not sent in this release.** No active Android upload or remote-read call site is connected. | Not opened or sent by this feature. |
-| Recent searches | Stored in `recent_searches`; the list can be cleared in the app. | **Not sent.** Recent searches are not supplied to the Supabase helper. | Not opened or sent by this feature. |
-| Crowdsourced live pings / manual reports | No active remote-upload queue. Manual Arrived/Departed controls update local tracking progress. | **Not sent in this release.** The helper methods exist, but current Android screens and services do not invoke them. | Not used. |
-| Platform reports | Pending report counts are held in screen state; accepted platform updates are written to the local timetable database. | **Not sent in this release.** No active platform-report submission call site is connected. | Not used. |
+| Saved / active live trains | Train number and local journey-selection state are stored in `saved_live_trains`. | **Not sent.** Saved live-train records and their local history are never uploaded or remotely read. | Not opened or sent by this feature. |
+| Recent searches | Stored in `recent_searches`; the list can be cleared in the app. | **Not sent.** Recent searches are never supplied to the Supabase helper. | Not opened or sent by this feature. |
+| Crowdsourced live pings | No remote upload unless the rider explicitly enables **Share live status** for the current tracking session. | With consent, sends the selected train number and current CID/LAC/MNC; a recent GPS coordinate pair may also be included. Uploads are throttled. | Not used. |
+| Manual station reports | The Arrived/Departed tap updates local tracking progress. | The explicit tap sends train number, station code and event type. It does not send a PNR or a GPS coordinate. | Not used. |
+| Platform reports | The accepted platform consensus is stored in the local timetable database. | Platform taps submit train/station/platform plus a per-install, daily rotating SHA-256 pseudonym. Reads use `get_recent_platform_reports`, which returns only grouped counts and latest timestamps; it never returns `reporter_hash`. | Not used. |
 | Offline timetable & tower databases | Stored in separate app-private `timetable.db` and `towers.db` files, not in `user_data.db`. | Not sent. | Not used. |
 | PNR status lookup | The saved PNR remains in `saved_pnrs`; the app does not request or retrieve PNR status itself. | **No PNR data is sent.** | The user opens the official Indian Railways PNR page, pastes the copied number and submits it manually. |
 | NTES links | Shortcut labels and destinations are part of the app UI; no personal journey data is required to open them. | Not sent. | NTES opens in the user's external browser. |
 
-### Note about the remaining Settings preference
+### Live-sharing consent
 
-For backward compatibility, the legacy `share_live_status_default` preference may still be stored locally in Android SharedPreferences. It is **not displayed in the Settings UI**, cannot be toggled by the user, and does not transmit any data to Supabase; Supabase upload/read paths are disabled in this release. The Supabase helper definitions remain in the source but have no active Android call sites.
+Live status sharing is **off by default** and is not enabled by the legacy `share_live_status_default` preference. The rider must explicitly accept the in-app disclosure for each tracking session. Turning the control off stops subsequent live-ping uploads. Platform confirmations and Arrived/Departed reports are separate, explicit actions in their respective controls. A random local salt used to derive daily platform-report hashes is stored in app-private SharedPreferences, outside `user_data.db`; no Android ID, IMEI, phone number, account, or raw device identifier is sent.
 
-## 3. Data We Do NOT Collect / Do NOT Send
+## 3. Remote Reports and Data We Do Not Send
 
 This section describes remote collection and transmission. The app still stores saved PNRs, saved/active trains, recent searches and the local settings described above.
 
-- Saved PNRs in `saved_pnrs` and saved/active trains in `saved_live_trains` remain in app-private on-device storage. They are not uploaded to Supabase.
+- Saved PNRs in `saved_pnrs`, saved/active trains in `saved_live_trains`, and recent searches in `recent_searches` remain in app-private on-device storage. They are never uploaded to Supabase.
 - The app does not transmit a PNR string to Supabase or append a PNR to the official enquiry URL.
 - The app can copy a saved PNR to the Android clipboard when the user taps **Copy** or requests the external enquiry handoff. For the handoff, the app opens the fixed official enquiry URL; the user then pastes and submits the PNR on the official railway website, which handles that submitted enquiry under its own terms.
-- The current Android release does not upload train identity, GPS coordinates, cell identifiers, crowdsourced pings, manual station reports or platform reports to Supabase.
+- Only after the rider explicitly enables **Share live status** for the current tracking session, the app may send the selected train number and current cell identifiers (CID, LAC and MNC). A recent GPS latitude/longitude pair is included only when available and fresh. Uploads are throttled and stop when the control is switched off.
+- Tapping **Arrived** or **Departed** sends the selected train number, station code and event type as a manual report. This does not send coordinates.
+- Tapping a platform option submits the train number, station code and selected platform with a daily rotating SHA-256 pseudonym derived from a random per-install local salt. The salt is not transmitted. The aggregate read RPC returns platform counts and timestamps only; clients never query or receive `reporter_hash`.
 - The current Android project does not include an analytics or Crashlytics SDK. PNR values are not sent to analytics or crash-reporting services by this app.
 - Personal journey databases are not included in the public timetable/tower database update process.
-- The legacy Settings preference described above is local-only in this release and does not activate a network transfer.
 
 ## 4. On-Device Location and Tracking
 
 When tracking is used and the relevant Android permissions are granted, the app can read cellular information made available by Android and use device GPS location. It matches cell identifiers against the local `towers.db` dataset and uses the offline timetable to estimate train progress when a fresh location fix or cell match is unavailable.
 
-These calculations are performed on the device. The current Android release does not send those location fixes, cell identifiers or train identities to Supabase.
+GPS and Cell-ID matching against local datasets are performed on the device. They are not uploaded unless the rider separately enables **Share live status** for that tracking session. When enabled, the app sends train number and current CID/LAC/MNC; a fresh GPS coordinate pair may be attached. Switching the control off stops subsequent uploads. A community position read is used only as an optional fallback and does not write local journey records to Supabase.
 
 ## 5. PNR and NTES Hyperlinking Policy
 

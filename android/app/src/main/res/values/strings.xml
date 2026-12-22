@@ -29,6 +29,12 @@
     <string name="arrived">Arrived</string>
     <string name="departed">Departed</string>
     <string name="share_live_status">I\'m on this train (Share live status)</string>
+    <string name="share_live_status_desc">When enabled, sends train number and current cell IDs (CID, LAC, MNC). A recent GPS fix may also be shared. Saved PNRs and saved trains stay on this device.</string>
+    <string name="share_live_status_consent_title">Share live train status?</string>
+    <string name="share_live_status_consent_message">While enabled for this tracking session, Find Your Train sends your selected train number and current cell IDs (CID, LAC, MNC) to Supabase. A recent GPS coordinate may be included to help estimate train position. You can turn this off at any time. Saved PNRs, saved live trains and recent searches are never uploaded.</string>
+    <string name="share_live_status_accept">Share live status</string>
+    <string name="share_live_status_cancel">Not now</string>
+    <string name="community_position">Community GPS (opt-in)</string>
     <string name="wrong_platform">Wrong?</string>
     <string name="verified">Verified</string>
     <string name="estimated">Est.</string>
@@ -50,7 +56,7 @@
     <string name="alarm_km">km before</string>
     <string name="alarm_min">min before</string>
     <string name="share_default_label">Opt-in live status by default</string>
-    <string name="share_default_desc">Only shares anonymized (CID, LAC, train_no). PNRs stay local.</string>
+    <string name="share_default_desc">An opt-in session shares train and cell IDs; a recent GPS fix may be included. PNRs and saved trains stay local.</string>
     <string name="data_controls_label">Local Data</string>
     <string name="clear_recent_btn">Clear recent searches</string>
     <string name="clear_pnr_btn">Clear PNR history</string>

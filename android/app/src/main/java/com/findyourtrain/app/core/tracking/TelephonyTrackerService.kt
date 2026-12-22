@@ -32,6 +32,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.StationRoutePoint
@@ -68,6 +69,7 @@ data class LiveTrackingState(
     val locationSource: String = "CELL-ID",
     val nearestStationCode: String? = null,
     val lastLiveFixAtMs: Long = 0L,
+    val isLiveStatusSharing: Boolean = false,
 )
 
 /**
@@ -84,6 +86,7 @@ class TelephonyTrackerService : Service() {
         }
     )
     private val tracker = RollingCellTracker(maxBufferSize = 5)
+    private val supabaseSyncClient = SupabaseSyncClient()
 
     private lateinit var telephonyManager: TelephonyManager
     private lateinit var towersDb: TowersDatabase
@@ -95,7 +98,10 @@ class TelephonyTrackerService : Service() {
     private var routePoints: List<StationRoutePoint> = emptyList()
     private var timetableStops: List<TimetableSchedulePoint> = emptyList()
     private var trainRunDays: Int = 127
-    private var lastCellMetadata: CellMeta? = null
+    @Volatile private var lastCellMetadata: CellMeta? = null
+    @Volatile private var lastCellMetadataTimestampMs: Long = 0L
+    @Volatile private var lastCloudPingAttemptMs: Long = 0L
+    @Volatile private var shareLiveStatusEnabled: Boolean = false
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
     private var lastGpsTimestampMs: Long = 0L
@@ -120,10 +126,14 @@ class TelephonyTrackerService : Service() {
         const val ACTION_START = "com.findyourtrain.app.ACTION_START_TRACKING"
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
+        const val ACTION_SET_SHARE_LIVE_STATUS = "com.findyourtrain.app.ACTION_SET_SHARE_LIVE_STATUS"
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
         const val EXTRA_MAX_ROUTE_KM = "extra_max_route_km"
         const val EXTRA_MANUAL_KM = "extra_manual_km"
+        const val EXTRA_MANUAL_STATION_CODE = "extra_manual_station_code"
+        const val EXTRA_MANUAL_EVENT_TYPE = "extra_manual_event_type"
+        const val EXTRA_SHARE_LIVE_STATUS = "extra_share_live_status"
         const val EXTRA_ALARM_STATION_CODE = "extra_alarm_station_code"
         const val EXTRA_ALARM_STATION_NAME = "extra_alarm_station_name"
         const val EXTRA_ALARM_TARGET_KM = "extra_alarm_target_km"
@@ -138,11 +148,13 @@ class TelephonyTrackerService : Service() {
             context: Context,
             trainNo: Int,
             maxRouteKm: Double,
-            alarm: DestinationAlarmConfig? = null
+            alarm: DestinationAlarmConfig? = null,
+            shareLiveStatus: Boolean = false
         ): Intent = Intent(context, TelephonyTrackerService::class.java).apply {
             action = ACTION_START
             putExtra(EXTRA_TRAIN_NO, trainNo)
             putExtra(EXTRA_MAX_ROUTE_KM, maxRouteKm)
+            putExtra(EXTRA_SHARE_LIVE_STATUS, shareLiveStatus)
             if (alarm != null) {
                 putExtra(EXTRA_ALARM_STATION_CODE, alarm.stationCode)
                 putExtra(EXTRA_ALARM_STATION_NAME, alarm.stationName)
@@ -172,15 +184,43 @@ class TelephonyTrackerService : Service() {
             }
 
             ACTION_MANUAL_REPORT -> {
+                activeTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, activeTrainNo)
                 val reportedKm = intent.getDoubleExtra(EXTRA_MANUAL_KM, lastKnownKm)
                 lastKnownKm = reportedKm
                 lastPingTimestampMs = System.currentTimeMillis()
                 updateState(isDeadReckoning = false)
                 evaluateAlarm(reportedKm, avgSegmentSpeedKmh)
+
+                val stationCode = intent.getStringExtra(EXTRA_MANUAL_STATION_CODE)
+                val eventType = intent.getStringExtra(EXTRA_MANUAL_EVENT_TYPE)
+                val reportTrainNo = activeTrainNo
+                if (reportTrainNo > 0 && !stationCode.isNullOrBlank() &&
+                    (eventType == "ARRIVED" || eventType == "DEPARTED")
+                ) {
+                    serviceScope.launch {
+                        val submitted = supabaseSyncClient.sendManualReport(
+                            trainNo = reportTrainNo,
+                            stationCode = stationCode,
+                            eventType = eventType
+                        )
+                        if (!submitted) {
+                            Log.w(TAG, "Manual station report could not be delivered; local progress remains available.")
+                        }
+                    }
+                }
+            }
+
+            ACTION_SET_SHARE_LIVE_STATUS -> {
+                shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
+                if (!shareLiveStatusEnabled) lastCloudPingAttemptMs = 0L
+                _state.value = _state.value.copy(isLiveStatusSharing = shareLiveStatusEnabled)
+                Log.i(TAG, "Session live-status sharing is ${if (shareLiveStatusEnabled) "enabled" else "disabled"}.")
             }
 
             ACTION_START -> {
                 activeTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, 0)
+                shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
+                lastCloudPingAttemptMs = 0L
                 maxRouteKm = intent.getDoubleExtra(EXTRA_MAX_ROUTE_KM, 499.6)
                 val stationCode = intent.getStringExtra(EXTRA_ALARM_STATION_CODE)
                 alarmConfig = if (stationCode != null) {
@@ -260,6 +300,9 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun restoreAfterStickyRestart(flags: Int, startId: Int): Int {
+        // A user opt-in is limited to the active UI tracking session and is never restored implicitly.
+        shareLiveStatusEnabled = false
+        lastCloudPingAttemptMs = 0L
         val hasLocationPermission =
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED ||
@@ -441,8 +484,7 @@ class TelephonyTrackerService : Service() {
                 nearestStationCode = match?.nearestStationCode ?: nearestRouteStop?.stationCode
             )
             evaluateAlarm(lastKnownKm, avgSegmentSpeedKmh)
-
-            // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
+            uploadOptInPingIfDue()
         }
     }
 
@@ -450,8 +492,12 @@ class TelephonyTrackerService : Service() {
         val registered = cells.firstOrNull { it.isRegistered } ?: cells.firstOrNull() ?: return
         val metadata = extractCellMetadata(registered) ?: return
         lastCellMetadata = metadata
+        lastCellMetadataTimestampMs = System.currentTimeMillis()
 
         serviceScope.launch {
+            // Explicitly opted-in cell metadata may be useful to other riders even
+            // when this device has no local towers.db match for the cell.
+            uploadOptInPingIfDue()
             val match = towersDb.dao().lookupTower(metadata.cid, metadata.lac, metadata.mnc)
                 ?: return@launch
 
@@ -488,11 +534,45 @@ class TelephonyTrackerService : Service() {
             )
             evaluateAlarm(resolvedKm, estimate.speedKmh)
 
-            // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
-
             val notifText = String.format("%.1f km covered · %d km/h", estimate.currentKm, estimate.speedKmh)
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(TRACKING_NOTIFICATION_ID, buildTrackingNotification(notifText))
+        }
+    }
+
+    private val cloudPingThrottleLock = Any()
+
+    private suspend fun uploadOptInPingIfDue() {
+        if (!shareLiveStatusEnabled || !supabaseSyncClient.isConfigured || activeTrainNo <= 0) return
+        val metadata = lastCellMetadata ?: return
+        val now = System.currentTimeMillis()
+        if (now - lastCellMetadataTimestampMs !in 0L..90_000L) return
+        val shouldUpload = synchronized(cloudPingThrottleLock) {
+            if (now - lastCloudPingAttemptMs < 60_000L) {
+                false
+            } else {
+                // Claim the interval before network I/O so concurrent GPS/cell callbacks cannot double-send.
+                lastCloudPingAttemptMs = now
+                true
+            }
+        }
+        if (!shouldUpload) return
+
+        val trainNoForPing = activeTrainNo
+        val latitude = lastGpsLatitude
+        val longitude = lastGpsLongitude
+        val gpsTimestamp = lastGpsTimestampMs
+        val gpsIsFresh = gpsTimestamp > 0L && now - gpsTimestamp in 0L..60_000L
+        val uploaded = supabaseSyncClient.sendOptInCellPing(
+            trainNo = trainNoForPing,
+            cid = metadata.cid,
+            lac = metadata.lac,
+            mnc = metadata.mnc,
+            latitude = if (gpsIsFresh) latitude else null,
+            longitude = if (gpsIsFresh) longitude else null
+        )
+        if (!uploaded) {
+            Log.w(TAG, "Opt-in live ping was not delivered; local tracking continues.")
         }
     }
 
@@ -506,7 +586,7 @@ class TelephonyTrackerService : Service() {
                 val liveFixAge = now - lastLiveLocationTimestampMs
                 if (lastLiveLocationTimestampMs > 0L && liveFixAge <= LIVE_FIX_STALE_MS) continue
 
-            // Crowdsourced live status disabled in PR #1 to keep active train identity 100% local per compliance gate; re-enabled in a follow-up PR.
+            
 
                 // Prefer the offline DataMeet timetable when no live fix is available.
                 val timetableEstimate = TimetablePositionEstimator.estimate(
@@ -638,10 +718,13 @@ class TelephonyTrackerService : Service() {
             locationSource = locationSource,
             nearestStationCode = nearestStationCode,
             lastLiveFixAtMs = lastLiveLocationTimestampMs,
+            isLiveStatusSharing = shareLiveStatusEnabled,
         )
     }
 
     private fun stopTracking() {
+        shareLiveStatusEnabled = false
+        lastCloudPingAttemptMs = 0L
         lastLiveLocationTimestampMs = 0L
         lastGpsTimestampMs = 0L
         deadReckoningJob?.cancel()
