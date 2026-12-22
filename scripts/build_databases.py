@@ -152,6 +152,13 @@ def parse_time_to_min(raw: object, default_day_offset: int = 0) -> Optional[int]
 def parse_run_days(raw: object) -> int:
     if raw is None:
         return 127
+    if isinstance(raw, dict):
+        raw = [day for day, enabled in raw.items() if bool(enabled)]
+    if isinstance(raw, (list, tuple, set)):
+        if raw and all(isinstance(value, bool) for value in raw):
+            mask = sum((1 << index) for index, enabled in enumerate(raw[:7]) if enabled)
+            return mask or 127
+        raw = ",".join(str(value) for value in raw)
     if isinstance(raw, int):
         return raw if 0 < raw <= 127 else 127
     text = str(raw).strip().lower()
@@ -1014,6 +1021,7 @@ def load_real_schedules(
             train_payload = json.load(handle)
         train_rows = train_payload.get("features", []) if isinstance(train_payload, dict) else train_payload
         master_count = 0
+        run_day_metadata_count = 0
         for item in train_rows if isinstance(train_rows, list) else []:
             props = item.get("properties", item) if isinstance(item, dict) else {}
             number_raw = (
@@ -1030,6 +1038,8 @@ def load_real_schedules(
                 props.get("run_days") or props.get("running_days") or props.get("days_of_week")
                 or props.get("days") or props.get("runningDays")
             )
+            if run_days_raw is not None:
+                run_day_metadata_count += 1
             if train_no not in trains_by_no:
                 trains_by_no[train_no] = {
                     "train_no": train_no,
@@ -1048,7 +1058,8 @@ def load_real_schedules(
             master_count += 1
         print(
             f"[trains] Loaded {master_count:,} train-master records; "
-            f"{len(trains_by_no):,} unique train numbers including schedule records."
+            f"{len(trains_by_no):,} unique train numbers including schedule records; "
+            f"{run_day_metadata_count:,} master records contain a recognized run-days field."
         )
 
     # DataMeet schedules do not consistently carry a cumulative distance_km.
@@ -1749,6 +1760,11 @@ def main() -> int:
         help="Optional extra OSM Overpass JSON/GeoJSON railway=platform dump",
     )
     parser.add_argument("--max-dist-km", type=float, default=2.5, help="Rail corridor buffer in km (default: 2.5)")
+    parser.add_argument(
+        "--require-hdx-tracks",
+        action="store_true",
+        help="Fail if no HDX railway polyline edges are loaded (recommended for full-country CI builds).",
+    )
     parser.add_argument("--out-dir", "--output-dir", dest="out_dir", type=Path, default=Path("scripts/out"), help="Output directory")
     parser.add_argument(
         "--copy-assets-dir",
@@ -1857,6 +1873,9 @@ def main() -> int:
 
         stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations, args.trains)
         hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
+        print(f"[hdx] Loaded {len(hdx_track_edges):,} railway polyline edges for the full-data build.")
+        if args.require_hdx_tracks and not hdx_track_edges:
+            raise RuntimeError("HDX railway linework is required but no track polyline edges were loaded.")
         geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
         if opencellid_inputs:
             geolocated_sources.append(
