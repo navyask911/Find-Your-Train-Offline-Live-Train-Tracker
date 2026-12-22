@@ -179,15 +179,28 @@ jobs:
         continue-on-error: true
 
       - name: Upload database bundle for GitHub Pages
+        id: upload_pages_artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/db
+        continue-on-error: true
 
       - name: Deploy database bundle and manifest to GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        id: deploy_pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success' && steps.upload_pages_artifact.outcome == 'success'
         uses: actions/deploy-pages@v4
         continue-on-error: true
+
+      - name: Warn when GitHub Pages hosting is unavailable
+        if: >-
+          ${{ github.event_name == 'push' &&
+              github.ref == 'refs/heads/main' &&
+              (steps.pages.outcome != 'success' ||
+               steps.upload_pages_artifact.outcome != 'success' ||
+               steps.deploy_pages.outcome != 'success') }}
+        run: |
+          echo "::warning::GitHub Pages hosting is not available from this workflow. To host manifest.json, open repository Settings -> Pages -> Build and deployment and set Source to GitHub Actions."
 
       # Pre-resolve the KSP plugin marker before tests; retry only this lightweight
       # Gradle help check to absorb transient Maven/Plugin Portal resolution failures.
