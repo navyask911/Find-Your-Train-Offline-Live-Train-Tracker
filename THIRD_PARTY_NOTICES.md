@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-The app and its offline datasets use or may distribute the following third-party material. The app's MIT License does not replace or override these separate licenses.
+The proprietary Find Your Train application and its offline datasets use or may distribute the following third-party material. The app's proprietary terms do not replace or override the separate licenses that apply to third-party datasets and libraries.
 
 ## OpenCelliD — cell-tower data
 
