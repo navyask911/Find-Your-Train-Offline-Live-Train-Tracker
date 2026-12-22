@@ -22,8 +22,8 @@ val supabasePublishableKeyForBuild = providers.environmentVariable("SUPABASE_ANO
     .orElse(providers.gradleProperty("SUPABASE_ANON_KEY"))
     .getOrElse("")
 
-// Release signing is optional. CI decodes KEYSTORE_BASE64 into KEYSTORE_PATH;
-// when any signing input is missing, the release bundle is intentionally unsigned.
+// CI decodes KEYSTORE_BASE64 into KEYSTORE_PATH. Release APK/AAB tasks fail
+// closed unless the keystore, store password, key alias and key password are present.
 val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
 val releaseKeystoreFile = releaseKeystorePath
     ?.takeIf { it.isNotBlank() }
