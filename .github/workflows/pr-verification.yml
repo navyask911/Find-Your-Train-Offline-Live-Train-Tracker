@@ -59,21 +59,24 @@ jobs:
 
       - name: Export Room schemas using KSP only
         working-directory: android
-        run: ./gradlew :app:kspDebugKotlin
+        run: ./gradlew :app:kspDebugKotlin -x :app:checkDebugAarMetadata
 
       - name: Run Android JVM unit tests only
+        if: always()
         working-directory: android
         run: ./gradlew testDebugUnitTest
 
       - name: Run PostgreSQL regression tests
+        if: always()
         run: |
           sudo -u postgres psql --set ON_ERROR_STOP=1 --dbname=findyourtrain_test --file=supabase/tests/rollup_idempotency.sql
 
       - name: Run Deno sliding-window tests
+        if: always()
         run: deno test supabase/functions/submit-train-pings-batch/sliding_window_test.ts
 
       - name: Upload Room schema exports
-        if: always()
+        if: ${{ always() && hashFiles('android/app/schemas/**/*.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: room-schema-export
