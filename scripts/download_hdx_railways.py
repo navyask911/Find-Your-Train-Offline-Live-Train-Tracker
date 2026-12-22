@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Download line and point GeoJSON ZIP resources for HOTOSM India Railways from HDX."""
+"""Download the available HOTOSM India Railways GeoJSON export(s) from HDX.
+
+The current HDX package may expose one mixed railway GeoJSON layer rather than
+separate line and station-point files. If no station-point export exists, the
+DataMeet station GeoJSON is used by the real timetable build for station points.
+"""
 from __future__ import annotations
 
 import argparse
@@ -23,28 +28,28 @@ def read_json(url: str) -> dict:
         return json.load(response)
 
 
-def resource_filename(resource: dict, category: str) -> str:
-    value = str(resource.get("name") or resource.get("title") or "")
-    if not value:
-        value = Path(urlparse(str(resource.get("url") or "")).path).name
-    value = re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._")
-    if not value:
-        value = "hotosm_ind_railways_" + category
-    return value
+def safe_name(resource: dict, category: str) -> str:
+    raw = str(resource.get("name") or resource.get("title") or "")
+    if not raw:
+        raw = Path(urlparse(str(resource.get("url") or "")).path).name
+    raw = re.sub(r"[^A-Za-z0-9._-]+", "_", raw).strip("._")
+    if not raw:
+        raw = "hotosm_ind_railways_" + category
+    return raw
 
 
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
+def digest(path: Path) -> str:
+    value = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+            value.update(chunk)
+    return value.hexdigest()
 
 
 def download(resource: dict, target: Path) -> Path:
     url = str(resource.get("url") or "")
     if not url.startswith("https://"):
-        raise ValueError("HDX resource has no HTTPS URL.")
+        raise ValueError("HDX resource has no HTTPS download URL.")
     request = urllib.request.Request(url, headers={"User-Agent": UA})
     temporary = target.with_name(target.name + ".part")
     try:
@@ -61,16 +66,15 @@ def download(resource: dict, target: Path) -> Path:
             if target.suffix.lower() != ".zip":
                 target = Path(str(target) + ".zip")
             with zipfile.ZipFile(temporary) as archive:
-                names = archive.namelist()
-                if not any(name.lower().endswith((".geojson", ".json", ".gpkg", ".shp")) for name in names):
-                    raise IOError("ZIP contains no supported geospatial layer.")
+                if not any(name.lower().endswith((".geojson", ".json", ".gpkg", ".shp")) for name in archive.namelist()):
+                    raise IOError("HDX ZIP contains no supported geospatial layer.")
         else:
-            if target.suffix.lower() == ".zip":
-                target = target.with_suffix(".geojson")
+            if not target.name.lower().endswith((".geojson", ".json")):
+                target = Path(str(target) + ".geojson")
             with temporary.open("r", encoding="utf-8-sig") as handle:
                 first = handle.read(1)
             if first not in ("{", "["):
-                raise IOError("Downloaded resource is not JSON/GeoJSON or a supported ZIP.")
+                raise IOError("HDX download is neither GeoJSON nor a ZIP archive.")
         temporary.replace(target)
         return target
     finally:
@@ -89,43 +93,61 @@ def main() -> int:
         raise RuntimeError("HDX package metadata request failed.")
     resources = package["result"].get("resources") or []
 
-    selected: dict[str, dict] = {}
+    geojson_resources = []
     for item in resources:
-        label = " ".join(str(item.get(key) or "") for key in ("name", "title", "description", "format", "url")).lower()
+        label = " ".join(
+            str(item.get(key) or "")
+            for key in ("name", "title", "description", "format", "url")
+        ).lower()
         url = str(item.get("url") or "").lower()
-        if "geojson" not in label and not url.endswith((".geojson", ".geojson.zip", ".json.zip")):
-            continue
-        if "line" in label and "lines" not in selected:
-            selected["lines"] = item
-        elif any(term in label for term in ("point", "station")) and "points" not in selected:
-            selected["points"] = item
+        if "geojson" in label or url.endswith((".geojson", ".geojson.zip", ".json.zip")):
+            geojson_resources.append((item, label))
 
-    missing = {"lines", "points"} - selected.keys()
-    if missing:
-        candidates = [str(x.get("name") or x.get("title") or x.get("url")) for x in resources]
-        raise RuntimeError("Could not locate HDX GeoJSON resource(s): " + ", ".join(sorted(missing)) + ". Available: " + repr(candidates))
+    if not geojson_resources:
+        names = [str(item.get("name") or item.get("title") or item.get("url")) for item in resources]
+        raise RuntimeError("HDX package exposes no GeoJSON resource. Available resources: " + repr(names))
 
-    resource_records = []
-    for category in ("lines", "points"):
-        item = selected[category]
-        target = args.output_dir / resource_filename(item, category)
-        target = download(item, target)
-        resource_records.append({
+    line_item = next(
+        (item for item, label in geojson_resources if "line" in label or "railway" in label),
+        geojson_resources[0][0],
+    )
+    point_item = next(
+        (item for item, label in geojson_resources if any(term in label for term in ("point", "station"))),
+        None,
+    )
+
+    selected = [("lines", line_item)]
+    if point_item is not None and point_item.get("id") != line_item.get("id"):
+        selected.append(("points", point_item))
+    else:
+        print(
+            "[hdx] NOTE: This HDX package has no separate GeoJSON point/station export. "
+            "The railway GeoJSON will be ingested for linework; the real timetable build "
+            "uses station point coordinates from the DataMeet stations GeoJSON."
+        )
+
+    records = []
+    for category, item in selected:
+        target = args.output_dir / safe_name(item, category)
+        actual = download(item, target)
+        record = {
             "category": category,
             "resource_name": item.get("name") or item.get("title"),
             "source_url": item.get("url"),
-            "path": target.name,
-            "size_bytes": target.stat().st_size,
-            "sha256": sha256(target),
-        })
-        print("[hdx] " + category + ": " + str(target) + " (" + format(target.stat().st_size, ",") + " bytes)")
+            "path": actual.name,
+            "size_bytes": actual.stat().st_size,
+            "sha256": digest(actual),
+        }
+        records.append(record)
+        print("[hdx] " + category + ": " + str(actual) + " (" + format(actual.stat().st_size, ",") + " bytes)")
 
     manifest = {
         "dataset": "HOTOSM India Railways via Humanitarian Data Exchange",
         "dataset_url": "https://data.humdata.org/dataset/hotosm_ind_railways",
         "license": "OpenStreetMap / HOT data via HDX, ODbL",
         "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
-        "resources": resource_records,
+        "note": "A separate point/station GeoJSON is recorded only when HDX exposes one; otherwise station coordinates come from the DataMeet stations GeoJSON.",
+        "resources": records,
     }
     manifest_path = args.output_dir.parent / "hdx_download_manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

@@ -38,11 +38,11 @@ The offline matcher depends on the quality and geographic coverage of the cell-t
 
 ## Data sources and current coverage
 
-- **Railway geometry:** OpenStreetMap / Humanitarian OpenStreetMap Team (HOT) railway exports distributed by HDX. The pipeline uses lines for rail-corridor filtering and point/station features for coordinate backfill.
+- **Railway geometry:** OpenStreetMap / Humanitarian OpenStreetMap Team (HOT) railway exports distributed by HDX. The current HDX package exposes a railway GeoJSON layer for linework (and any point features included in that layer). The DataMeet station GeoJSON supplies station point coordinates in the real-timetable build; the current HDX package does not expose a separate point/station GeoJSON resource.
 - **Cell towers:** OpenCelliD MCC 404/405 country exports, licensed CC BY-SA 4.0. Bulk exports require an OpenCelliD account API access token; keep that token outside source control.
 - **Community timetable option:** DataMeet's Indian Railways schedule/station snapshot is declared CC0 by its source repository. It is community-maintained and may be stale; validate it before operational travel use.
 
-HDX contains railway geometry; it does not supply train stop times. The included seed file is intentionally small (54 stations, 24 trains, and 574 sample cell fingerprints) and is suitable for a demonstration build only. If the full DataMeet schedule download succeeds in CI, the generated timetable uses that community snapshot. If OpenCelliD MCC files are not supplied, a real-timetable build writes an empty `towers.db`; cell-tower matching then remains unavailable until those exports are added. Do not treat sample data or missing tower coverage as complete India coverage.
+HDX contains railway geometry; it does not supply train stop times, and the current package listing has no separate station-point GeoJSON. The pipeline uses the DataMeet station GeoJSON for station coordinates. The included seed file is intentionally small (54 stations, 24 trains, and 574 sample cell fingerprints) and is suitable for a demonstration build only. If the full DataMeet schedule download succeeds in CI, the generated timetable uses that community snapshot. If OpenCelliD MCC files are not supplied, a real-timetable build writes an empty `towers.db`; cell-tower matching then remains unavailable until those exports are added. Do not treat sample data or missing tower coverage as complete India coverage.
 
 ## Build and test the Android app
 
@@ -72,7 +72,7 @@ This is a debug-signed APK for testing, not a Play Store release. The workflow a
 
 ## Offline database pipeline
 
-See [scripts/README.md](scripts/README.md) for download and build commands. The automated workflow attempts to fetch the public HDX GeoJSON layers and the DataMeet timetable snapshot, then builds and verifies SQLite databases. OpenCelliD MCC 404/405 CSV files placed under the local `data/` directory are automatically included.
+See [scripts/README.md](scripts/README.md) for download and build commands. The automated workflow fetches the available public HDX railway GeoJSON layer and the DataMeet timetable/station snapshot, then builds and verifies SQLite databases. OpenCelliD MCC 404/405 CSV files placed under the local `data/` directory are automatically included.
 
 The generated GitHub Pages manifest URL configured in Android is:
 

@@ -16,7 +16,7 @@ Modified exports should be identified as derived/filtered data and redistributed
 
 ## OpenStreetMap and Humanitarian OpenStreetMap Team (HOT) via HDX
 
-Railway geometry and related station/platform features may be derived from OpenStreetMap contributions and HOT's India railways export distributed through the Humanitarian Data Exchange (HDX).
+Railway line geometry (and any point features present in the export) is derived from OpenStreetMap contributions and HOT's India railways GeoJSON resource distributed through the Humanitarian Data Exchange (HDX). The current HDX package does not expose a separate station-point GeoJSON; station coordinates in the community timetable build come from the separately credited DataMeet station dataset.
 
 - Dataset: https://data.humdata.org/dataset/hotosm_ind_railways
 - OpenStreetMap copyright and attribution: https://www.openstreetmap.org/copyright

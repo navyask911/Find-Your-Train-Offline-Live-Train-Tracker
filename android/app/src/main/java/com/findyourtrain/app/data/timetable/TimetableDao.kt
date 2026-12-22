@@ -4,20 +4,34 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.room.RoomRawQuery
 
 @Dao
 interface TimetableDao {
 
     // Full-text offline station search using SQLite FTS5 virtual table `stations_fts`
-    @Query(
-        """
-        SELECT s.* FROM stations s
-        JOIN stations_fts fts ON s.id = fts.rowid
-        WHERE stations_fts MATCH :ftsQuery
-        LIMIT :limit
-        """
-    )
-    suspend fun searchStationsFts(ftsQuery: String, limit: Int = 8): List<StationEntity>
+    // The FTS5 table is created by the offline data builder, not declared as a Room
+    // entity. Room's compile-time SQL validator cannot inspect that virtual table, so
+    // use the driver-native raw-query API while retaining Room's result mapping.
+    @RawQuery
+    suspend fun searchStationsFtsRaw(query: RoomRawQuery): List<StationEntity>
+
+    suspend fun searchStationsFts(ftsQuery: String, limit: Int = 8): List<StationEntity> {
+        val query = RoomRawQuery(
+            sql = """
+                SELECT s.* FROM stations s
+                JOIN stations_fts fts ON s.id = fts.rowid
+                WHERE stations_fts MATCH ?
+                LIMIT ?
+            """.trimIndent(),
+            onBindStatement = { statement ->
+                statement.bindText(1, ftsQuery)
+                statement.bindLong(2, limit.toLong())
+            }
+        )
+        return searchStationsFtsRaw(query)
+    }
 
     @Query(
         """
