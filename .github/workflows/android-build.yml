@@ -41,6 +41,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Test tower data cleaning helpers
+        run: python -m unittest discover -s scripts -p 'test_tower_data_cleaning.py' -v
+
       - name: Download complete DataMeet India timetable snapshot
         run: python scripts/download_schedule_data.py --output-dir data
 
