@@ -225,6 +225,10 @@ fun LiveTrackerScreen(
     }
 
     LaunchedEffect(trainNo) {
+        // Do not let the previous train's route or crowd estimate leak into a new search.
+        stops = emptyList()
+        timetableEstimate = null
+        crowdsourcedPosition = null
         if (trainNo > 0) {
             val openedAt = System.currentTimeMillis()
             val existing = userDb.dao().getSavedLiveTrain(trainNo)
@@ -311,7 +315,8 @@ fun LiveTrackerScreen(
                 val isRecent = crowd != null &&
                     crowd.reportedAtMs <= now &&
                     now - crowd.reportedAtMs in 0L..CROWD_FIX_STALE_MS &&
-                    (current.lastLiveFixAtMs <= 0L || crowd.reportedAtMs > current.lastLiveFixAtMs)
+                    (current.trainNo != trainNo || current.lastLiveFixAtMs <= 0L ||
+                        crowd.reportedAtMs > current.lastLiveFixAtMs)
                 val snapped = if (isRecent) {
                     HybridLocationMatcher.snapToRoute(
                         latitude = crowd!!.latitude,
