@@ -297,9 +297,17 @@ fun LiveTrackerScreen(
         }
     }
 
-    LaunchedEffect(trainNo, stops) {
+    LaunchedEffect(
+        trainNo, stops, trackingState.trainNo, trackingState.isTracking,
+        trackingState.hasCheckedLocalCellCache
+    ) {
         communityRoutePosition = null
-        if (!syncClient.isConfigured || trainNo <= 0 || stops.size < 2) return@LaunchedEffect
+        // Resolve both local tower stores first. Only then may the screen ask
+        // Supabase for a recently shared community position.
+        if (!syncClient.isConfigured || trainNo <= 0 || stops.size < 2 ||
+            !trackingState.isTracking || trackingState.trainNo != trainNo ||
+            !trackingState.hasCheckedLocalCellCache
+        ) return@LaunchedEffect
         val route = stops.map { stop ->
             StationRoutePoint(
                 stationCode = stop.stationCode,

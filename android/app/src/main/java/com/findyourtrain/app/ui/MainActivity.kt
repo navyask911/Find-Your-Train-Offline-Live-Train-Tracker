@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.updater.DatabaseUpdater
+import com.findyourtrain.app.core.updater.VerifiedTowersSnapshotUpdater
 import com.findyourtrain.app.core.util.LocaleHelper
 import com.findyourtrain.app.core.util.UserSettingsData
 import com.findyourtrain.app.core.util.UserSettingsStore
@@ -164,6 +165,12 @@ class MainActivity : AppCompatActivity() {
                             notificationRequest = liveTrackerNotificationRequest.value
                         )
                     }
+                }
+
+                // Optional public aggregate cache refresh runs in the background;
+                // all bundled databases and personal user_data.db remain untouched.
+                lifecycleScope.launch(Dispatchers.IO) {
+                    runCatching { VerifiedTowersSnapshotUpdater(applicationContext).refresh() }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

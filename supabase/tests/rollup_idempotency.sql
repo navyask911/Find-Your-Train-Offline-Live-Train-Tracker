@@ -11,7 +11,7 @@ do $rollup_idempotency_test$
 declare
   v_cid bigint := 9223372036854770000;
   v_lac integer := 2147483000;
-  v_mnc integer := 2147483000;
+  v_mnc integer := 404;
   v_first_count integer;
   v_second_count integer;
   v_cursor_after_first bigint;
@@ -28,6 +28,17 @@ declare
   v_after_coordinates_updated_at timestamptz;
   v_after_last_seen timestamptz;
   v_recent_ping_count integer;
+  v_gps_missing_seen_at timestamptz;
+  v_gps_missing_ping_id bigint;
+  v_gps_missing_count integer;
+  v_gps_missing_last_seen timestamptz;
+  v_gps_missing_lat double precision;
+  v_gps_missing_lon double precision;
+  v_gps_missing_coordinates_updated_at timestamptz;
+  v_batch_id uuid := pg_catalog.gen_random_uuid();
+  v_batch_payload jsonb;
+  v_invalid_batch_payload jsonb;
+  v_batch_result jsonb;
 begin
   if exists (
     select 1
@@ -177,6 +188,122 @@ begin
     raise exception 'Delayed older ping regressed last_seen.';
   end if;
 
+  -- A later ping without GPS must still advance sample_count and last_seen,
+  -- while retaining the latest coordinate-bearing observation unchanged.
+  v_gps_missing_seen_at := pg_catalog.date_trunc('milliseconds', v_initial_last_seen) + interval '1 second';
+  insert into public.train_pings (
+    train_no, cid, lac, mnc, lat, lon, created_at
+  )
+  values (
+    '99999', v_cid, v_lac, v_mnc, null, null, v_gps_missing_seen_at
+  )
+  returning id into v_gps_missing_ping_id;
+
+  perform public.rollup_and_prune_train_pings();
+
+  select sample_count, last_seen, lat, lon, coordinates_updated_at
+    into v_gps_missing_count, v_gps_missing_last_seen,
+         v_gps_missing_lat, v_gps_missing_lon, v_gps_missing_coordinates_updated_at
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_gps_missing_count is distinct from 5 then
+    raise exception 'GPS-missing ping should advance sample_count to 5, got %.', v_gps_missing_count;
+  end if;
+  if v_gps_missing_last_seen is distinct from v_gps_missing_seen_at
+     or v_gps_missing_last_seen <= v_initial_last_seen then
+    raise exception 'GPS-missing ping should advance last_seen without GPS, expected %, got %.',
+      v_gps_missing_seen_at, v_gps_missing_last_seen;
+  end if;
+  if v_gps_missing_lat is distinct from v_initial_lat
+     or v_gps_missing_lon is distinct from v_initial_lon then
+    raise exception 'GPS-missing ping changed the existing tower coordinate pair.';
+  end if;
+  if v_gps_missing_coordinates_updated_at is distinct from v_initial_coordinates_updated_at then
+    raise exception 'GPS-missing ping changed coordinates_updated_at.';
+  end if;
+
+  -- A compact group with no MNC must be rejected before any insert.
+  v_invalid_batch_payload := pg_catalog.jsonb_build_object(
+    'v', 1,
+    'b', pg_catalog.gen_random_uuid()::text,
+    'g', pg_catalog.jsonb_build_array(
+      pg_catalog.jsonb_build_object(
+        'n', '99999',
+        'l', v_lac,
+        't', pg_catalog.jsonb_build_array(
+          (extract(epoch from (v_gps_missing_seen_at + interval '1 second')) * 1000)::bigint
+        ),
+        'c', pg_catalog.jsonb_build_array(v_cid),
+        'p', pg_catalog.jsonb_build_array('null'::jsonb)
+      )
+    )
+  );
+  begin
+    perform public.submit_train_pings_batch(v_invalid_batch_payload);
+    raise exception 'Batch RPC accepted a group with no MNC.' using errcode = 'P0001';
+  exception
+    when sqlstate '22023' then
+      null;
+  end;
+
+  -- Exercise the new batched RPC. It accepts GPS + GPS-missing rows, is
+  -- idempotent by batch ID, and still enforces the table's non-null MNC.
+  v_batch_payload := pg_catalog.jsonb_build_object(
+    'v', 1,
+    'b', v_batch_id::text,
+    'g', pg_catalog.jsonb_build_array(
+      pg_catalog.jsonb_build_object(
+        'n', '99999',
+        'm', v_mnc,
+        'l', v_lac,
+        't', pg_catalog.jsonb_build_array(
+          (extract(epoch from (v_gps_missing_seen_at + interval '1 second')) * 1000)::bigint,
+          (extract(epoch from (v_gps_missing_seen_at + interval '2 seconds')) * 1000)::bigint
+        ),
+        'c', pg_catalog.jsonb_build_array(v_cid, v_cid),
+        'p', pg_catalog.jsonb_build_array(
+          pg_catalog.jsonb_build_array(129040, 776040),
+          'null'::jsonb
+        )
+      )
+    )
+  );
+
+  v_batch_result := public.submit_train_pings_batch(v_batch_payload);
+  if v_batch_result ->> 'duplicate' is distinct from 'false'
+     or (v_batch_result ->> 'accepted')::integer is distinct from 2 then
+    raise exception 'Batch RPC should accept exactly two rows, got %.', v_batch_result;
+  end if;
+
+  v_batch_result := public.submit_train_pings_batch(v_batch_payload);
+  if v_batch_result ->> 'duplicate' is distinct from 'true'
+     or (v_batch_result ->> 'accepted')::integer is distinct from 0 then
+    raise exception 'Repeated batch ID should be idempotent, got %.', v_batch_result;
+  end if;
+
+  perform public.rollup_and_prune_train_pings();
+  select sample_count, last_seen, lat, lon, coordinates_updated_at
+    into v_gps_missing_count, v_gps_missing_last_seen,
+         v_gps_missing_lat, v_gps_missing_lon, v_gps_missing_coordinates_updated_at
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_gps_missing_count is distinct from 7 then
+    raise exception 'Batched RPC should add exactly two observations, expected sample_count=7; got %.',
+      v_gps_missing_count;
+  end if;
+  if v_gps_missing_last_seen is distinct from (v_gps_missing_seen_at + interval '2 seconds') then
+    raise exception 'Batched GPS-missing ping did not advance last_seen to the newest event timestamp.';
+  end if;
+  if v_gps_missing_lat is distinct from 12.9040::double precision
+     or v_gps_missing_lon is distinct from 77.6040::double precision then
+    raise exception 'Batch RPC delta decoding did not preserve its absolute E4 coordinate pair.';
+  end if;
+  if v_gps_missing_coordinates_updated_at is distinct from (v_gps_missing_seen_at + interval '1 second') then
+    raise exception 'Batch RPC coordinate-bearing event timestamp is incorrect.';
+  end if;
+
   select last_processed_ping_id
     into v_cursor_after_old_ping_rollup
   from public.train_ping_rollup_state
@@ -204,8 +331,8 @@ begin
     and mnc = v_mnc
     and created_at > pg_catalog.now() - interval '6 hours';
 
-  if v_recent_ping_count <> 3 then
-    raise exception 'Roll-up did not preserve the newest six-hour ping rows.';
+  if v_recent_ping_count <> 6 then
+    raise exception 'Roll-up did not preserve the newest six-hour ping rows (expected six, got %).', v_recent_ping_count;
   end if;
 end;
 $rollup_idempotency_test$;

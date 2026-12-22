@@ -63,35 +63,48 @@ class SupabaseSyncClient(
         get() = SupabaseApiContract.isExpectedProjectUrl(supabaseUrl) &&
             SupabaseApiContract.isPublishableKey(publishableKey)
 
-    suspend fun sendOptInCellPing(
-        trainNo: Int,
-        cid: Int,
-        lac: Int,
-        mnc: Int? = null,
-        latitude: Double? = null,
-        longitude: Double? = null
-    ): Boolean {
-        val trainNoText = SupabaseApiContract.normalizeTrainNumber(trainNo) ?: return false
-        // The audited live table requires mnc NOT NULL; do not silently omit it.
-        if (!SupabaseApiContract.hasRequiredMnc(mnc)) return false
-        if ((latitude == null) != (longitude == null)) return false
-        if (latitude != null && (!latitude.isFinite() || latitude !in -90.0..90.0)) return false
-        if (longitude != null && (!longitude.isFinite() || longitude !in -180.0..180.0)) return false
-
-        return postJson(
-            path = "/rest/v1/train_pings",
-            body = JSONObject().apply {
-                put("train_no", trainNoText)
-                put("cid", cid)
-                put("lac", lac)
-                put("mnc", mnc)
-                if (latitude != null && longitude != null) {
-                    put("lat", latitude)
-                    put("lon", longitude)
+    /**
+     * Uploads a compact gzip batch through the Edge Function. If that function
+     * is not deployed yet, sends the same validated v1 payload as ordinary JSON
+     * to the additive SQL RPC. No privileged key is ever used by this client.
+     */
+    suspend fun sendTrainPingBatch(batch: EncodedTrainPingBatch): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!isConfigured) return@withContext false
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(supabaseUrl.trimEnd('/') + "/functions/v1/submit-train-pings-batch")
+                    .openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 7000
+                    readTimeout = 12000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("Content-Encoding", "gzip")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("apikey", publishableKey.trim())
+                    setRequestProperty("Prefer", "return=minimal")
+                    setFixedLengthStreamingMode(batch.gzipBody.size)
                 }
+                connection.outputStream.use { it.write(batch.gzipBody) }
+                val status = connection.responseCode
+                if (status in 200..299) return@withContext true
+                if (status !in setOf(404, 405, 415, 501)) return@withContext false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@withContext false
+            } finally {
+                connection?.disconnect()
             }
-        )
-    }
+
+            val payload = runCatching { JSONObject(batch.json) }.getOrNull()
+                ?: return@withContext false
+            postJsonForResponse(
+                path = "/rest/v1/rpc/submit_train_pings_batch",
+                body = JSONObject().put("p_payload", payload)
+            ) != null
+        }
 
     /** Fetch the newest recent, explicitly shared coordinate for a train. */
     suspend fun fetchLatestCrowdsourcedPosition(

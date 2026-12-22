@@ -1,0 +1,4 @@
+# Android batches are gzip-compressed; the function forwards only validated
+# compact payloads to the least-privilege submit_train_pings_batch RPC.
+[functions.submit-train-pings-batch]
+verify_jwt = false

@@ -42,6 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import com.findyourtrain.app.core.sync.PingSyncMode
+import com.findyourtrain.app.core.work.PingSyncScheduler
+import com.findyourtrain.app.data.pings.TrainPingDatabase
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -73,6 +80,8 @@ fun SettingsDialog(
 ) {
     var localeMenuExpanded by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val selectedLocale = LocaleHelper.SUPPORTED_LOCALES
         .firstOrNull { it.code == settings.localeCode }
@@ -246,6 +255,58 @@ fun SettingsDialog(
                             )
                         }
                     }
+                }
+
+                // Explicit local ping throttling controls; OFF also discards any queued opt-in pings.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Live ping sync",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        PingSyncMode.values().forEach { mode ->
+                            FilterChip(
+                                selected = PingSyncMode.fromKey(settings.pingSyncMode) == mode,
+                                onClick = {
+                                    onSettingsChange(settings.copy(pingSyncMode = mode.name))
+                                    if (mode == PingSyncMode.OFF) {
+                                        scope.launch(Dispatchers.IO) {
+                                            TrainPingDatabase.getInstance(context).dao().clearOutbox()
+                                            PingSyncScheduler.cancelPending(context)
+                                        }
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        when (mode) {
+                                            PingSyncMode.CONSERVATIVE -> "Conservative"
+                                            PingSyncMode.BALANCED -> "Balanced"
+                                            PingSyncMode.OFF -> "Off"
+                                        },
+                                        maxLines = 1
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    Text(
+                        text = when (PingSyncMode.fromKey(settings.pingSyncMode)) {
+                            PingSyncMode.CONSERVATIVE -> "Up to 4 pings/hour and 60 per trip; GPS movement gate 500 m."
+                            PingSyncMode.BALANCED -> "Up to 12 pings/hour and 180 per trip; GPS movement gate 300 m."
+                            PingSyncMode.OFF -> "No new cloud pings. Pending pings are cleared from this device."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Cell and GPS sharing still requires the separate live-session consent.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 // Crowdsourced live status disabled in this release to keep active train identity 100% local; UI removed to match Play Data Safety declaration.

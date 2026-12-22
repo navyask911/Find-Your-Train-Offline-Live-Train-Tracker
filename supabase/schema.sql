@@ -117,6 +117,17 @@ insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
 values (true, 0)
 on conflict (singleton) do nothing;
 
+-- Private 30-day receipt ledger makes retrying the same gzip batch idempotent.
+create table if not exists public.train_ping_batch_receipts (
+  batch_id uuid primary key,
+  row_count integer not null default 0 check (row_count between 0 and 100),
+  received_at timestamptz not null default pg_catalog.now()
+);
+create index if not exists idx_train_ping_batch_receipts_received_at
+  on public.train_ping_batch_receipts (received_at);
+alter table public.train_ping_batch_receipts enable row level security;
+revoke all privileges on table public.train_ping_batch_receipts from public, anon, authenticated;
+
 -- 6. Pending community train correction submissions. These are never a
 -- public timetable source and cannot approve or publish themselves.
 create table if not exists public.community_train_submissions (
@@ -226,7 +237,7 @@ create policy community_train_submissions_anon_insert_pending
   for insert to anon
   with check (moderation_status = 'pending' and source_attested is true);
 
-grant usage on schema public to anon;
+grant usage on schema public to anon, authenticated;
 
 revoke all privileges on table public.train_pings from public, anon, authenticated;
 revoke all privileges on table public.manual_reports from public, anon, authenticated;
@@ -387,6 +398,178 @@ as $get_recent_platform_reports$
   order by pr.platform_no;
 $get_recent_platform_reports$;
 
+create or replace function public.submit_train_pings_batch(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $submit_train_pings_batch$
+declare
+  v_batch_id_text text;
+  v_batch_id uuid;
+  v_groups jsonb;
+  v_group jsonb;
+  v_train_no text;
+  v_mnc integer;
+  v_lac integer;
+  v_times jsonb;
+  v_cids jsonb;
+  v_positions jsonb;
+  v_index integer;
+  v_group_rows integer;
+  v_total_rows integer := 0;
+  v_inserted_rows integer := 0;
+  v_time_value jsonb;
+  v_cid_value jsonb;
+  v_position jsonb;
+  v_time_ms bigint;
+  v_cid bigint;
+  v_first_coordinate bigint;
+  v_second_coordinate bigint;
+  v_lat_e4 bigint;
+  v_lon_e4 bigint;
+  v_previous_lat_e4 bigint;
+  v_previous_lon_e4 bigint;
+  v_lat double precision;
+  v_lon double precision;
+begin
+  if p_payload is null or pg_catalog.jsonb_typeof(p_payload) is distinct from 'object'
+     or p_payload ->> 'v' is distinct from '1' then
+    raise exception 'Invalid train-ping batch envelope' using errcode = '22023';
+  end if;
+  v_batch_id_text := p_payload ->> 'b';
+  if v_batch_id_text is null or v_batch_id_text !~
+    '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' then
+    raise exception 'Invalid train-ping batch identifier' using errcode = '22023';
+  end if;
+  v_batch_id := v_batch_id_text::uuid;
+  v_groups := p_payload -> 'g';
+  if pg_catalog.jsonb_typeof(v_groups) is distinct from 'array' then
+    raise exception 'Train-ping groups must be a JSON array' using errcode = '22023';
+  end if;
+  if pg_catalog.jsonb_array_length(v_groups) not between 1 and 100 then
+    raise exception 'Train-ping batch groups must contain 1..100 entries' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('fytt:train-ping-batch:' || v_batch_id::text, 0)
+  );
+  insert into public.train_ping_batch_receipts (batch_id, row_count, received_at)
+  values (v_batch_id, 0, pg_catalog.now())
+  on conflict (batch_id) do nothing;
+  if not found then
+    return pg_catalog.jsonb_build_object(
+      'batch_id', v_batch_id, 'duplicate', true, 'accepted', 0
+    );
+  end if;
+  for v_group in
+    select element.value from pg_catalog.jsonb_array_elements(v_groups) as element(value)
+  loop
+    if pg_catalog.jsonb_typeof(v_group) is distinct from 'object' then
+      raise exception 'Invalid compact train-ping group' using errcode = '22023';
+    end if;
+    v_train_no := v_group ->> 'n';
+    if v_train_no is null or v_train_no !~ '^[0-9]{1,5}$' then
+      raise exception 'Invalid train number in batch' using errcode = '22023';
+    end if;
+    if coalesce(v_group ->> 'm', '') !~ '^[0-9]{1,3}$'
+       or coalesce(v_group ->> 'l', '') !~ '^[0-9]{1,10}$' then
+      raise exception 'Invalid MNC/LAC in batch' using errcode = '22023';
+    end if;
+    v_mnc := (v_group ->> 'm')::integer;
+    v_lac := (v_group ->> 'l')::integer;
+    if v_mnc not between 0 and 999 or v_lac not between 0 and 2147483647 then
+      raise exception 'MNC/LAC out of range' using errcode = '22023';
+    end if;
+    v_times := v_group -> 't';
+    v_cids := v_group -> 'c';
+    v_positions := v_group -> 'p';
+    if pg_catalog.jsonb_typeof(v_times) is distinct from 'array'
+       or pg_catalog.jsonb_typeof(v_cids) is distinct from 'array'
+       or pg_catalog.jsonb_typeof(v_positions) is distinct from 'array' then
+      raise exception 'Batch t/c/p fields must be arrays' using errcode = '22023';
+    end if;
+    v_group_rows := pg_catalog.jsonb_array_length(v_times);
+    if v_group_rows < 1
+       or v_group_rows <> pg_catalog.jsonb_array_length(v_cids)
+       or v_group_rows <> pg_catalog.jsonb_array_length(v_positions) then
+      raise exception 'Batch arrays have inconsistent lengths' using errcode = '22023';
+    end if;
+    v_total_rows := v_total_rows + v_group_rows;
+    if v_total_rows > 100 then
+      raise exception 'Train-ping batch exceeds the 100-row cap' using errcode = '22023';
+    end if;
+    v_previous_lat_e4 := null;
+    v_previous_lon_e4 := null;
+    for v_index in 0..(v_group_rows - 1) loop
+      v_time_value := v_times -> v_index;
+      v_cid_value := v_cids -> v_index;
+      if pg_catalog.jsonb_typeof(v_time_value) is distinct from 'number'
+         or pg_catalog.jsonb_typeof(v_cid_value) is distinct from 'number' then
+        raise exception 'Timestamp/CID values must be integers' using errcode = '22023';
+      end if;
+      if (v_time_value #>> '{}') !~ '^[0-9]{1,16}$'
+         or (v_cid_value #>> '{}') !~ '^[0-9]{1,19}$' then
+        raise exception 'Timestamp/CID values are out of range' using errcode = '22023';
+      end if;
+      v_time_ms := (v_time_value #>> '{}')::bigint;
+      v_cid := (v_cid_value #>> '{}')::bigint;
+      if v_time_ms not between 946684800000 and 4102444800000 or v_cid < 0 then
+        raise exception 'Timestamp/CID values are outside accepted bounds' using errcode = '22023';
+      end if;
+      v_position := v_positions -> v_index;
+      v_lat := null;
+      v_lon := null;
+      if pg_catalog.jsonb_typeof(v_position) = 'null' then
+        v_previous_lat_e4 := null;
+        v_previous_lon_e4 := null;
+      else
+        if pg_catalog.jsonb_typeof(v_position) is distinct from 'array' then
+          raise exception 'Coordinate delta must be null or a two-integer array' using errcode = '22023';
+        end if;
+        if pg_catalog.jsonb_array_length(v_position) <> 2 then
+          raise exception 'Coordinate delta must contain exactly two integers' using errcode = '22023';
+        end if;
+        if pg_catalog.jsonb_typeof(v_position -> 0) is distinct from 'number'
+           or pg_catalog.jsonb_typeof(v_position -> 1) is distinct from 'number' then
+          raise exception 'Coordinate delta values must be integers' using errcode = '22023';
+        end if;
+        if (v_position ->> 0) !~ '^-?[0-9]{1,12}$'
+           or (v_position ->> 1) !~ '^-?[0-9]{1,12}$' then
+          raise exception 'Coordinate delta is out of range' using errcode = '22023';
+        end if;
+        v_first_coordinate := (v_position ->> 0)::bigint;
+        v_second_coordinate := (v_position ->> 1)::bigint;
+        if v_previous_lat_e4 is null or v_previous_lon_e4 is null then
+          v_lat_e4 := v_first_coordinate;
+          v_lon_e4 := v_second_coordinate;
+        else
+          v_lat_e4 := v_previous_lat_e4 + v_first_coordinate;
+          v_lon_e4 := v_previous_lon_e4 + v_second_coordinate;
+        end if;
+        if v_lat_e4 not between -900000 and 900000
+           or v_lon_e4 not between -1800000 and 1800000 then
+          raise exception 'Decoded coordinates are outside geographic ranges' using errcode = '22023';
+        end if;
+        v_lat := v_lat_e4::double precision / 10000.0;
+        v_lon := v_lon_e4::double precision / 10000.0;
+        v_previous_lat_e4 := v_lat_e4;
+        v_previous_lon_e4 := v_lon_e4;
+      end if;
+      insert into public.train_pings (train_no, cid, lac, mnc, lat, lon, created_at)
+      values (v_train_no, v_cid, v_lac, v_mnc, v_lat, v_lon,
+        pg_catalog.to_timestamp(v_time_ms::double precision / 1000.0));
+      v_inserted_rows := v_inserted_rows + 1;
+    end loop;
+  end loop;
+  update public.train_ping_batch_receipts
+  set row_count = v_inserted_rows, received_at = pg_catalog.now()
+  where batch_id = v_batch_id;
+  return pg_catalog.jsonb_build_object(
+    'batch_id', v_batch_id, 'duplicate', false, 'accepted', v_inserted_rows
+  );
+end;
+$submit_train_pings_batch$;
+
 create or replace function public.cleanup_old_pings()
 returns void
 language plpgsql
@@ -414,6 +597,9 @@ begin
 
   delete from public.platform_reports
   where created_at < pg_catalog.now() - interval '30 days';
+
+  delete from public.train_ping_batch_receipts
+  where received_at < pg_catalog.now() - interval '30 days';
 end;
 $cleanup_old_pings$;
 
@@ -543,6 +729,11 @@ begin
   where created_at < pg_catalog.now() - interval '14 days';
 end;
 $rollup_and_prune_train_pings$;
+
+revoke all on function public.submit_train_pings_batch(jsonb)
+  from public, anon, authenticated;
+grant execute on function public.submit_train_pings_batch(jsonb)
+  to anon, authenticated;
 
 revoke all on function public.submit_platform_report(text, text, text, text)
   from public, anon, authenticated;
