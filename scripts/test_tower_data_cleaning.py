@@ -123,6 +123,50 @@ class TowerCleaningTests(unittest.TestCase):
         )
         self.assertEqual([], distant)
 
+    def test_sampled_kdtree_vector_query_snaps_nearby_towers_and_rejects_far_ones(self):
+        edge_rows = [
+            (12.0, 77.0, 12.01, 77.01),
+            (25.0, 90.0, 25.01, 90.01),
+        ]
+        tree, sample_edge, sample_fraction, source_indices, sampled_edges = (
+            pipeline.build_sampled_spatial_kdtree(
+                edge_rows,
+                sample_spacing_km=0.1,
+                india_bounds_only=True,
+                label="unit-test HDX edges",
+            )
+        )
+        towers = pipeline.project_latlon_km_numpy(
+            pipeline.np.asarray([12.005, 18.0]),
+            pipeline.np.asarray([77.005, 84.0]),
+        )
+        distances, nearest = tree.query(
+            towers,
+            k=1,
+            distance_upper_bound=2.5,
+            workers=1,
+        )
+        self.assertLess(distances[0], 2.5)
+        self.assertTrue(pipeline.np.isinf(distances[1]))
+        self.assertEqual(0, int(source_indices[sample_edge[nearest[0]]]))
+        self.assertGreaterEqual(float(sample_fraction[nearest[0]]), 0.0)
+        self.assertLessEqual(float(sample_fraction[nearest[0]]), 1.0)
+        self.assertEqual(2, len(edge_rows))
+        self.assertEqual(2, len(sampled_edges))
+
+    def test_schedule_segment_index_skips_pure_python_grid_creation(self):
+        stations = [
+            {"id": 1, "code": "AAA", "name": "Alpha", "lat": 12.0, "lon": 77.0},
+            {"id": 2, "code": "BBB", "name": "Beta", "lat": 12.1, "lon": 77.1},
+        ]
+        schedules = [
+            {"train_no": 12345, "station_id": 1, "stop_seq": 1, "distance_km": 0.0},
+            {"train_no": 12345, "station_id": 2, "stop_seq": 2, "distance_km": 15.0},
+        ]
+        segments, grid = pipeline.build_rail_segment_index(stations, schedules, 7.5)
+        self.assertEqual(1, len(segments))
+        self.assertEqual({}, grid)
+
     def test_kaggle_header_aliases_include_long_coordinate(self):
         columns = pipeline._tower_csv_columns(
             ["radio", "mcc", "net", "area", "cell", "unit", "long", "lat", "range", "samples"]

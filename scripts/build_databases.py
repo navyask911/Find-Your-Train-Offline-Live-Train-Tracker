@@ -35,6 +35,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
+import numpy as np
+from scipy.spatial import cKDTree
+
 EARTH_RADIUS_KM = 6371.0088
 GRID_CELL_DEG = 0.05  # ~5.5 km spatial grid bucket for fast tower-to-track matching
 GRID_SAMPLE_STEP_DEG = GRID_CELL_DEG * 0.25
@@ -1186,6 +1189,8 @@ def build_rail_segment_index(
     schedules: Sequence[dict],
     max_dist_km: float,
 ) -> Tuple[List[ScheduleSegment], Dict[Tuple[int, int], List[int]]]:
+    """Build route-segment rows; spatial indexing is handled by cKDTree below."""
+    del max_dist_km
     station_by_id = {int(s["id"]): s for s in stations}
     stops_by_train: Dict[int, List[dict]] = defaultdict(list)
     for sc in schedules:
@@ -1211,9 +1216,95 @@ def build_rail_segment_index(
                 haversine_km(alat, alon, blat, blon),
             )
             segments.append((seg_id, alat, alon, blat, blon, seg_len_km))
+    return segments, {}
 
-    grid = build_edge_grid([(s[1], s[2], s[3], s[4]) for s in segments], max_dist_km)
-    return segments, grid
+
+def build_sampled_spatial_kdtree(
+    edge_rows: Sequence[TrackEdge] | np.ndarray,
+    sample_spacing_km: float,
+    *,
+    india_bounds_only: bool = False,
+    label: str = "railway",
+):
+    """
+    Sample each segment at a bounded kilometre interval and create one cKDTree.
+
+    Coordinates use a local equirectangular projection with longitude scaled
+    by cos(latitude), which is accurate for nearby India railway/tower points.
+    The returned sample arrays map each KDTree point back to its source edge
+    and fractional distance along that edge.
+    """
+    if sample_spacing_km <= 0:
+        raise ValueError("sample_spacing_km must be positive")
+    if len(edge_rows) == 0:
+        raise ValueError(f"No {label} edges are available for spatial indexing.")
+
+    edges = np.asarray(edge_rows, dtype=np.float64).reshape((-1, 4))
+    valid = np.isfinite(edges).all(axis=1)
+    if india_bounds_only:
+        min_lat = np.minimum(edges[:, 0], edges[:, 2])
+        max_lat = np.maximum(edges[:, 0], edges[:, 2])
+        min_lon = np.minimum(edges[:, 1], edges[:, 3])
+        max_lon = np.maximum(edges[:, 1], edges[:, 3])
+        valid &= (max_lat >= 6.0) & (min_lat <= 37.0)
+        valid &= (max_lon >= 68.0) & (min_lon <= 98.0)
+    source_indices = np.flatnonzero(valid).astype(np.int32, copy=False)
+    edges = np.ascontiguousarray(edges[valid])
+    if len(edges) == 0:
+        raise ValueError(f"No {label} edges intersect the India bounding box.")
+
+    mid_lat = np.deg2rad((edges[:, 0] + edges[:, 2]) * 0.5)
+    delta_y = (edges[:, 2] - edges[:, 0]) * 111.195
+    delta_x = (edges[:, 3] - edges[:, 1]) * 111.195 * np.cos(mid_lat)
+    lengths = np.hypot(delta_x, delta_y)
+    steps = np.maximum(1, np.ceil(lengths / sample_spacing_km).astype(np.int32))
+    counts = steps.astype(np.int64) + 1
+    total_samples = int(counts.sum())
+
+    sample_edge_indices = np.repeat(
+        np.arange(len(edges), dtype=np.int32), counts
+    )
+    starts = np.repeat(np.cumsum(counts, dtype=np.int64) - counts, counts)
+    sample_offsets = np.arange(total_samples, dtype=np.int64) - starts
+    sample_fractions = (
+        sample_offsets / steps[sample_edge_indices]
+    ).astype(np.float32)
+    del starts, sample_offsets, counts
+
+    sample_lat = edges[sample_edge_indices, 0] + (
+        edges[sample_edge_indices, 2] - edges[sample_edge_indices, 0]
+    ) * sample_fractions
+    sample_lon = edges[sample_edge_indices, 1] + (
+        edges[sample_edge_indices, 3] - edges[sample_edge_indices, 1]
+    ) * sample_fractions
+    projected = np.empty((total_samples, 2), dtype=np.float64)
+    projected[:, 0] = sample_lon * 111.195 * np.cos(np.deg2rad(sample_lat))
+    projected[:, 1] = sample_lat * 111.195
+
+    print(
+        f"[kdtree] {label}: indexing {len(edges):,} source edges as "
+        f"{total_samples:,} sampled points (spacing ≤ {sample_spacing_km:g} km).",
+        flush=True,
+    )
+    tree = cKDTree(
+        projected,
+        leafsize=32,
+        compact_nodes=False,
+        balanced_tree=False,
+        copy_data=False,
+    )
+    del projected, sample_lat, sample_lon
+    return tree, sample_edge_indices, sample_fractions, source_indices, edges
+
+
+def project_latlon_km_numpy(latitudes: np.ndarray, longitudes: np.ndarray) -> np.ndarray:
+    """Project same-area nearby lat/lon points into local kilometre coordinates."""
+    latitudes = np.asarray(latitudes, dtype=np.float64)
+    longitudes = np.asarray(longitudes, dtype=np.float64)
+    projected = np.empty((len(latitudes), 2), dtype=np.float64)
+    projected[:, 0] = longitudes * 111.195 * np.cos(np.deg2rad(latitudes))
+    projected[:, 1] = latitudes * 111.195
+    return projected
 
 
 def _tower_csv_columns(header: Sequence[str]) -> Dict[str, Optional[int]]:
@@ -1516,13 +1607,13 @@ def filter_geolocated_towers(
     source_label: str = "public tower dataset",
     mcc_mnc_mapping: Optional[Dict[Tuple[int, int], dict]] = None,
     quality_stats: Optional[dict] = None,
-    hdx_edge_grid: Optional[Dict[Tuple[int, int], List[int]]] = None,
-    schedule_index: Optional[Tuple[List[ScheduleSegment], Dict[Tuple[int, int], List[int]]]] = None,
+    hdx_spatial_index: Optional[tuple] = None,
+    schedule_spatial_index: Optional[tuple] = None,
+    schedule_segments_array: Optional[np.ndarray] = None,
 ) -> List[Tuple[int, int, int, int, float]]:
     """
-    Clean India cell rows first, deduplicate identical CID/LAC/MNC locations,
-    then run spatial geometry only once per unique location. Both HDX railway
-    corridors and timetable segments use sampled-path spatial grids.
+    Clean, deduplicate, then snap towers using two vectorized cKDTree queries.
+    No Python loop performs per-tower geometry or distance calculations.
     """
     input_paths = list(csv_paths)
     mapping = mcc_mnc_mapping or {}
@@ -1549,8 +1640,6 @@ def filter_geolocated_towers(
         )
 
     with timed_phase(f"{source_label}: load CSVs, clean India rows and deduplicate"):
-        # This pass computes optional per-circle percentile bounds. The next
-        # pass rejects non-India coordinates before any geometry calculations.
         bounds = _circle_coordinate_bounds(input_paths, mapping)
         if source_stats is not None:
             source_stats["circle_quantile_bounds"] = {
@@ -1563,19 +1652,21 @@ def filter_geolocated_towers(
                 for circle, values in bounds.items()
             }
 
-        # Keep distinct coordinates for a cell (the best one might be outside
-        # the rail corridor), but collapse exact duplicate locations before
-        # the expensive HDX and timetable segment projections.
+        # Keep multiple distinct locations per CID/LAC/MNC so a high-quality
+        # tower observation outside the rail corridor cannot hide an alternate
+        # usable location. Exact coordinate duplicates are collapsed first.
         best_by_location: Dict[
             Tuple[int, int, int, float, float],
             Tuple[Tuple[float, ...], dict],
         ] = {}
+        rows_parsed = 0
         for _, record in _iter_tower_csv_records(input_paths):
+            rows_parsed += 1
             if source_stats is not None:
                 source_stats["rows_parsed"] += 1
-            lat, lon = record["lat"], record["lon"]
 
-            # India bounding-box filtering is the first geographical operation.
+            lat, lon = record["lat"], record["lon"]
+            # Reject non-India points before carrier/circle lookup or geometry.
             if not (6.0 <= lat <= 37.0 and 68.0 <= lon <= 98.0):
                 if source_stats is not None:
                     source_stats["invalid_india_coordinates"] += 1
@@ -1596,10 +1687,9 @@ def filter_geolocated_towers(
                         source_stats["circle_outlier_rows_excluded"] += 1
                     continue
 
-            radio_generation = normalize_tower_radio(record["radio"])
             if source_stats is not None:
                 for stat_name, stat_value in (
-                    ("radio_generations", radio_generation),
+                    ("radio_generations", normalize_tower_radio(record["radio"])),
                     ("operators", operator),
                     ("circles", circle or "Unmapped"),
                 ):
@@ -1630,159 +1720,193 @@ def filter_geolocated_towers(
                 best_by_location[location_key] = (pre_geometry_quality, record)
 
         unique_records = [item[1] for item in best_by_location.values()]
-        # Release the hash table before geometry; only surviving rows are needed now.
         del best_by_location
         if source_stats is not None:
             source_stats["unique_coordinate_candidates"] = len(unique_records)
-        parsed = source_stats["rows_parsed"] if source_stats is not None else 0
         print(
-            f"[towers] {source_label}: {parsed:,} parsed rows -> "
+            f"[towers] {source_label}: {rows_parsed:,} parsed rows -> "
             f"{len(unique_records):,} unique India cell locations.",
             flush=True,
         )
 
-    use_hdx = len(hdx_track_edges) > 0
-    snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
-    if schedule_index is None:
-        with timed_phase(f"{source_label}: build timetable spatial index"):
-            segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
-    else:
-        segments, seg_grid = schedule_index
+    if not unique_records:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
 
-    if use_hdx and hdx_edge_grid is None:
-        with timed_phase(f"{source_label}: build HDX edge spatial index"):
-            hdx_edge_grid = build_edge_grid(hdx_track_edges, max_dist_km)
-    track_grid = hdx_edge_grid or {}
+    use_hdx_corridor = hdx_spatial_index is not None or bool(hdx_track_edges)
+    if hdx_spatial_index is None and use_hdx_corridor:
+        with timed_phase(f"{source_label}: build HDX cKDTree"):
+            hdx_spatial_index = build_sampled_spatial_kdtree(
+                hdx_track_edges,
+                sample_spacing_km=0.1,
+                india_bounds_only=True,
+                label="HDX railway edges",
+            )
+    if schedule_segments_array is None:
+        with timed_phase(f"{source_label}: build timetable cKDTree"):
+            route_rows, _ = build_rail_segment_index(stations, schedules, max_dist_km * 3.0)
+            schedule_segments_array = np.asarray(route_rows, dtype=np.float64)
+    if schedule_spatial_index is None:
+        with timed_phase(f"{source_label}: build timetable segment samples"):
+            schedule_spatial_index = build_sampled_spatial_kdtree(
+                schedule_segments_array[:, 1:5],
+                sample_spacing_km=0.5,
+                india_bounds_only=True,
+                label="DataMeet timetable segments",
+            )
 
-    print(
-        f"[towers] {source_label}: querying {len(segments):,} schedule segments "
-        + (
-            f"and {len(hdx_track_edges):,} HDX edges via sampled 0.05° path buckets "
-            f"(corridor filter {max_dist_km:g} km)."
-            if use_hdx else "."
+    latitude = np.fromiter((r["lat"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    longitude = np.fromiter((r["lon"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    cid = np.fromiter((r["cid"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    lac = np.fromiter((r["lac"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    mnc = np.fromiter((r["mnc"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    mcc = np.fromiter((r["mcc"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    direct = np.fromiter((1 if r["changeable"] == 0 else 0 for r in unique_records), dtype=np.int8, count=len(unique_records))
+    samples = np.fromiter((r["samples"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    range_penalty = np.fromiter(
+        (
+            r["range_m"] if r["range_m"] is not None and r["range_m"] > 0
+            else 1_000_000_000.0
+            for r in unique_records
         ),
+        dtype=np.float64,
+        count=len(unique_records),
+    )
+    updated = np.fromiter((r["updated"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+
+    tower_coords = project_latlon_km_numpy(latitude, longitude)
+    if use_hdx_corridor:
+        hdx_tree = hdx_spatial_index[0]
+        with timed_phase(f"{source_label}: vectorized HDX cKDTree query ({len(unique_records):,} towers)"):
+            # All MCC 404/405 candidates are queried together. The HDX tree uses
+            # 100 m samples, so the requested 2.5 km bound closely follows linework.
+            hdx_distances, _ = hdx_tree.query(
+                tower_coords,
+                k=1,
+                distance_upper_bound=max_dist_km,
+                workers=-1,
+            )
+            corridor_mask = np.isfinite(hdx_distances)
+            corridor_indices = np.flatnonzero(corridor_mask)
+    else:
+        corridor_indices = np.arange(len(unique_records), dtype=np.int64)
+    if source_stats is not None:
+        source_stats["within_hdx_corridor"] = int(len(corridor_indices))
+    print(
+        f"[towers] {source_label}: {len(corridor_indices):,}/{len(unique_records):,} "
+        f"unique locations passed the {'HDX rail corridor' if use_hdx_corridor else 'India-only pre-filter'}.",
         flush=True,
     )
-    if mapping and not bounds:
-        print(
-            f"[towers] {source_label}: circle lookup is loaded, but no circle has "
-            "100+ valid coordinate rows; percentile trimming is skipped for small groups."
+
+    if len(corridor_indices) == 0:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
+
+    route_tree, route_sample_edges, route_sample_fractions, route_source_indices, _ = schedule_spatial_index
+    route_input = tower_coords[corridor_indices]
+    snap_radius_km = max_dist_km * 3.0
+    with timed_phase(f"{source_label}: vectorized timetable cKDTree query ({len(corridor_indices):,} candidates)"):
+        route_distances, route_sample_indices = route_tree.query(
+            route_input,
+            k=1,
+            distance_upper_bound=snap_radius_km,
+            workers=-1,
         )
-    elif bounds:
-        print(
-            f"[towers] {source_label}: applying 1st/99th percentile bounds "
-            f"for {len(bounds):,} telecom circles."
-        )
+        valid_route = np.isfinite(route_distances) & (route_sample_indices < len(route_sample_edges))
+        snapped_record_indices = corridor_indices[valid_route]
+        selected_samples = route_sample_indices[valid_route].astype(np.int64, copy=False)
 
-    within_corridor: List[dict] = []
-    if use_hdx:
-        edge_seen = array("I", [0]) * len(hdx_track_edges)
-        with timed_phase(f"{source_label}: snap unique towers to HDX railway corridors"):
-            marker = 0
-            lat_padding = max_dist_km / 111.195
-            for record_index, record in enumerate(unique_records, start=1):
-                marker += 1
-                lat, lon = record["lat"], record["lon"]
-                lon_padding = lat_padding / max(0.2, math.cos(math.radians(lat)))
-                near_track = False
-                for edge_index in grid_candidate_indices(
-                    track_grid, lat, lon, max_dist_km, edge_seen, marker
-                ):
-                    edge = hdx_track_edges[edge_index]
-                    alat, alon, blat, blon = edge
-                    # Cheap expanded bounding-box rejection before projection math.
-                    if lat < min(alat, blat) - lat_padding or lat > max(alat, blat) + lat_padding:
-                        continue
-                    if lon < min(alon, blon) - lon_padding or lon > max(alon, blon) + lon_padding:
-                        continue
-                    if distance_point_to_edge_km(lat, lon, edge) <= max_dist_km:
-                        near_track = True
-                        break
-                if near_track:
-                    within_corridor.append(record)
-                    if source_stats is not None:
-                        source_stats["within_hdx_corridor"] += 1
-                if record_index % 100_000 == 0:
-                    print(
-                        f"[towers] {source_label}: HDX corridor checked "
-                        f"{record_index:,}/{len(unique_records):,}; "
-                        f"{len(within_corridor):,} are near track.",
-                        flush=True,
-                    )
-    else:
-        within_corridor = unique_records
+        # Resolve the nearest sample back to its original timetable segment,
+        # then project the tower exactly onto that segment using vector math.
+        segment_indices = route_source_indices[route_sample_edges[selected_samples]]
+        selected_segments = schedule_segments_array[segment_indices]
+        tower_lat = latitude[snapped_record_indices]
+        tower_lon = longitude[snapped_record_indices]
+        alat = selected_segments[:, 1]
+        alon = selected_segments[:, 2]
+        blat = selected_segments[:, 3]
+        blon = selected_segments[:, 4]
+        ref_lat = np.deg2rad((alat + blat + tower_lat) / 3.0)
+        km_per_deg_lon = 111.195 * np.cos(ref_lat)
+        ax, ay = alon * km_per_deg_lon, alat * 111.195
+        bx, by = blon * km_per_deg_lon, blat * 111.195
+        px, py = tower_lon * km_per_deg_lon, tower_lat * 111.195
+        dx, dy = bx - ax, by - ay
+        denominator = dx * dx + dy * dy
+        safe_denominator = np.where(denominator > 1e-12, denominator, 1.0)
+        fraction = np.clip(((px - ax) * dx + (py - ay) * dy) / safe_denominator, 0.0, 1.0)
+        fraction = np.where(denominator > 1e-12, fraction, 0.0)
+        closest_x = ax + fraction * dx
+        closest_y = ay + fraction * dy
+        exact_distances = np.hypot(px - closest_x, py - closest_y)
+        exact_offsets = fraction * selected_segments[:, 5]
+        within_schedule = exact_distances <= snap_radius_km
 
-    best_match: Dict[Tuple[int, int, int], Tuple[Tuple[float, ...], int, float, int]] = {}
-    segment_seen = array("I", [0]) * len(segments)
-    with timed_phase(f"{source_label}: snap corridor towers to nearest timetable segments"):
-        marker = 0
-        for record_index, record in enumerate(within_corridor, start=1):
-            marker += 1
-            lat, lon = record["lat"], record["lon"]
-            best_distance = snap_radius_km
-            best_segment: Optional[int] = None
-            best_offset = 0.0
-            lat_padding = snap_radius_km / 111.195
-            lon_padding = lat_padding / max(0.2, math.cos(math.radians(lat)))
+        snapped_record_indices = snapped_record_indices[within_schedule]
+        exact_distances = exact_distances[within_schedule]
+        exact_offsets = exact_offsets[within_schedule]
+        selected_segments = selected_segments[within_schedule]
+        if source_stats is not None:
+            source_stats["snapped_observations"] = int(len(snapped_record_indices))
 
-            for segment_index in grid_candidate_indices(
-                seg_grid, lat, lon, snap_radius_km, segment_seen, marker
-            ):
-                segment_id, alat, alon, blat, blon, segment_length = segments[segment_index]
-                if lat < min(alat, blat) - lat_padding or lat > max(alat, blat) + lat_padding:
-                    continue
-                if lon < min(alon, blon) - lon_padding or lon > max(alon, blon) + lon_padding:
-                    continue
-                distance, offset = project_point_to_segment(
-                    lat, lon, alat, alon, blat, blon, segment_length
-                )
-                if distance < best_distance:
-                    best_distance = distance
-                    best_segment = segment_id
-                    best_offset = offset
+    if len(snapped_record_indices) == 0:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
 
-            if best_segment is None:
-                continue
-            if source_stats is not None:
-                source_stats["snapped_observations"] += 1
-
-            range_m = record["range_m"]
-            range_penalty = range_m if range_m is not None and range_m > 0 else 1_000_000_000.0
-            quality = (
-                1.0 if record["changeable"] == 0 else 0.0,
-                float(record["samples"]),
-                -range_penalty,
-                float(record["updated"]),
-                -best_distance,
-            )
-            key = (record["cid"], record["lac"], record["mnc"])
-            previous = best_match.get(key)
-            if previous is not None:
-                if source_stats is not None:
-                    source_stats["duplicate_observations"] += 1
-                    if previous[3] != record["mcc"]:
-                        source_stats["cross_mcc_key_collisions"] += 1
-            if previous is None or quality > previous[0]:
-                best_match[key] = (quality, best_segment, best_offset, record["mcc"])
-
-            if record_index % 100_000 == 0:
-                print(
-                    f"[towers] {source_label}: route-snapped "
-                    f"{record_index:,}/{len(within_corridor):,}; "
-                    f"{len(best_match):,} unique cells retained.",
-                    flush=True,
-                )
+    # Select one route mapping per CID/LAC/MNC in vectorized sort order, keeping
+    # the same provider/sample/range/recency/distance quality precedence as the
+    # former scalar implementation.
+    sort_order = np.lexsort((
+        exact_distances,
+        -updated[snapped_record_indices],
+        range_penalty[snapped_record_indices],
+        -samples[snapped_record_indices],
+        -direct[snapped_record_indices],
+        mnc[snapped_record_indices],
+        lac[snapped_record_indices],
+        cid[snapped_record_indices],
+    ))
+    sorted_local = sort_order
+    sorted_cid = cid[snapped_record_indices][sorted_local]
+    sorted_lac = lac[snapped_record_indices][sorted_local]
+    sorted_mnc = mnc[snapped_record_indices][sorted_local]
+    first_in_group = np.ones(len(sorted_local), dtype=bool)
+    first_in_group[1:] = (
+        (sorted_cid[1:] != sorted_cid[:-1]) |
+        (sorted_lac[1:] != sorted_lac[:-1]) |
+        (sorted_mnc[1:] != sorted_mnc[:-1])
+    )
+    group_starts = np.flatnonzero(first_in_group)
+    chosen_local = sorted_local[group_starts]
+    chosen_records = snapped_record_indices[chosen_local]
+    chosen_segments = selected_segments[chosen_local]
+    chosen_offsets = exact_offsets[chosen_local]
 
     if source_stats is not None:
-        source_stats["retained_unique_cell_keys"] = len(best_match)
+        source_stats["duplicate_observations"] += int(len(snapped_record_indices) - len(chosen_records))
+        sorted_mcc = mcc[snapped_record_indices][sorted_local]
+        mcc_min = np.minimum.reduceat(sorted_mcc, group_starts)
+        mcc_max = np.maximum.reduceat(sorted_mcc, group_starts)
+        source_stats["cross_mcc_key_collisions"] += int(np.count_nonzero(mcc_min != mcc_max))
+        source_stats["retained_unique_cell_keys"] = int(len(chosen_records))
 
     print(
-        f"[towers] {source_label}: retained {len(best_match):,} unique snapped cell keys "
-        "after India-coordinate, carrier/circle, quality, and HDX corridor filtering."
+        f"[towers] {source_label}: retained {len(chosen_records):,} unique snapped cell keys "
+        "after vectorized HDX and timetable cKDTree matching.",
+        flush=True,
     )
     return [
-        (cid, lac, mnc, segment_id, offset_km)
-        for (cid, lac, mnc), (_, segment_id, offset_km, _) in best_match.items()
+        (
+            int(cid[index]),
+            int(lac[index]),
+            int(mnc[index]),
+            int(segment[0]),
+            round(float(offset), 2),
+        )
+        for index, segment, offset in zip(chosen_records, chosen_segments, chosen_offsets)
     ]
 
 
@@ -2359,14 +2483,27 @@ def main() -> int:
     print(f"[hdx] Loaded {len(hdx_track_edges):,} railway polyline edges for the full-data build.")
     if not hdx_track_edges:
         raise RuntimeError("Real HDX railway linework is required for every build; no track edges were loaded.")
-    with timed_phase("Build reusable spatial grids for HDX edges and timetable segments"):
-        hdx_edge_grid = build_edge_grid(hdx_track_edges, args.max_dist_km)
-        schedule_index = build_rail_segment_index(
+    with timed_phase("Build HDX railway cKDTree"):
+        hdx_spatial_index = build_sampled_spatial_kdtree(
+            hdx_track_edges,
+            sample_spacing_km=0.1,
+            india_bounds_only=True,
+            label="HDX railway edges",
+        )
+    with timed_phase("Build DataMeet timetable segment cKDTree"):
+        schedule_rows, _ = build_rail_segment_index(
             stations, schedules, args.max_dist_km * 3.0
         )
+        schedule_segments_array = np.asarray(schedule_rows, dtype=np.float64)
+        schedule_spatial_index = build_sampled_spatial_kdtree(
+            schedule_segments_array[:, 1:5],
+            sample_spacing_km=0.5,
+            india_bounds_only=True,
+            label="DataMeet timetable segments",
+        )
     print(
-        f"[index] HDX: {len(hdx_edge_grid):,} occupied cells; "
-        f"timetable: {len(schedule_index[1]):,} occupied cells.",
+        f"[index] HDX tree: {len(hdx_spatial_index[1]):,} sampled points; "
+        f"timetable tree: {len(schedule_spatial_index[1]):,} sampled points.",
         flush=True,
     )
     geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
@@ -2381,8 +2518,9 @@ def main() -> int:
                 source_label=tower_csv_source_label,
                 mcc_mnc_mapping=mcc_mnc_mapping,
                 quality_stats=tower_quality_stats,
-                hdx_edge_grid=hdx_edge_grid,
-                schedule_index=schedule_index,
+                hdx_spatial_index=hdx_spatial_index,
+                schedule_spatial_index=schedule_spatial_index,
+                schedule_segments_array=schedule_segments_array,
             )
         )
     if public_tower_inputs:
@@ -2396,8 +2534,9 @@ def main() -> int:
                 source_label="public/MLS fallback",
                 mcc_mnc_mapping=mcc_mnc_mapping,
                 quality_stats=tower_quality_stats,
-                hdx_edge_grid=hdx_edge_grid,
-                schedule_index=schedule_index,
+                hdx_spatial_index=hdx_spatial_index,
+                schedule_spatial_index=schedule_spatial_index,
+                schedule_segments_array=schedule_segments_array,
             )
         )
     towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []

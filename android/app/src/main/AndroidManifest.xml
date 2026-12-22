@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Zero-cost DB delta updates, official PNR WebView, and opt-in live pings -->
+    <!-- Zero-cost DB delta updates, external official PNR browser handoff, and opt-in live pings -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Required by Android to read CellInfo / Cell IDs offline -->
@@ -34,11 +34,11 @@
             </intent-filter>
         </activity>
 
-        <!-- Sandboxed WebView with one-tap 10-digit PNR autofill (manual captcha) -->
+        <!-- Legacy PNR entry point only redirects to the user's external browser; no embedded official pages -->
         <activity
             android:name=".core.pnr.PnrWebViewActivity"
             android:exported="false"
-            android:label="PNR Enquiry Portal"
+            android:label="Official PNR Browser Redirect"
             android:parentActivityName=".ui.MainActivity" />
 
         <!-- Offline Cell-ID tracking foreground service -->
