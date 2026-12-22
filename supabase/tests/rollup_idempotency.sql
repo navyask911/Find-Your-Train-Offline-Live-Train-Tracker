@@ -7,6 +7,43 @@
 
 begin;
 
+do $train_ping_ingestion_acl_test$
+begin
+  if pg_catalog.has_function_privilege(
+    'anon', 'public.submit_train_pings_batch(jsonb)', 'EXECUTE'
+  ) then
+    raise exception 'anon must not be able to execute submit_train_pings_batch(jsonb).';
+  end if;
+
+  if pg_catalog.has_function_privilege(
+    'authenticated', 'public.submit_train_pings_batch(jsonb)', 'EXECUTE'
+  ) then
+    raise exception 'authenticated clients must not be able to execute submit_train_pings_batch(jsonb) directly.';
+  end if;
+
+  if not pg_catalog.has_function_privilege(
+    'service_role', 'public.submit_train_pings_batch(jsonb)', 'EXECUTE'
+  ) then
+    raise exception 'service_role must be able to execute submit_train_pings_batch(jsonb) from the Edge Function.';
+  end if;
+
+  if pg_catalog.has_table_privilege('anon', 'public.train_pings', 'INSERT')
+     or pg_catalog.has_table_privilege('authenticated', 'public.train_pings', 'INSERT') then
+    raise exception 'Client roles must not have direct INSERT privileges on train_pings.';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename = 'train_pings'
+      and policyname = 'train_pings_anon_insert'
+  ) then
+    raise exception 'The obsolete anon train_pings INSERT policy must be absent.';
+  end if;
+end;
+$train_ping_ingestion_acl_test$;
+
 do $rollup_idempotency_test$
 declare
   v_cid bigint := 9223372036854770000;

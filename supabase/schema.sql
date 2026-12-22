@@ -177,15 +177,9 @@ alter table public.verified_towers enable row level security;
 alter table public.community_train_submissions enable row level security;
 alter table public.train_ping_rollup_state enable row level security;
 
+-- train_pings has no client INSERT policy. Uploads enter only through
+-- submit_train_pings_batch, which is executable by the Edge Function's service role.
 drop policy if exists train_pings_anon_insert on public.train_pings;
-create policy train_pings_anon_insert
-  on public.train_pings for insert to anon
-  with check (
-    train_no ~ '^[0-9]{1,5}$'
-    and (lat is null) = (lon is null)
-    and (lat is null or lat between -90 and 90)
-    and (lon is null or lon between -180 and 180)
-  );
 
 drop policy if exists train_pings_anon_recent_position_read on public.train_pings;
 create policy train_pings_anon_recent_position_read
@@ -730,10 +724,12 @@ begin
 end;
 $rollup_and_prune_train_pings$;
 
+-- Only the trusted Edge Function may call the SECURITY DEFINER ingestion RPC.
+-- PUBLIC, anon and authenticated are all denied direct RPC execution.
 revoke all on function public.submit_train_pings_batch(jsonb)
   from public, anon, authenticated;
 grant execute on function public.submit_train_pings_batch(jsonb)
-  to anon, authenticated;
+  to service_role;
 
 revoke all on function public.submit_platform_report(text, text, text, text)
   from public, anon, authenticated;

@@ -64,9 +64,10 @@ class SupabaseSyncClient(
             SupabaseApiContract.isPublishableKey(publishableKey)
 
     /**
-     * Uploads a compact gzip batch through the Edge Function. If that function
-     * is not deployed yet, sends the same validated v1 payload as ordinary JSON
-     * to the additive SQL RPC. No privileged key is ever used by this client.
+     * Uploads a compact gzip batch through the rate-limited Edge Function only.
+     * If the function is unavailable or rejects the request, return false so
+     * WorkManager retries the bounded local outbox. There is deliberately no
+     * direct PostgREST RPC fallback that could bypass server-side throttling.
      */
     suspend fun sendTrainPingBatch(batch: EncodedTrainPingBatch): Boolean =
         withContext(Dispatchers.IO) {
@@ -87,23 +88,14 @@ class SupabaseSyncClient(
                     setFixedLengthStreamingMode(batch.gzipBody.size)
                 }
                 connection.outputStream.use { it.write(batch.gzipBody) }
-                val status = connection.responseCode
-                if (status in 200..299) return@withContext true
-                if (status !in setOf(404, 405, 415, 501)) return@withContext false
+                connection.responseCode in 200..299
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                return@withContext false
+                false
             } finally {
                 connection?.disconnect()
             }
-
-            val payload = runCatching { JSONObject(batch.json) }.getOrNull()
-                ?: return@withContext false
-            postJsonForResponse(
-                path = "/rest/v1/rpc/submit_train_pings_batch",
-                body = JSONObject().put("p_payload", payload)
-            ) != null
         }
 
     /** Fetch the newest recent, explicitly shared coordinate for a train. */
