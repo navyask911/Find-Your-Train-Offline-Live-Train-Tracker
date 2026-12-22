@@ -34,7 +34,7 @@ The Android app keeps three distinct Room/SQLite databases:
 3. Matched route segments feed the rolling five-cell tracker, which estimates direction, speed, and distance. When GPS and Cell-ID fixes are unavailable or stale, the service checks recent explicitly shared crowdsourced coordinates, then estimates position from the offline DataMeet arrival/departure timetable using Asia/Kolkata (IST). The tracker distinguishes Live (GPS), Live (Cell Tower), Live (Crowdsourced), and Estimated (Timetable), and animates the train marker along the scheduled station route. Dead reckoning is used when no active timetable estimate is available.
 4. Sharing a live train ping is a separate opt-in. The default is off. When the rider enables it, the payload contains only train number and cell identifiers (CID/LAC and optional MNC), not a PNR or GPS coordinates.
 
-The offline matcher depends on the quality and geographic coverage of the cell-tower dataset. An empty or sample-sized tower database cannot provide nationwide live tracking.
+The live map draws a continuous station-to-station route polyline from geocoded stops in the bundled timetable, with passed/current/upcoming segments and an animated marker. The current Android bundle does not package the raw HDX railway geometry for map rendering; HDX linework is used by the data pipeline for tower-to-rail-corridor validation. The offline matcher depends on the quality and geographic coverage of the cell-tower dataset. An empty or sample-sized tower database cannot provide nationwide live tracking.
 
 ## Data sources and current coverage
 

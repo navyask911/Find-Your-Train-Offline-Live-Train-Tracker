@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,9 @@ import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
 import java.util.UUID
+import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.PlatformDataEntity
+import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.StopWithStationRow
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
@@ -82,6 +85,8 @@ import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 
@@ -159,6 +164,16 @@ private fun RailwayRouteProgress(
     }
 }
 
+private data class CrowdsourcedRoutePosition(
+    val distanceKm: Double,
+    val nearestStationCode: String,
+    val reportedAtMs: Long
+)
+
+private const val DEVICE_FIX_STALE_MS = 3 * 60_000L
+private const val CROWD_FIX_STALE_MS = 5 * 60_000L
+private const val CROWD_POLL_INTERVAL_MS = 60_000L
+
 @Composable
 fun LiveTrackerScreen(
     trainNo: Int,
@@ -174,10 +189,12 @@ fun LiveTrackerScreen(
     var stops by remember { mutableStateOf<List<StopWithStationRow>>(emptyList()) }
     var trainRunDays by remember { mutableStateOf(127) }
     var timetableEstimate by remember { mutableStateOf<TimetablePositionEstimate?>(null) }
+    var crowdsourcedPosition by remember(trainNo) { mutableStateOf<CrowdsourcedRoutePosition?>(null) }
     var clockNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     var coaches by remember { mutableStateOf<List<String>>(emptyList()) }
     var coachReversed by remember { mutableStateOf(false) }
-    var shareLiveStatus by remember { mutableStateOf(false) }
+    var shareLiveStatus by remember(trainNo) { mutableStateOf(false) }
+    var pendingShareOptIn by remember(trainNo) { mutableStateOf(false) }
     var alarmMode by remember { mutableStateOf(AlarmMode.DISTANCE_KM) }
     var alarmThreshold by remember { mutableStateOf(15) }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
@@ -190,6 +207,22 @@ fun LiveTrackerScreen(
     var autoScrollToTrain by remember { mutableStateOf(true) }
     var autoStartAttemptedTrainNo by remember { mutableIntStateOf(0) }
     val timelineListState = rememberLazyListState()
+
+    LaunchedEffect(trainNo, trackingState.trainNo, trackingState.isTracking, trackingState.isSharingLiveStatus) {
+        shareLiveStatus = trackingState.isTracking &&
+            trackingState.trainNo == trainNo &&
+            trackingState.isSharingLiveStatus
+    }
+
+    LaunchedEffect(timelineListState) {
+        timelineListState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start) {
+                // A deliberate user drag temporarily suspends auto-follow so the
+                // origin and destination remain freely browsable while the train moves.
+                autoScrollToTrain = false
+            }
+        }
+    }
 
     LaunchedEffect(trainNo) {
         if (trainNo > 0) {
@@ -215,51 +248,123 @@ fun LiveTrackerScreen(
     val maxKm = stops.lastOrNull()?.distanceKm ?: 0.0
 
     LaunchedEffect(trainNo, stops, trainRunDays) {
-        var lastEstimateAtMs = 0L
         while (true) {
             val now = System.currentTimeMillis()
             clockNowMs = now
-            if (lastEstimateAtMs == 0L || now - lastEstimateAtMs >= 30_000L) {
-                val scheduledStops = stops.map { stop ->
-                    TimetableSchedulePoint(
-                        stationCode = stop.stationCode,
-                        stationName = stop.stationName,
-                        arrivalMin = stop.arrivalMin,
-                        departureMin = stop.departureMin,
-                        distanceKm = stop.distanceKm
-                    )
-                }
-                timetableEstimate = TimetablePositionEstimator.estimate(
-                    stops = scheduledStops,
-                    runDays = trainRunDays,
-                    nowMs = now
+            val scheduledStops = stops.map { stop ->
+                TimetableSchedulePoint(
+                    stationCode = stop.stationCode,
+                    stationName = stop.stationName,
+                    arrivalMin = stop.arrivalMin,
+                    departureMin = stop.departureMin,
+                    distanceKm = stop.distanceKm
                 )
-                lastEstimateAtMs = now
             }
-            kotlinx.coroutines.delay(1_000L)
+            // Re-evaluate on each IST clock tick so the bottom distance-to-next-stop
+            // readout continues counting down during timetable-only operation.
+            timetableEstimate = TimetablePositionEstimator.estimate(
+                stops = scheduledStops,
+                runDays = trainRunDays,
+                nowMs = now
+            )
+            delay(1_000L)
         }
     }
 
-    val hasFreshLivePosition = trackingState.isTracking &&
+    LaunchedEffect(trainNo, stops) {
+        if (trainNo <= 0 || stops.size < 2) {
+            crowdsourcedPosition = null
+            return@LaunchedEffect
+        }
+
+        val route = stops.map { stop ->
+            StationRoutePoint(
+                stationCode = stop.stationCode,
+                stationName = stop.stationName,
+                latitude = stop.stationLat,
+                longitude = stop.stationLon,
+                distanceKm = stop.distanceKm
+            )
+        }
+        while (true) {
+            val now = System.currentTimeMillis()
+            val current = TelephonyTrackerService.state.value
+            val fixAgeMs = now - current.lastLiveFixAtMs
+            val hasFreshDeviceFix = current.isTracking && current.trainNo == trainNo &&
+                current.locationSource in setOf("GPS", "CELL-ID") &&
+                current.lastLiveFixAtMs > 0L &&
+                fixAgeMs in 0L..DEVICE_FIX_STALE_MS
+            val hasFreshServiceCrowd = current.isTracking && current.trainNo == trainNo &&
+                current.locationSource == "CROWDSOURCED" &&
+                current.lastLiveFixAtMs > 0L &&
+                fixAgeMs in 0L..CROWD_FIX_STALE_MS
+
+            if (hasFreshDeviceFix || hasFreshServiceCrowd) {
+                crowdsourcedPosition = null
+            } else {
+                // Read-only recent opt-in pings remain available even when the rider
+                // declines device location permission and the foreground service cannot start.
+                val crowd = syncClient.fetchLatestCrowdsourcedPosition(
+                    trainNo = trainNo,
+                    sinceMs = now - CROWD_FIX_STALE_MS
+                )
+                val isRecent = crowd != null &&
+                    crowd.reportedAtMs <= now &&
+                    now - crowd.reportedAtMs in 0L..CROWD_FIX_STALE_MS &&
+                    (current.lastLiveFixAtMs <= 0L || crowd.reportedAtMs > current.lastLiveFixAtMs)
+                val snapped = if (isRecent) {
+                    HybridLocationMatcher.snapToRoute(
+                        latitude = crowd!!.latitude,
+                        longitude = crowd.longitude,
+                        route = route
+                    )
+                } else null
+                crowdsourcedPosition = snapped?.let {
+                    CrowdsourcedRoutePosition(
+                        distanceKm = it.routeDistanceKm,
+                        nearestStationCode = it.nearestStationCode,
+                        reportedAtMs = crowd!!.reportedAtMs
+                    )
+                }
+            }
+            delay(CROWD_POLL_INTERVAL_MS)
+        }
+    }
+
+    val trackingFixAgeMs = clockNowMs - trackingState.lastLiveFixAtMs
+    val hasFreshDevicePosition = trackingState.isTracking &&
         trackingState.trainNo == trainNo &&
-        trackingState.locationSource in setOf("GPS", "CELL-ID", "CROWDSOURCED") &&
+        trackingState.locationSource in setOf("GPS", "CELL-ID") &&
         trackingState.lastLiveFixAtMs > 0L &&
-        clockNowMs - trackingState.lastLiveFixAtMs <= 3 * 60_000L
+        trackingFixAgeMs in 0L..DEVICE_FIX_STALE_MS
+    val hasFreshServiceCrowdPosition = trackingState.isTracking &&
+        trackingState.trainNo == trainNo &&
+        trackingState.locationSource == "CROWDSOURCED" &&
+        trackingState.lastLiveFixAtMs > 0L &&
+        trackingFixAgeMs in 0L..CROWD_FIX_STALE_MS
+    val hasFreshLivePosition = hasFreshDevicePosition || hasFreshServiceCrowdPosition
+    val hasFreshDirectCrowdPosition = !hasFreshDevicePosition &&
+        !hasFreshServiceCrowdPosition &&
+        crowdsourcedPosition != null &&
+        clockNowMs - crowdsourcedPosition!!.reportedAtMs in 0L..CROWD_FIX_STALE_MS
     val liveFixAgeMs = if (hasFreshLivePosition) {
-        (clockNowMs - trackingState.lastLiveFixAtMs).coerceIn(0L, 3 * 60_000L)
+        trackingFixAgeMs.coerceAtLeast(0L)
     } else 0L
     val shortDeadReckoningKm = if (hasFreshLivePosition && trackingState.speedKmh > 0) {
         trackingState.speedKmh * (liveFixAgeMs / 3_600_000.0)
     } else 0.0
     val displayedKm = when {
-        hasFreshLivePosition -> trackingState.currentKm + shortDeadReckoningKm
+        hasFreshDevicePosition || hasFreshServiceCrowdPosition ->
+            trackingState.currentKm + shortDeadReckoningKm
+        hasFreshDirectCrowdPosition -> crowdsourcedPosition!!.distanceKm
         timetableEstimate != null -> timetableEstimate!!.distanceKm
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> trackingState.currentKm
         else -> 0.0
     }.coerceIn(0.0, maxKm.coerceAtLeast(0.0))
     val displayedSource = when {
-        hasFreshLivePosition -> trackingState.locationSource
+        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.locationSource
+        hasFreshDirectCrowdPosition -> "CROWDSOURCED"
         timetableEstimate != null -> "TIMETABLE"
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> "DEAD-RECKONING"
@@ -273,6 +378,16 @@ fun LiveTrackerScreen(
         "TIMETABLE-NO-RUN" -> "Timetable · No active run"
         "DEAD-RECKONING" -> "Estimated (Dead Reckoning)"
         else -> displayedSource
+    }
+    val nearestRouteStationCode = when {
+        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.nearestStationCode
+        hasFreshDirectCrowdPosition -> crowdsourcedPosition?.nearestStationCode
+        else -> timetableEstimate?.stationCode
+    }
+    val activePositionTimestampMs = when {
+        hasFreshDevicePosition || hasFreshServiceCrowdPosition -> trackingState.lastLiveFixAtMs
+        hasFreshDirectCrowdPosition -> crowdsourcedPosition?.reportedAtMs ?: 0L
+        else -> 0L
     }
     val currentStopIndex = stops.indexOfFirst { it.distanceKm >= displayedKm }
         .let { if (it == -1 && stops.isNotEmpty()) stops.lastIndex else it }
@@ -303,15 +418,21 @@ fun LiveTrackerScreen(
     val hiddenStopCount = (stops.size - visibleStopIndices.size).coerceAtLeast(0)
     val nextStop = stops.firstOrNull { it.distanceKm > displayedKm + 0.05 } ?: stops.lastOrNull()
     val distanceToNextStopKm = nextStop?.let { (it.distanceKm - displayedKm).coerceAtLeast(0.0) } ?: 0.0
-    val freshnessLabel = if (hasFreshLivePosition) {
-        "Updated ${((clockNowMs - trackingState.lastLiveFixAtMs).coerceAtLeast(0L) / 1000L)}s ago"
+    val freshnessLabel = if (hasFreshLivePosition || hasFreshDirectCrowdPosition) {
+        "Updated ${((clockNowMs - activePositionTimestampMs).coerceAtLeast(0L) / 1000L)}s ago"
     } else if (timetableEstimate != null) {
         "Offline timetable · refreshed now"
     } else {
         "No current position"
     }
-    val scheduleVarianceMinutes = if (hasFreshLivePosition && timetableEstimate != null && trackingState.speedKmh > 0) {
-        ((timetableEstimate!!.distanceKm - trackingState.currentKm) / trackingState.speedKmh * 60.0).roundToInt()
+    val scheduleVarianceMinutes = if (
+        (hasFreshLivePosition || hasFreshDirectCrowdPosition) &&
+        timetableEstimate != null &&
+        (trackingState.speedKmh > 0 || hasFreshDirectCrowdPosition)
+    ) {
+        val actualKm = if (hasFreshDirectCrowdPosition) crowdsourcedPosition!!.distanceKm else trackingState.currentKm
+        val effectiveSpeed = trackingState.speedKmh.coerceAtLeast(1)
+        ((timetableEstimate!!.distanceKm - actualKm) / effectiveSpeed * 60.0).roundToInt()
     } else null
     val delayLabel = when {
         scheduleVarianceMinutes == null -> "Delay unavailable"
@@ -346,9 +467,14 @@ fun LiveTrackerScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (permissions.values.any { it }) {
-            startTrackingNow()
+            val shouldShare = pendingShareOptIn || shareLiveStatus
+            pendingShareOptIn = false
+            shareLiveStatus = shouldShare
+            startTrackingNow(shareOptIn = shouldShare)
         } else {
-            statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; saved PNRs remain local."
+            pendingShareOptIn = false
+            shareLiveStatus = false
+            statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; read-only community and timetable estimates can still be shown."
         }
     }
 
@@ -411,7 +537,7 @@ fun LiveTrackerScreen(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
-                    (if (hasFreshLivePosition) trackingState.nearestStationCode else timetableEstimate?.stationCode)?.let { stationCode ->
+                    nearestRouteStationCode?.let { stationCode ->
                         Text(
                             text = "Nearest route station: $stationCode",
                             style = MaterialTheme.typography.labelSmall,
@@ -425,7 +551,7 @@ fun LiveTrackerScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (hasFreshLivePosition) "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered" else if (timetableEstimate != null) "Position estimated from the offline DataMeet timetable in IST." else if (displayedSource == "DEAD-RECKONING") "Position extrapolated from the last local fix." else "No active run at the current IST time.",
+                        text = if (hasFreshDevicePosition) "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered" else if (hasFreshServiceCrowdPosition || hasFreshDirectCrowdPosition) "Position matched from a recent rider opt-in ping; your own location is not required to read it." else if (timetableEstimate != null) "Position estimated from the offline DataMeet timetable in IST." else if (displayedSource == "DEAD-RECKONING") "Position extrapolated from the last local fix." else "No active run at the current IST time.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -820,8 +946,8 @@ fun LiveTrackerScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(
                         onClick = {
-                            shareLiveStatus = true
                             if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                shareLiveStatus = true
                                 context.startService(
                                     Intent(context, TelephonyTrackerService::class.java).apply {
                                         action = TelephonyTrackerService.ACTION_UPDATE_SHARING
@@ -829,8 +955,12 @@ fun LiveTrackerScreen(
                                     }
                                 )
                             } else if (locationProvider.hasLocationPermission()) {
+                                shareLiveStatus = true
                                 startTrackingNow(shareOptIn = true)
                             } else {
+                                // Do not visually or functionally opt in until the rider
+                                // grants the location permission needed for their own pings.
+                                pendingShareOptIn = true
                                 showLocationDisclosure = true
                             }
                             statusFeedback = "Live sharing is opt-in. You can turn it off by choosing No."
@@ -839,6 +969,7 @@ fun LiveTrackerScreen(
                     TextButton(
                         onClick = {
                             shareLiveStatus = false
+                            pendingShareOptIn = false
                             if (trackingState.isTracking && trackingState.trainNo == trainNo) {
                                 context.startService(
                                     Intent(context, TelephonyTrackerService::class.java).apply {
@@ -904,7 +1035,13 @@ fun LiveTrackerScreen(
 
     if (showLocationDisclosure) {
         AlertDialog(
-            onDismissRequest = { showLocationDisclosure = false },
+            onDismissRequest = {
+                showLocationDisclosure = false
+                if (pendingShareOptIn) {
+                    pendingShareOptIn = false
+                    shareLiveStatus = false
+                }
+            },
             title = { Text("Enable location for hybrid tracking?") },
             text = {
                 Text(
@@ -925,7 +1062,13 @@ fun LiveTrackerScreen(
                 }) { Text("Continue") }
             },
             dismissButton = {
-                TextButton(onClick = { showLocationDisclosure = false }) { Text("Not now") }
+                TextButton(onClick = {
+                    showLocationDisclosure = false
+                    if (pendingShareOptIn) {
+                        pendingShareOptIn = false
+                        shareLiveStatus = false
+                    }
+                }) { Text("Not now") }
             }
         )
     }

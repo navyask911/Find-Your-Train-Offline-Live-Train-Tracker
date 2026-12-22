@@ -60,7 +60,8 @@ data class LiveTrackingState(
     val activeAlarmStation: String? = null,
     val locationSource: String = "CELL-ID",
     val nearestStationCode: String? = null,
-    val lastLiveFixAtMs: Long = 0L
+    val lastLiveFixAtMs: Long = 0L,
+    val isSharingLiveStatus: Boolean = false
 )
 
 /**
@@ -171,6 +172,9 @@ class TelephonyTrackerService : Service() {
                 if (!shareLiveStatusOptIn) {
                     lastSharedPingTimestampMs = System.currentTimeMillis()
                 }
+                if (_state.value.isTracking && _state.value.trainNo == activeTrainNo) {
+                    updateState(isDeadReckoning = _state.value.isDeadReckoning)
+                }
             }
 
             ACTION_MANUAL_REPORT -> {
@@ -260,14 +264,11 @@ class TelephonyTrackerService : Service() {
         if (locationListener != null) return
         val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
-        val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!hasFine && !hasCoarse) return
+        if (!hasFine) return
 
-        val providers = buildList {
-            if (hasFine) add(LocationManager.GPS_PROVIDER)
-            add(LocationManager.NETWORK_PROVIDER)
-        }.filter { provider ->
+        // Only label true GPS-provider fixes as "Live (GPS)". Android's
+        // NETWORK_PROVIDER can be cell/network-assisted and must not be presented as GPS.
+        val providers = listOf(LocationManager.GPS_PROVIDER).filter { provider ->
             runCatching { locationManager.isProviderEnabled(provider) }.getOrDefault(false)
         }
         if (providers.isEmpty()) return
@@ -590,7 +591,8 @@ class TelephonyTrackerService : Service() {
             activeAlarmStation = alarmConfig?.stationCode,
             locationSource = locationSource,
             nearestStationCode = nearestStationCode,
-            lastLiveFixAtMs = lastLiveLocationTimestampMs
+            lastLiveFixAtMs = lastLiveLocationTimestampMs,
+            isSharingLiveStatus = shareLiveStatusOptIn
         )
     }
 

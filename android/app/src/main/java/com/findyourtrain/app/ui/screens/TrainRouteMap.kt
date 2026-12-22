@@ -26,9 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
@@ -58,13 +56,21 @@ fun TrainRouteMap(stops: List<StopWithStationRow>, currentKm: Double, delayLabel
         animationSpec = tween(850),
         label = "route-map-train-marker"
     )
-    val routeColor = MaterialTheme.colorScheme.primary
-    val stationColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val routeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)
+    val passedRouteColor = MaterialTheme.colorScheme.primary
+    val currentRouteColor = MaterialTheme.colorScheme.tertiary
+    val passedStationColor = MaterialTheme.colorScheme.primary
+    val upcomingStationColor = MaterialTheme.colorScheme.onSurfaceVariant
     val trainColor = MaterialTheme.colorScheme.tertiary
     val markerInnerColor = MaterialTheme.colorScheme.surface
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Scheduled station route", style = MaterialTheme.typography.titleSmall)
+        Text("Offline station-to-station route", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "The polyline follows geocoded stops in the bundled timetable; the live marker moves along this route.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (route.size < 2) {
             Text(
                 "This route has insufficient station coordinates for a map preview.",
@@ -90,25 +96,37 @@ fun TrainRouteMap(stops: List<StopWithStationRow>, currentKm: Double, delayLabel
             ) {
                 val points = projectedRoutePoints(route, size.width, size.height)
                 if (points.size >= 2) {
-                    val path = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        points.drop(1).forEach { lineTo(it.x, it.y) }
+                    val markerDistance = route.first().distanceKm + totalDistance * animatedProgress
+                    val segmentStart = route.indexOfLast { it.distanceKm <= markerDistance }
+                        .coerceIn(0, route.lastIndex - 1)
+                    // Draw each route segment with passed/current/upcoming styling while
+                    // retaining one continuous station-to-station polyline.
+                    for (index in 0 until points.lastIndex) {
+                        val segmentColor = when {
+                            index < segmentStart -> passedRouteColor
+                            index == segmentStart -> currentRouteColor
+                            else -> routeColor
+                        }
+                        drawLine(
+                            color = segmentColor,
+                            start = points[index],
+                            end = points[index + 1],
+                            strokeWidth = 5.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
                     }
-                    drawPath(
-                        path = path,
-                        color = routeColor,
-                        style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-                    )
                     points.forEachIndexed { index, point ->
+                        val stationColor = when {
+                            index < segmentStart -> passedStationColor
+                            index == segmentStart || index == segmentStart + 1 -> currentRouteColor
+                            else -> upcomingStationColor
+                        }
                         drawCircle(
                             color = stationColor,
                             radius = if (index == 0 || index == points.lastIndex) 7.dp.toPx() else 4.dp.toPx(),
                             center = point
                         )
                     }
-                    val markerDistance = route.first().distanceKm + totalDistance * animatedProgress
-                    val segmentStart = route.indexOfLast { it.distanceKm <= markerDistance }
-                        .coerceIn(0, route.lastIndex - 1)
                     val a = route[segmentStart]
                     val b = route[segmentStart + 1]
                     val segmentLength = (b.distanceKm - a.distanceKm).coerceAtLeast(0.001)
