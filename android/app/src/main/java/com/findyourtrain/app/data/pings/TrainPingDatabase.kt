@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [TrainPingOutboxEntity::class, TrainPingObservationStateEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class TrainPingDatabase : RoomDatabase() {
     abstract fun dao(): TrainPingDao

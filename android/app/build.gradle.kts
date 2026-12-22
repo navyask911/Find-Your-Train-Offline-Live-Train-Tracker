@@ -5,6 +5,11 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Export versioned Room database schemas into the source-controlled schema directory.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Supabase publishable keys are intended for client-side use. Never pass a
 // Supabase secret/service-role key through these BuildConfig fields.
 fun String.asBuildConfigLiteral(): String {

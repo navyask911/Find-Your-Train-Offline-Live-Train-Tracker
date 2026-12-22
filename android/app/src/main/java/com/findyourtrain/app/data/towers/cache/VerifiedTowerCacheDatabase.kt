@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [VerifiedTowerCacheEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class VerifiedTowerCacheDatabase : RoomDatabase() {
     abstract fun dao(): VerifiedTowerCacheDao
