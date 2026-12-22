@@ -779,9 +779,9 @@ The gated target reduces raw ping inserts by 90% against this deliberately simpl
 
 | Installed users | Snapshot egress/month | DB bundle egress/month | Estimated total Storage egress/month |
 |---:|---:|---:|---:|
-| 10,000 | 2.93 GiB | 0.78 GiB | **3.71 GiB** |
-| 100,000 | 29.30 GiB | 7.81 GiB | **37.11 GiB** |
-| 1,000,000 | 292.97 GiB | 78.13 GiB | **371.09 GiB (about 0.36 TiB)** |
+| 10,000 | 2.93 GiB | 7.81 GiB | **10.74 GiB** |
+| 100,000 | 29.30 GiB | 78.13 GiB | **107.42 GiB** |
+| 1,000,000 | 292.97 GiB | 781.25 GiB | **1,074.22 GiB (about 1.05 TiB)** |
 
 These egress values scale linearly with the assumed 1% cohorts. If every installation fetches snapshots daily or receives each DB release, actual egress will be substantially higher. The 10k scenario is already material against Free-tier bandwidth allowances; the 100k and 1M scenarios are not Free-tier operating targets. Validate actual gzip sizes and CDN/cache counters with a staged rollout, and pause or reduce refreshes before quotas are exhausted.
 
