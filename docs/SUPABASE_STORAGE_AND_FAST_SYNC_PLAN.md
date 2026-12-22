@@ -2,11 +2,11 @@
 
 © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved
 
-**Repository:** \`navyask911/Find-Your-Train-Offline-Live-Train-Tracker\`  
-**Target Supabase project:** \`iqkglamxzvjgjuntojgg\`  
+**Repository:** `navyask911/Find-Your-Train-Offline-Live-Train-Tracker`  
+**Target Supabase project:** `iqkglamxzvjgjuntojgg`  
 **Status:** Architecture proposal only. No bucket, SQL migration, Android implementation, or workflow change is included in this commit.
 
-This plan preserves the proprietary software license, the offline-first Android model, the personal-data boundary around \`user_data.db\`, and the ad-free NTES screen.
+This plan preserves the proprietary software license, the offline-first Android model, the personal-data boundary around `user_data.db`, and the ad-free NTES screen.
 
 ---
 
@@ -14,7 +14,7 @@ This plan preserves the proprietary software license, the offline-first Android 
 
 1. Move static downloadable bundles and small global snapshots from public GitHub Release assets to a public-read Supabase Storage bucket. This removes the Android updater's runtime dependency on public GitHub Release URLs and makes a later GitHub repository-private transition possible.
 2. Keep mutable crowdsourced live reports in Supabase Postgres, accessed through the existing row-level policies and RPCs. Keep public static snapshot reads out of repeated Postgres queries.
-3. Keep \`user_data.db\` on the device only. Its current \`saved_pnrs\`, \`saved_live_trains\`, and \`recent_searches\` tables are not uploaded, queried remotely, exported, or replaced by a timetable update.
+3. Keep `user_data.db` on the device only. Its current `saved_pnrs`, `saved_live_trains`, and `recent_searches` tables are not uploaded, queried remotely, exported, or replaced by a timetable update.
 4. For a timetable miss or obsolete train number, show an ad-free fallback. The user opens official NTES in an external browser, manually enters/pastes the details they choose to provide, and saves the route locally first.
 5. Community correction submission is optional and separate from local save. Every remote correction remains pending until a human verifies it. No client can publish or promote its own correction.
 6. No scraping, DOM inspection, HTML extraction, headless browser, WebView, iframe, captcha automation, or automatic form submission is permitted.
@@ -23,21 +23,21 @@ This plan preserves the proprietary software license, the offline-first Android 
 
 ## 2. Current repository facts
 
-The design is based on the current \`main\` implementation:
+The design is based on the current `main` implementation:
 
 | Existing component | Current behaviour | Planned integration |
 |---|---|---|
-| \`DatabaseUpdater.kt\` | Reads the default manifest URL from the public \`ci-latest\` GitHub Release. It currently constructs the timetable/tower asset URLs from a hardcoded GitHub Release base URL instead of using the URL fields supplied in the manifest. It verifies compressed SHA-256 and atomically swaps the database files. | Teach the updater to consume validated Storage URLs from the manifest, while preserving a temporary GitHub fallback during migration. |
-| \`TimetableDatabase\` / \`timetable.db\` | Offline train, station, schedule and platform reference data. | Continue to own the main offline timetable; never store personal journey data here. |
-| \`TowersDatabase\` / \`towers.db\` | Offline cell-tower lookup data. | Continue to own the main offline tower data. |
-| \`UserDataDatabase\` / \`user_data.db\` | Room database, currently version 2, with \`saved_pnrs\`, \`saved_live_trains\`, and \`recent_searches\`. | Remain device-only. Any future manual-route table is an additive local Room migration, not a cloud sync feature. |
-| \`SupabaseSyncClient.kt\` | Uses the client-safe publishable key. Sends opt-in cell pings, manual station reports, and platform reports; fetches live positions and aggregate platform-report results. It does not accept or serialize \`user_data.db\`. | Add only narrowly scoped community-submission support after the SQL and privacy review. Do not pass the local database or raw pasted text to this client. |
-| \`get_recent_platform_reports\` | Aggregate-only RPC returning platform, report count and last report time. | Continue using this for on-demand pending-report aggregates. Never select \`reporter_hash\` from the client. |
-| \`ExternalBrowserLauncher.kt\` | Uses Chrome Custom Tabs and an \`ACTION_VIEW\` fallback. Defines the official NTES URL. | Reuse it for the missing-train fallback; do not add an embedded browser. |
-| \`SearchScreen.kt\` | Performs local timetable train searches and displays the results. | Add the missing/outdated-number fallback card in a later Android-only implementation. |
-| \`PlatformConsensus.kt\` | Treats a user-confirmed platform as fresh for seven days. | Use the same freshness rule when applying a static consensus snapshot. |
+| `DatabaseUpdater.kt` | Reads the default manifest URL from the public `ci-latest` GitHub Release. It currently constructs the timetable/tower asset URLs from a hardcoded GitHub Release base URL instead of using the URL fields supplied in the manifest. It verifies compressed SHA-256 and atomically swaps the database files. | Teach the updater to consume validated Storage URLs from the manifest, while preserving a temporary GitHub fallback during migration. |
+| `TimetableDatabase` / `timetable.db` | Offline train, station, schedule and platform reference data. | Continue to own the main offline timetable; never store personal journey data here. |
+| `TowersDatabase` / `towers.db` | Offline cell-tower lookup data. | Continue to own the main offline tower data. |
+| `UserDataDatabase` / `user_data.db` | Room database, currently version 2, with `saved_pnrs`, `saved_live_trains`, and `recent_searches`. | Remain device-only. Any future manual-route table is an additive local Room migration, not a cloud sync feature. |
+| `SupabaseSyncClient.kt` | Uses the client-safe publishable key. Sends opt-in cell pings, manual station reports, and platform reports; fetches live positions and aggregate platform-report results. It does not accept or serialize `user_data.db`. | Add only narrowly scoped community-submission support after the SQL and privacy review. Do not pass the local database or raw pasted text to this client. |
+| `get_recent_platform_reports` | Aggregate-only RPC returning platform, report count and last report time. | Continue using this for on-demand pending-report aggregates. Never select `reporter_hash` from the client. |
+| `ExternalBrowserLauncher.kt` | Uses Chrome Custom Tabs and an `ACTION_VIEW` fallback. Defines the official NTES URL. | Reuse it for the missing-train fallback; do not add an embedded browser. |
+| `SearchScreen.kt` | Performs local timetable train searches and displays the results. | Add the missing/outdated-number fallback card in a later Android-only implementation. |
+| `PlatformConsensus.kt` | Treats a user-confirmed platform as fresh for seven days. | Use the same freshness rule when applying a static consensus snapshot. |
 
-The checked-in Android build workflow is currently \`workflow_dispatch\` only. Keep it that way. This documentation change must not dispatch it.
+The checked-in Android build workflow is currently `workflow_dispatch` only. Keep it that way. This documentation change must not dispatch it.
 
 ## 3. Target architecture
 
@@ -87,11 +87,11 @@ flowchart TB
 
 | Data layer | Destination | Authoritative purpose |
 |---|---|---|
-| \`timetable.db.gz\`, \`towers.db.gz\`, \`manifest.json\` | Supabase Storage | Versioned static offline database distribution. |
-| \`platform_consensus_snapshot.json.gz\`, \`renumbered_trains.json\` | Supabase Storage | Small, cacheable global read models for fast offline/low-query lookup. |
-| \`train_pings\`, \`manual_reports\`, \`platform_reports\`, \`platform_consensus\` | Supabase Postgres | Mutable crowdsourced writes, short-window reports, current consensus and RPC reads. |
-| \`community_train_submissions\` | Supabase Postgres, private to moderators | Untrusted, pending user corrections. Never a source for app display until independently reviewed and promoted. |
-| \`saved_pnrs\`, \`saved_live_trains\`, \`recent_searches\`, and future locally saved manual routes | Local \`user_data.db\` only | Personal journey and user-entered route records. No cloud path. |
+| `timetable.db.gz`, `towers.db.gz`, `manifest.json` | Supabase Storage | Versioned static offline database distribution. |
+| `platform_consensus_snapshot.json.gz`, `renumbered_trains.json` | Supabase Storage | Small, cacheable global read models for fast offline/low-query lookup. |
+| `train_pings`, `manual_reports`, `platform_reports`, `platform_consensus` | Supabase Postgres | Mutable crowdsourced writes, short-window reports, current consensus and RPC reads. |
+| `community_train_submissions` | Supabase Postgres, private to moderators | Untrusted, pending user corrections. Never a source for app display until independently reviewed and promoted. |
+| `saved_pnrs`, `saved_live_trains`, `recent_searches`, and future locally saved manual routes | Local `user_data.db` only | Personal journey and user-entered route records. No cloud path. |
 
 **Important:** a public Storage object is publicly readable by anyone who has its URL. Only non-personal, approved, distributable assets belong in this bucket. A public bucket is not a place to store personal backups or pending user submissions.
 
@@ -110,7 +110,7 @@ References:
 
 ### 4.1 Storage budget
 
-The actual compressed bundle sizes must be measured by the publishing pipeline before upload. The repository currently contains uncompressed SQLite assets of approximately 17.8 MiB for \`timetable.db\` and 74.7 MiB for \`towers.db\`; their exact gzip sizes have not been measured in this planning change.
+The actual compressed bundle sizes must be measured by the publishing pipeline before upload. The repository currently contains uncompressed SQLite assets of approximately 17.8 MiB for `timetable.db` and 74.7 MiB for `towers.db`; their exact gzip sizes have not been measured in this planning change.
 
 | Object class | Target per current version | Retention | Maximum planned allocation |
 |---|---:|---:|---:|
@@ -146,23 +146,23 @@ Recommended client policy:
 
 Postgres stores only live/curated relational state and pending corrections. Do not store copies of timetable.db, towers.db, JSON snapshots, or personal journeys in Postgres.
 
-Existing cleanup helper \`cleanup_old_pings()\` deletes:
-- \`train_pings\` older than 48 hours;
-- \`manual_reports\` older than 48 hours;
-- \`platform_reports\` older than 30 days.
+Existing cleanup helper `cleanup_old_pings()` deletes:
+- `train_pings` older than 48 hours;
+- `manual_reports` older than 48 hours;
+- `platform_reports` older than 30 days.
 
-The function exists in \`supabase/schema.sql\`, but its presence alone does not schedule it. After verifying it exists in the target project, schedule it once daily (for example, 03:15 UTC) using Supabase Cron / pg_cron. Confirm the schedule succeeds and inspect table size and row counts periodically. Do not delete \`platform_consensus\` as part of raw-report cleanup unless a separate retention policy is approved.
+The function exists in `supabase/schema.sql`, but its presence alone does not schedule it. After verifying it exists in the target project, schedule it once daily (for example, 03:15 UTC) using Supabase Cron / pg_cron. Confirm the schedule succeeds and inspect table size and row counts periodically. Do not delete `platform_consensus` as part of raw-report cleanup unless a separate retention policy is approved.
 
 Pending community submissions should be reviewed regularly. Retain a bounded moderation queue; delete or archive rejected/duplicate rows after a documented retention period (suggested 90 days). Approved facts should be promoted into the normal reviewed data pipeline, not served directly from the submission table.
 
 ## 5. Storage bucket and exact object layout
 
-Create one bucket in project \`iqkglamxzvjgjuntojgg\`:
+Create one bucket in project `iqkglamxzvjgjuntojgg`:
 
-- **Bucket ID:** \`fytt-public-assets\`
+- **Bucket ID:** `fytt-public-assets`
 - **Public bucket:** enabled for read/download only.
 - **Client upload/update/delete:** disabled. No anonymous object-write policy.
-- **Allowed content types:** \`application/json\`, \`application/gzip\`, and \`application/octet-stream\` where the dashboard requires an allow-list.
+- **Allowed content types:** `application/json`, `application/gzip`, and `application/octet-stream` where the dashboard requires an allow-list.
 - **Maximum upload size:** Free projects' global maximum individual upload is 50 MB. Set this bucket's limit to 50 MB or lower and enforce a per-object publisher check. Use resumable/TUS uploads for files larger than 6 MB.
 
 Exact folder layout:
@@ -189,12 +189,12 @@ Replace version and SHA directory values on every publish. Never overwrite an im
 
 | Object | Suggested Cache-Control on upload | Reason |
 |---|---|---|
-| \`manifests/manifest.json\` | \`public, max-age=60\` | Small mutable pointer. Clients can discover a new generation without keeping an old pointer for a long time. |
-| Versioned DB bundles | \`public, max-age=31536000, immutable\` | Content-addressed path never changes. |
-| Versioned platform snapshot | \`public, max-age=31536000, immutable\` | Content-addressed path never changes. |
-| Versioned renumbered-train map | \`public, max-age=31536000, immutable\` | Content-addressed path never changes. |
+| `manifests/manifest.json` | `public, max-age=60` | Small mutable pointer. Clients can discover a new generation without keeping an old pointer for a long time. |
+| Versioned DB bundles | `public, max-age=31536000, immutable` | Content-addressed path never changes. |
+| Versioned platform snapshot | `public, max-age=31536000, immutable` | Content-addressed path never changes. |
+| Versioned renumbered-train map | `public, max-age=31536000, immutable` | Content-addressed path never changes. |
 
-For \`.gz\` files, use the object content type \`application/gzip\`. Treat the gzip file as the response payload and let the Android updater decompress it. Do not set an HTTP \`Content-Encoding: gzip\` that causes a client/network stack to transparently decompress the response before the app's gzip validation step.
+For `.gz` files, use the object content type `application/gzip`. Treat the gzip file as the response payload and let the Android updater decompress it. Do not set an HTTP `Content-Encoding: gzip` that causes a client/network stack to transparently decompress the response before the app's gzip validation step.
 
 Supabase CDN nodes can evict objects; a long cache duration is not a guarantee that every regional edge will always have a warm copy. On Free, do not rely on Pro-only Smart CDN automatic revalidation. Versioned paths plus a short-lived manifest are the safe cache-invalidation strategy.
 
@@ -241,15 +241,15 @@ Keep the existing timetable/tower version and SHA fields for compatibility. Add 
 }
 ~~~
 
-The \`size_bytes\` values are populated with actual artifact sizes during publishing; zero is only a placeholder in this contract example. All SHA values must be calculated from the exact bytes the client will download.
+The `size_bytes` values are populated with actual artifact sizes during publishing; zero is only a placeholder in this contract example. All SHA values must be calculated from the exact bytes the client will download.
 
 ### 6.2 Updater change sequence
 
 1. Add a Supabase Storage manifest URL as the new default for the next Android app release. Keep the existing GitHub manifest URL as a migration fallback only while the repository is public.
-2. Update \`DbManifest\` to parse and require the v2 URL, size and SHA fields. Do not trust a URL merely because it came from JSON: require HTTPS, the exact project host \`iqkglamxzvjgjuntojgg.supabase.co\`, and the expected \`/storage/v1/object/public/fytt-public-assets/\` prefix. Reject arbitrary hosts, HTTP, unexpected paths, malformed SHA values and unreasonable sizes.
+2. Update `DbManifest` to parse and require the v2 URL, size and SHA fields. Do not trust a URL merely because it came from JSON: require HTTPS, the exact project host `iqkglamxzvjgjuntojgg.supabase.co`, and the expected `/storage/v1/object/public/fytt-public-assets/` prefix. Reject arbitrary hosts, HTTP, unexpected paths, malformed SHA values and unreasonable sizes.
 3. Resolve the URL from the validated manifest. Remove the hardcoded GitHub asset URL construction after the compatibility period. Do not use a URL from a user submission.
 4. Download to a temporary file. Enforce connect/read timeouts and a maximum byte count; verify exact compressed size and SHA-256; decompress to a second temporary file; verify non-zero size and SQLite integrity before swapping.
-5. Close the corresponding Room database, remove only that database's WAL/SHM files, preserve a rollback copy, and atomically replace only \`timetable.db\` or \`towers.db\`. Never touch \`user_data.db\`.
+5. Close the corresponding Room database, remove only that database's WAL/SHM files, preserve a rollback copy, and atomically replace only `timetable.db` or `towers.db`. Never touch `user_data.db`.
 6. Persist the new version and SHA only after a successful swap. On any network, gzip, size, checksum, SQLite, or rename failure, keep the last known-good file and its version.
 7. Keep the updater offline-safe: missing manifest or snapshot means continue with the bundled/cached data and show a non-blocking message.
 8. Download each global snapshot independently. A malformed platform snapshot must not block a timetable update; a malformed renumber map must not block a platform snapshot or database update.
@@ -260,7 +260,7 @@ The existing installed app contains a hardcoded GitHub Release manifest URL. Old
 
 Required order:
 
-1. Create the bucket and upload the current verified \`timetable.db.gz\`, \`towers.db.gz\`, and a valid v2 manifest while GitHub is still public.
+1. Create the bucket and upload the current verified `timetable.db.gz`, `towers.db.gz`, and a valid v2 manifest while GitHub is still public.
 2. Test the public Storage URLs from an Android device and verify every checksum and downloaded database.
 3. Ship a Play Store bridge release whose updater prefers Supabase and retains the public-GitHub fallback.
 4. Verify the bridge release can update both databases and snapshots from Storage on clean install, upgrade, and offline/retry scenarios.
@@ -275,7 +275,7 @@ The snapshots are read models, not a second source of truth. Postgres remains au
 
 ### 7.1 Platform consensus snapshot
 
-Build \`platform_consensus_snapshot.json.gz\` from the reviewed \`platform_consensus\` table. Include only fields needed to render a platform badge:
+Build `platform_consensus_snapshot.json.gz` from the reviewed `platform_consensus` table. Include only fields needed to render a platform badge:
 
 ~~~json
 {
@@ -296,16 +296,16 @@ Build \`platform_consensus_snapshot.json.gz\` from the reviewed \`platform_conse
 ~~~
 
 - Generate it only from Postgres consensus rows, not raw reporter identities.
-- Preserve the current seven-day freshness rule from \`PlatformConsensus\`.
-- Include no \`reporter_hash\`, phone number, user name, PNR, device identifier or raw submission content.
+- Preserve the current seven-day freshness rule from `PlatformConsensus`.
+- Include no `reporter_hash`, phone number, user name, PNR, device identifier or raw submission content.
 - Publish a new versioned object after a moderation/consensus promotion or on a modest scheduled cadence.
 - On the Android side, verify size and SHA, decompress, parse, and atomically replace the cached snapshot file.
-- Use this snapshot for fast startup/search display. Continue to use \`get_recent_platform_reports\` when the user opens a platform picker or requests current pending-report counts. Do not replace the existing server-side anti-spam/consensus RPC with client-side voting.
+- Use this snapshot for fast startup/search display. Continue to use `get_recent_platform_reports` when the user opens a platform picker or requests current pending-report counts. Do not replace the existing server-side anti-spam/consensus RPC with client-side voting.
 - Treat the snapshot as stale when the entry is older than seven days. Fall back to the existing local timetable estimate/OSM badge and, when online and appropriate, fetch the live aggregate RPC.
 
 ### 7.2 Renumbered train snapshot
 
-Publish \`renumbered_trains.json\` only after human review confirms the old-to-current mapping. Suggested structure:
+Publish `renumbered_trains.json` only after human review confirms the old-to-current mapping. Suggested structure:
 
 ~~~json
 {
@@ -343,13 +343,13 @@ A trusted publisher (a separate small data-publishing job or a controlled modera
 
 1. Query only the approved Postgres source tables/rows.
 2. Build deterministic JSON with stable ordering and a schema version.
-3. Compress the platform snapshot with gzip; leave \`renumbered_trains.json\` uncompressed as named.
+3. Compress the platform snapshot with gzip; leave `renumbered_trains.json` uncompressed as named.
 4. Calculate SHA-256 and byte counts after final serialization/compression.
 5. Upload immutable versioned objects with the specified content types/cache headers.
 6. Download the public URLs back and verify byte-for-byte checksums.
-7. Update \`manifests/manifest.json\` last.
+7. Update `manifests/manifest.json` last.
 
-Any future GitHub Actions publisher must be separate from \`.github/workflows/android-build.yml\`, must not run Gradle or assemble APK/AAB files, and must keep its upload credential in GitHub Secrets. Only the publisher may write to Storage; no Android client may upload or overwrite public snapshots. Avoid running a full offline-data/APK workflow just to publish a tiny snapshot.
+Any future GitHub Actions publisher must be separate from `.github/workflows/android-build.yml`, must not run Gradle or assemble APK/AAB files, and must keep its upload credential in GitHub Secrets. Only the publisher may write to Storage; no Android client may upload or overwrite public snapshots. Avoid running a full offline-data/APK workflow just to publish a tiny snapshot.
 
 ## 8. Missing or renumbered train: compliant user flow
 
@@ -357,7 +357,7 @@ Any future GitHub Actions publisher must be separate from \`.github/workflows/an
 
 When a numeric train search returns no local timetable record, check the local renumbered snapshot and then show an **ad-free fallback card**:
 
-- **Open on Official NTES** — open the fixed \`ExternalBrowserLauncher.OFFICIAL_NTES_URL\` through the existing Chrome Custom Tab / \`ACTION_VIEW\` path.
+- **Open on Official NTES** — open the fixed `ExternalBrowserLauncher.OFFICIAL_NTES_URL` through the existing Chrome Custom Tab / `ACTION_VIEW` path.
 - **Submit / Save Route Details** — open the app's native, paste-friendly route form.
 
 Keep the fallback card and this NTES path free of banner, interstitial, rewarded, native, or promotional ads. Do not route the user into an in-app WebView. Pressing Back/Close in the Custom Tab returns to the app's task.
@@ -378,11 +378,11 @@ Warn the user not to paste ticket, PNR, passenger, account or contact details. T
 
 ### 8.3 Save locally first
 
-The **Save Route Details** action commits immediately to the device, even when offline. The recommended later Room implementation is an additive local table such as \`manual_train_routes\` inside \`user_data.db\`, with route stops stored in a separate local child table or validated JSON payload.
+The **Save Route Details** action commits immediately to the device, even when offline. The recommended later Room implementation is an additive local table such as `manual_train_routes` inside `user_data.db`, with route stops stored in a separate local child table or validated JSON payload.
 
-- Preserve all existing \`saved_pnrs\`, \`saved_live_trains\` and \`recent_searches\` rows.
-- Use a new Room migration from version 2 to version 3; do not delete/recreate \`user_data.db\`.
-- Do not put manual personal route records into \`timetable.db\` or \`towers.db\`.
+- Preserve all existing `saved_pnrs`, `saved_live_trains` and `recent_searches` rows.
+- Use a new Room migration from version 2 to version 3; do not delete/recreate `user_data.db`.
+- Do not put manual personal route records into `timetable.db` or `towers.db`.
 - Resolve manually saved routes locally before showing the missing-train state again.
 - Track a manually saved train using its local stop sequence without pretending that the user-entered route is an official verified timetable.
 - Local save must succeed independently of network availability and independently of the optional community submission.
@@ -403,15 +403,15 @@ The app sends a typed allow-list payload containing only:
 
 Do not send the raw paste buffer, clipboard contents, PNR, passenger name, phone, account ID, Android ID, IMEI, advertising ID, or a device-derived hash. The proposed SQL intentionally has no reporter-hash or user-identity column.
 
-The current Supabase helper does not accept this payload. A future method must be narrow and typed; it must never accept a \`UserDataDatabase\`, a \`SavedPnrEntity\`, or an arbitrary \`JSONObject\` sourced from clipboard data. Network failure must leave the local route intact and allow the user to retry explicitly.
+The current Supabase helper does not accept this payload. A future method must be narrow and typed; it must never accept a `UserDataDatabase`, a `SavedPnrEntity`, or an arbitrary `JSONObject` sourced from clipboard data. Network failure must leave the local route intact and allow the user to retry explicitly.
 
-The anonymous insert does not make content trustworthy. A submission remains \`pending\`; it is not returned to other clients and cannot update the public snapshot until human verification.
+The anonymous insert does not make content trustworthy. A submission remains `pending`; it is not returned to other clients and cannot update the public snapshot until human verification.
 
 ## 9. Proposed additive SQL — moderation queue only
 
-**Proposal only. Do not run this SQL until the live project and the existing schema have been checked in project \`iqkglamxzvjgjuntojgg\`.** This creates only the new pending-correction table. It does not recreate or alter the existing live-report tables or RPCs.
+**Proposal only. Do not run this SQL until the live project and the existing schema have been checked in project `iqkglamxzvjgjuntojgg`.** This creates only the new pending-correction table. It does not recreate or alter the existing live-report tables or RPCs.
 
-The app uses the \`anon\` role because there are no user accounts. The table has RLS enabled, an insert-only policy for \`anon\`, and no \`SELECT\`, \`UPDATE\`, or \`DELETE\` permission or policy for public clients. The client can insert only the user-facing data columns. Moderation fields remain server-side.
+The app uses the `anon` role because there are no user accounts. The table has RLS enabled, an insert-only policy for `anon`, and no `SELECT`, `UPDATE`, or `DELETE` permission or policy for public clients. The client can insert only the user-facing data columns. Moderation fields remain server-side.
 
 ~~~sql
 create extension if not exists pgcrypto;
@@ -517,11 +517,11 @@ create policy community_train_submissions_anon_insert_pending
 
 ### 9.1 SQL security notes
 
-- There is deliberately no public raw \`SELECT\` policy and no \`SELECT\` grant. Do not add one to show a thank-you or pending queue in the app.
-- There is no public \`UPDATE\` or \`DELETE\` policy. A submitted row cannot promote itself or change its moderation state.
-- The client cannot set \`moderation_status\`, \`submitted_at\`, \`reviewed_at\`, or \`moderation_note\`; these are defaulted or moderator-controlled fields.
+- There is deliberately no public raw `SELECT` policy and no `SELECT` grant. Do not add one to show a thank-you or pending queue in the app.
+- There is no public `UPDATE` or `DELETE` policy. A submitted row cannot promote itself or change its moderation state.
+- The client cannot set `moderation_status`, `submitted_at`, `reviewed_at`, or `moderation_note`; these are defaulted or moderator-controlled fields.
 - The app sends the official train/service name, not a person's name. No passenger identity is part of this schema.
-- The \`source_attested\` field records a user's assertion only. Moderators must independently verify every route and number before approval.
+- The `source_attested` field records a user's assertion only. Moderators must independently verify every route and number before approval.
 - The SQL limits the route JSON to 2–200 stops and 64 KiB. The Android form and moderator process must also validate individual stop fields and times. Do not treat arbitrary JSON as trusted timetable data.
 - An anonymous insert endpoint can be spammed. Before broad rollout, add server-side rate/abuse controls (for example a narrow validation Edge Function with a bounded per-request policy) without adding device IDs or accepting arbitrary payloads. The RLS policy is authorization, not rate limiting.
 - Supabase infrastructure may process normal network/security request metadata. Do not claim that the provider has no network logs; the guarantee here is that the application payload and this table do not request/store a passenger identity or device identifier.
@@ -537,7 +537,7 @@ A moderator must check that the correction is internally consistent, current, an
 4. Run the same data integrity, schema, checksum and source-provenance checks as other static data.
 5. Publish the manifest last.
 
-Never copy all pending submissions into \`renumbered_trains.json\`. Never present a pending correction as official, verified, or community consensus.
+Never copy all pending submissions into `renumbered_trains.json`. Never present a pending correction as official, verified, or community consensus.
 
 ## 10. Licensing, attribution and official-source boundaries
 
@@ -555,15 +555,15 @@ The NTES screen remains completely ad-free. The missing-train fallback and manua
 
 ## 11. Supabase Dashboard setup checklist
 
-Perform these actions only while the Dashboard header shows project ref \`iqkglamxzvjgjuntojgg\`:
+Perform these actions only while the Dashboard header shows project ref `iqkglamxzvjgjuntojgg`:
 
 1. Open the project directly: [Supabase Dashboard — target project](https://supabase.com/dashboard/project/iqkglamxzvjgjuntojgg). Do not select or inspect any other project.
-2. In **Storage → New bucket**, create \`fytt-public-assets\`, enable **Public bucket**, set the file-size limit to 100 MiB and allow the content types listed in Section 5.
+2. In **Storage → New bucket**, create `fytt-public-assets`, enable **Public bucket**, set the per-bucket file-size limit to 50 MB or lower (the Free project's global maximum is 50 MB) and allow the content types listed in Section 5.
 3. Keep Storage writes restricted to the project owner / trusted publisher. Do not create anonymous upload, update, delete, or list policies. Public read is only for the versioned downloadable assets.
-4. In **SQL Editor**, first run read-only checks for the existing four tables and the two existing RPCs. In particular, confirm the live definition of \`get_recent_platform_reports\` returns only \`platform_no\`, \`report_count\`, and \`last_reported_at\`, and does not expose \`reporter_hash\`.
-5. Review the additive SQL in Section 9. Only after the project identity and existing objects are confirmed, run that SQL to create the pending community-submission queue. Do not blindly rerun the whole \`supabase/schema.sql\` file over an existing live database.
-6. In **Database → Extensions**, ensure the scheduling extension needed for Supabase Cron / pg_cron is enabled. Schedule \`select public.cleanup_old_pings();\` once per day, then verify the scheduled job's last result. The helper is already defined in the repository schema; it is not automatically scheduled merely by creating it.
-7. Upload the static objects only after a trusted publisher has produced and independently verified them. Publish immutable assets first and \`manifests/manifest.json\` last.
+4. In **SQL Editor**, first run read-only checks for the existing four tables and the two existing RPCs. In particular, confirm the live definition of `get_recent_platform_reports` returns only `platform_no`, `report_count`, and `last_reported_at`, and does not expose `reporter_hash`.
+5. Review the additive SQL in Section 9. Only after the project identity and existing objects are confirmed, run that SQL to create the pending community-submission queue. Do not blindly rerun the whole `supabase/schema.sql` file over an existing live database.
+6. In **Database → Extensions**, ensure the scheduling extension needed for Supabase Cron / pg_cron is enabled. Schedule `select public.cleanup_old_pings();` once per day, then verify the scheduled job's last result. The helper is already defined in the repository schema; it is not automatically scheduled merely by creating it.
+7. Upload the static objects only after a trusted publisher has produced and independently verified them. Publish immutable assets first and `manifests/manifest.json` last.
 8. Test public GETs, SHA-256, gzip decompression, manifest parsing, and a real Android updater test before making any URL or repository-visibility cutover.
 9. Monitor **Storage usage**, **Database size**, **Egress**, and scheduled cleanup results. Stay below the 350 MiB Storage operating cap and 500 MB Postgres allowance.
 
@@ -584,7 +584,7 @@ The Supabase connector currently returns a permission-denied response for direct
 
 - Existing database update still works when the device is offline or Storage is unavailable.
 - New updater accepts only the approved Supabase Storage host/path, validates compressed size and SHA-256, and preserves last known-good DB files.
-- \`user_data.db\` is byte-for-byte untouched by every timetable/tower/snapshot update test.
+- `user_data.db` is byte-for-byte untouched by every timetable/tower/snapshot update test.
 - Saved PNRs and saved live trains remain local and absent from all Supabase requests.
 - Renumber override is shown only for reviewed mappings; stale snapshots fall back safely.
 - A user-entered route is saved locally before any network action.
