@@ -62,6 +62,16 @@ jobs:
           python scripts/download_opencellid.py --mcc 404 405 --output-dir data
         continue-on-error: true
 
+      - name: Install KaggleHub and download India mobile-network coverage
+        env:
+          # Optional: public Kaggle datasets usually download without a token.
+          # Provide this secret only if Kaggle requires account authentication.
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python -m pip install --disable-pip-version-check kagglehub
+          python scripts/download_kaggle_towers.py --output-dir data
+        continue-on-error: true
+
       - name: Build timetable and tower databases
         shell: bash
         run: |
