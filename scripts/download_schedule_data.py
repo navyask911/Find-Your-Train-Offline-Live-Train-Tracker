@@ -26,6 +26,7 @@ def fetch(url: str, target: Path) -> dict:
         last_error = None
         for attempt in range(1, 4):
             try:
+                digest = hashlib.sha256()
                 with urllib.request.urlopen(request, timeout=300) as response, temp.open("wb") as output:
                     while True:
                         chunk = response.read(1024 * 1024)
