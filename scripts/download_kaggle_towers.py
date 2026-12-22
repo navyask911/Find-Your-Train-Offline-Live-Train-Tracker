@@ -80,6 +80,48 @@ def _find_mcc_files(dataset_root: Path) -> dict[str, Path]:
     return found
 
 
+def _find_auxiliary_file(dataset_root: Path, expected_stem: str) -> Path | None:
+    expected = re.sub(r"[^a-z0-9]+", "", expected_stem.lower())
+    matches = []
+    for path in dataset_root.rglob("*"):
+        if not path.is_file() or path.suffix.lower() != ".csv" and expected != "statesindia":
+            continue
+        stem = path.stem
+        normalized = re.sub(r"[^a-z0-9]+", "", stem.lower())
+        if normalized == expected:
+            matches.append(path)
+    if len(matches) > 1:
+        raise RuntimeError(
+            f"Dataset contains multiple {expected_stem} files: "
+            + ", ".join(str(path.relative_to(dataset_root)) for path in matches)
+        )
+    return matches[0] if matches else None
+
+
+def _stage_auxiliary_files(dataset_root: Path, output_dir: Path) -> None:
+    mapping_source = _find_auxiliary_file(dataset_root, "MCC-MNC India")
+    if mapping_source is None:
+        print("[kaggle] WARNING: MCC-MNC India.csv is absent; circle-aware percentile filtering will be skipped.")
+    else:
+        header = set(_read_header(mapping_source))
+        required = {"mcc", "mnc", "operator", "circle"}
+        if not required.issubset(header):
+            raise ValueError(
+                f"{mapping_source.name} has an unsupported schema; expected mcc,mnc,operator,circle."
+            )
+        target = output_dir / "MCC-MNC India.csv"
+        shutil.copy2(mapping_source, target)
+        print(f"[kaggle] Staged MCC/MNC operator/circle lookup: {target}")
+
+    geojson_source = _find_auxiliary_file(dataset_root, "states_india")
+    # A state GeoJSON is retained for optional auditing; the offline DB builder
+    # uses bounded coordinates and the HDX railway geometry for its snap test.
+    if geojson_source is not None:
+        target = output_dir / "states_india.geojson"
+        shutil.copy2(geojson_source, target)
+        print(f"[kaggle] Staged optional India states geometry: {target}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=Path("data"))
@@ -110,6 +152,7 @@ def main() -> int:
 
     if len(copied) != 2:
         raise RuntimeError("Kaggle tower data staging was incomplete; both MCC 404 and MCC 405 are required.")
+    _stage_auxiliary_files(dataset_path, args.output_dir)
     print("[kaggle] Both India MCC tower files are ready for the database builder.")
     return 0
 
