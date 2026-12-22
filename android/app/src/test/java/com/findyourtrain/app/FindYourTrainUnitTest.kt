@@ -171,6 +171,9 @@ class FindYourTrainUnitTest {
         assertTrue(StationSearchTerms.queryVariants("Bangalore").contains("BENGALURU"))
         assertTrue(StationSearchTerms.queryVariants("Bengaluru").contains("BANGALORE"))
         assertTrue(StationSearchTerms.queryVariants("Mysore").contains("MYSURU"))
+        assertEquals("Bengaluru Cantt. (Bangalore)", StationSearchTerms.displayName("BANGALORE CANTT"))
+        assertEquals("Tumakuru Jn (Tumkur)", StationSearchTerms.displayName("TUMKUR JN"))
+        assertEquals("Mysuru Jn (Mysore)", StationSearchTerms.displayName("MYSURU JN"))
     }
 
     @Test

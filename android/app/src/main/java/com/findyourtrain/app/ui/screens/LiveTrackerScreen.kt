@@ -22,6 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.Offset
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -177,6 +185,11 @@ fun LiveTrackerScreen(
     val syncClient = remember { SupabaseSyncClient() }
     val sessionHash = remember { UUID.randomUUID().toString().replace("-", "").take(16) }
     var pendingReports by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var showRouteMap by remember { mutableStateOf(false) }
+    var showAllStops by remember { mutableStateOf(false) }
+    var autoScrollToTrain by remember { mutableStateOf(true) }
+    var autoStartAttemptedTrainNo by remember { mutableIntStateOf(0) }
+    val timelineListState = rememberLazyListState()
 
     LaunchedEffect(trainNo) {
         if (trainNo > 0) {
@@ -202,24 +215,28 @@ fun LiveTrackerScreen(
     val maxKm = stops.lastOrNull()?.distanceKm ?: 0.0
 
     LaunchedEffect(trainNo, stops, trainRunDays) {
+        var lastEstimateAtMs = 0L
         while (true) {
             val now = System.currentTimeMillis()
             clockNowMs = now
-            val scheduledStops = stops.map { stop ->
-                TimetableSchedulePoint(
-                    stationCode = stop.stationCode,
-                    stationName = stop.stationName,
-                    arrivalMin = stop.arrivalMin,
-                    departureMin = stop.departureMin,
-                    distanceKm = stop.distanceKm
+            if (lastEstimateAtMs == 0L || now - lastEstimateAtMs >= 30_000L) {
+                val scheduledStops = stops.map { stop ->
+                    TimetableSchedulePoint(
+                        stationCode = stop.stationCode,
+                        stationName = stop.stationName,
+                        arrivalMin = stop.arrivalMin,
+                        departureMin = stop.departureMin,
+                        distanceKm = stop.distanceKm
+                    )
+                }
+                timetableEstimate = TimetablePositionEstimator.estimate(
+                    stops = scheduledStops,
+                    runDays = trainRunDays,
+                    nowMs = now
                 )
+                lastEstimateAtMs = now
             }
-            timetableEstimate = TimetablePositionEstimator.estimate(
-                stops = scheduledStops,
-                runDays = trainRunDays,
-                nowMs = now
-            )
-            kotlinx.coroutines.delay(30_000L)
+            kotlinx.coroutines.delay(1_000L)
         }
     }
 
@@ -228,8 +245,14 @@ fun LiveTrackerScreen(
         trackingState.locationSource in setOf("GPS", "CELL-ID", "CROWDSOURCED") &&
         trackingState.lastLiveFixAtMs > 0L &&
         clockNowMs - trackingState.lastLiveFixAtMs <= 3 * 60_000L
+    val liveFixAgeMs = if (hasFreshLivePosition) {
+        (clockNowMs - trackingState.lastLiveFixAtMs).coerceIn(0L, 3 * 60_000L)
+    } else 0L
+    val shortDeadReckoningKm = if (hasFreshLivePosition && trackingState.speedKmh > 0) {
+        trackingState.speedKmh * (liveFixAgeMs / 3_600_000.0)
+    } else 0.0
     val displayedKm = when {
-        hasFreshLivePosition -> trackingState.currentKm
+        hasFreshLivePosition -> trackingState.currentKm + shortDeadReckoningKm
         timetableEstimate != null -> timetableEstimate!!.distanceKm
         trackingState.trainNo == trainNo && trackingState.isTracking &&
             trackingState.locationSource == "DEAD-RECKONING" -> trackingState.currentKm
@@ -253,8 +276,50 @@ fun LiveTrackerScreen(
     }
     val currentStopIndex = stops.indexOfFirst { it.distanceKm >= displayedKm }
         .let { if (it == -1 && stops.isNotEmpty()) stops.lastIndex else it }
+    val currentSegmentStartIndex = if (stops.isEmpty()) -1 else
+        stops.indexOfLast { it.distanceKm <= displayedKm }.coerceIn(0, (stops.size - 1).coerceAtLeast(0))
+    val currentSegmentFraction = if (currentSegmentStartIndex >= 0 && currentSegmentStartIndex < stops.lastIndex) {
+        val startKm = stops[currentSegmentStartIndex].distanceKm
+        val endKm = stops[currentSegmentStartIndex + 1].distanceKm
+        if (endKm > startKm) ((displayedKm - startKm) / (endKm - startKm)).toFloat().coerceIn(0f, 1f) else 0f
+    } else 0f
+    val animatedSegmentFraction by animateFloatAsState(
+        targetValue = currentSegmentFraction,
+        animationSpec = tween(850),
+        label = "vertical-route-train-position"
+    )
+    val visibleStopIndices = remember(stops, currentSegmentStartIndex, showAllStops) {
+        if (showAllStops || stops.size <= 8 || currentSegmentStartIndex < 0) {
+            stops.indices.toList()
+        } else {
+            (listOf(0, 1, currentSegmentStartIndex - 1, currentSegmentStartIndex,
+                currentSegmentStartIndex + 1, currentSegmentStartIndex + 2,
+                stops.lastIndex - 1, stops.lastIndex)
+                .filter { it in stops.indices }
+                .distinct()
+                .sorted())
+        }
+    }
+    val hiddenStopCount = (stops.size - visibleStopIndices.size).coerceAtLeast(0)
+    val nextStop = stops.firstOrNull { it.distanceKm > displayedKm + 0.05 } ?: stops.lastOrNull()
+    val distanceToNextStopKm = nextStop?.let { (it.distanceKm - displayedKm).coerceAtLeast(0.0) } ?: 0.0
+    val freshnessLabel = if (hasFreshLivePosition) {
+        "Updated ${((clockNowMs - trackingState.lastLiveFixAtMs).coerceAtLeast(0L) / 1000L)}s ago"
+    } else if (timetableEstimate != null) {
+        "Offline timetable · refreshed now"
+    } else {
+        "No current position"
+    }
+    val scheduleVarianceMinutes = if (hasFreshLivePosition && timetableEstimate != null && trackingState.speedKmh > 0) {
+        ((timetableEstimate!!.distanceKm - trackingState.currentKm) / trackingState.speedKmh * 60.0).roundToInt()
+    } else null
+    val delayLabel = when {
+        scheduleVarianceMinutes == null -> "Delay unavailable"
+        scheduleVarianceMinutes > 3 -> "+${scheduleVarianceMinutes}m"
+        else -> "On time"
+    }
 
-    fun startTrackingNow() {
+    fun startTrackingNow(shareOptIn: Boolean = shareLiveStatus) {
         val target = stops.lastOrNull()
         val alarm = target?.let {
             DestinationAlarmConfig(
@@ -271,7 +336,7 @@ fun LiveTrackerScreen(
             trainNo = trainNo,
             maxRouteKm = maxKm,
             alarm = alarm,
-            shareLiveStatus = shareLiveStatus
+            shareLiveStatus = shareOptIn
         )
         ContextCompat.startForegroundService(context, intent)
         statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
@@ -287,11 +352,37 @@ fun LiveTrackerScreen(
         }
     }
 
+    // Entering a train's live screen automatically requests the best on-device source.
+    // The service itself prioritizes GPS, Cell-ID, recent opt-in crowdsourced positions,
+    // then the offline IST timetable; no local PNR data is involved.
+    LaunchedEffect(trainNo, stops.size, trackingState.trainNo, trackingState.isTracking) {
+        if (trainNo > 0 && stops.isNotEmpty() &&
+            trackingState.trainNo != trainNo && autoStartAttemptedTrainNo != trainNo
+        ) {
+            autoStartAttemptedTrainNo = trainNo
+            if (locationProvider.hasLocationPermission()) {
+                startTrackingNow()
+            } else {
+                showLocationDisclosure = true
+            }
+        }
+    }
+
+    LaunchedEffect(trainNo, currentSegmentStartIndex, visibleStopIndices, autoScrollToTrain) {
+        if (autoScrollToTrain && currentSegmentStartIndex >= 0 && visibleStopIndices.isNotEmpty()) {
+            val visibleIndex = visibleStopIndices.indexOf(currentSegmentStartIndex).coerceAtLeast(0)
+            timelineListState.animateScrollToItem(2 + visibleIndex)
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
+        state = timelineListState,
         modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         // Header & Foreground Service Controls
         item {
@@ -339,7 +430,51 @@ fun LiveTrackerScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    RailwayRouteProgress(stops = stops, currentKm = displayedKm)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { scope.launch { timelineListState.animateScrollToItem(1) } },
+                            label = { Text("Coach") }
+                        )
+                        FilterChip(
+                            selected = showRouteMap,
+                            onClick = { showRouteMap = !showRouteMap },
+                            label = { Text("Map") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { scope.launch { timelineListState.animateScrollToItem(0) } },
+                            label = { Text("Alarm") }
+                        )
+                        FilterChip(
+                            selected = autoScrollToTrain,
+                            onClick = { autoScrollToTrain = !autoScrollToTrain },
+                            label = { Text("Auto") }
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = delayLabel,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (showRouteMap) {
+                        TrainRouteMap(stops = stops, currentKm = displayedKm, delayLabel = delayLabel, context = context)
+                    } else if (stops.size >= 2) {
+                        Text(
+                            text = "${stops.first().stationName} → ${stops.last().stationName}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
@@ -440,39 +575,11 @@ fun LiveTrackerScreen(
                         )
                     }
 
-                    // Opt-in Live Status Sharing ("I am on this train")
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "I'm on this train (Share live status)",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "When enabled, train_pings may include optional GPS coordinates. Saved PNRs stay on-device.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = shareLiveStatus,
-                            onCheckedChange = { enabled ->
-                                shareLiveStatus = enabled
-                                if (trackingState.isTracking) {
-                                    context.startService(
-                                        Intent(context, TelephonyTrackerService::class.java).apply {
-                                            action = TelephonyTrackerService.ACTION_UPDATE_SHARING
-                                            putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, enabled)
-                                        }
-                                    )
-                                }
-                            }
-                        )
-                    }
+                    Text(
+                        text = "Community sharing remains off until you explicitly choose Yes below. PNRs stay on this device.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
                     if (statusFeedback != null) {
                         Text(
@@ -529,14 +636,32 @@ fun LiveTrackerScreen(
                             }
                         }
                     }
+                    if (stops.size > 8) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (showAllStops) "All ${stops.size} stations shown" else "• $hiddenStopCount intermediate stations",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = { showAllStops = !showAllStops }) {
+                                Text(if (showAllStops) "Collapse" else "Show all")
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // Station Corridor Timeline with Green/Grey Trust Badges
-        itemsIndexed(stops, key = { _, stop -> stop.stopSeq }) { index, stop ->
-            val passed = index < currentStopIndex
-            val current = index == currentStopIndex
+        // Full origin-to-destination connected vertical rail. The animated marker is
+        // interpolated along the current station segment and auto-scrolls with the source.
+        itemsIndexed(visibleStopIndices, key = { _, stopIndex -> stops[stopIndex].stopSeq }) { visibleIndex, stopIndex ->
+            val stop = stops[stopIndex]
+            val passed = stopIndex < currentSegmentStartIndex
+            val current = stopIndex == currentSegmentStartIndex
             val trust = PlatformConsensus.evaluateBadge(
                 platformNo = stop.platformNo,
                 fallbackHint = stop.platformHint,
@@ -544,68 +669,191 @@ fun LiveTrackerScreen(
                 confidenceCount = stop.confidenceCount,
                 lastVerifiedAt = stop.lastVerifiedAt
             )
+            val dayOffset = (maxOf(stop.arrivalMin, stop.departureMin).coerceAtLeast(0) / 1440)
+            val serviceDate = LocalDate.now(TimetablePositionEstimator.IST).plusDays(dayOffset.toLong())
+            val dateLabel = serviceDate.format(DateTimeFormatter.ofPattern("MMM d, EEE", Locale.getDefault()))
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(0.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(88.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.width(34.dp).height(88.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .background(
-                                    color = when { passed -> RailBlue; current -> SignalGreen; else -> Color(0xFFCBD5E1) },
-                                    shape = CircleShape
-                                )
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${stop.stationName} (${stop.stationCode})",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val centerX = size.width / 2f
+                            val railColor = when {
+                                passed -> RailBlue.copy(alpha = 0.65f)
+                                current -> SignalGreen
+                                else -> Color(0xFF94A3B8)
+                            }
+                            drawLine(
+                                color = railColor,
+                                start = Offset(centerX - 3.dp.toPx(), 0f),
+                                end = Offset(centerX - 3.dp.toPx(), size.height),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round
                             )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = trust.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (trust.isVerifiedRecent) SignalGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            drawLine(
+                                color = railColor,
+                                start = Offset(centerX + 3.dp.toPx(), 0f),
+                                end = Offset(centerX + 3.dp.toPx(), size.height),
+                                strokeWidth = 2.dp.toPx(),
+                                cap = StrokeCap.Round
+                            )
+                            var sleeperY = 2.dp.toPx()
+                            while (sleeperY < size.height) {
+                                drawLine(
+                                    color = railColor.copy(alpha = 0.75f),
+                                    start = Offset(centerX - 7.dp.toPx(), sleeperY),
+                                    end = Offset(centerX + 7.dp.toPx(), sleeperY),
+                                    strokeWidth = 1.5.dp.toPx()
                                 )
-                                TextButton(onClick = { pickerTarget = stop }) {
-                                    Text("Wrong?")
-                                }
+                                sleeperY += 9.dp.toPx()
                             }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = PlatformConsensus.formatMinutes(stop.arrivalMin),
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "${stop.distanceKm} km",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        if (current) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 12.dp + 48.dp * animatedSegmentFraction)
+                                    .size(26.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("🚆", style = MaterialTheme.typography.labelMedium)
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .size(12.dp)
+                                    .background(
+                                        color = when {
+                                            passed -> RailBlue
+                                            else -> Color(0xFFCBD5E1)
+                                        },
+                                        shape = CircleShape
+                                    )
                             )
                         }
                     }
-                    HorizontalDivider()
+                    Column(
+                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "${stop.stationName} (${stop.stationCode})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (passed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Day ${dayOffset + 1} – $dateLabel · ${stop.distanceKm.toInt()} km",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = trust.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = if (trust.isVerifiedRecent) SignalGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(onClick = { pickerTarget = stop }) {
+                                Text("Wrong?")
+                            }
+                        }
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.padding(end = 10.dp)
+                    ) {
+                        Text(
+                            text = PlatformConsensus.formatMinutes(stop.arrivalMin),
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${stop.distanceKm.toInt()} km",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
 
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
+        tonalElevation = 3.dp
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "${distanceToNextStopKm.roundToInt()} km to ${nextStop?.stationName ?: "destination"} · $freshnessLabel",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Inside this train?", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(
+                        onClick = {
+                            shareLiveStatus = true
+                            if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                context.startService(
+                                    Intent(context, TelephonyTrackerService::class.java).apply {
+                                        action = TelephonyTrackerService.ACTION_UPDATE_SHARING
+                                        putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, true)
+                                    }
+                                )
+                            } else if (locationProvider.hasLocationPermission()) {
+                                startTrackingNow(shareOptIn = true)
+                            } else {
+                                showLocationDisclosure = true
+                            }
+                            statusFeedback = "Live sharing is opt-in. You can turn it off by choosing No."
+                        }
+                    ) { Text(if (shareLiveStatus) "Yes ✓" else "Yes") }
+                    TextButton(
+                        onClick = {
+                            shareLiveStatus = false
+                            if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                context.startService(
+                                    Intent(context, TelephonyTrackerService::class.java).apply {
+                                        action = TelephonyTrackerService.ACTION_UPDATE_SHARING
+                                        putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, false)
+                                    }
+                                )
+                            }
+                            statusFeedback = "Live sharing is off."
+                        }
+                    ) { Text(if (shareLiveStatus) "No" else "No ✓") }
+                }
+            }
+        }
+    }
     }
 
     pickerTarget?.let { target ->
@@ -660,8 +908,9 @@ fun LiveTrackerScreen(
             title = { Text("Enable location for hybrid tracking?") },
             text = {
                 Text(
-                    "Find Your Train uses GPS or approximate network location on-device to snap your position to nearby stations and route segments. " +
-                        "If GPS is unavailable, Cell-ID matching is used. Coordinates are uploaded only when you enable Share live status."
+                    "Find Your Train first tries on-device GPS, then local Cell-ID matching against towers.db. " +
+                        "If neither is fresh it checks recent opt-in community positions, then the offline IST timetable. " +
+                        "Your saved PNRs and active train list stay on this device. Community pings are sent only after you choose Yes."
                 )
             },
             confirmButton = {

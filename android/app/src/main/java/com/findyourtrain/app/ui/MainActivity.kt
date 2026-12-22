@@ -1,35 +1,51 @@
 package com.findyourtrain.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Train
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +76,15 @@ import com.findyourtrain.app.ui.screens.SettingsDialog
 import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
 import kotlinx.coroutines.launch
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return current as? Activity
+}
 
 private enum class BottomTab {
     SEARCH,
@@ -108,128 +134,208 @@ private fun FindYourTrainApp(
     onSettingsChange: (UserSettingsData) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var activeTab by remember { mutableStateOf(BottomTab.SEARCH) }
     var selectedTrainNo by remember { mutableIntStateOf(12609) }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showPositionHelp by remember { mutableStateOf(false) }
+    var showUpdateDialog by remember { mutableStateOf(false) }
+    var updateRunning by remember { mutableStateOf(false) }
+    var updateNeedsRestart by remember { mutableStateOf(false) }
+    var updateMessage by remember { mutableStateOf("Check the latest offline database bundle.") }
+    var updateGeneratedAt by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Train,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showSettings = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    TextButton(onClick = { showAbout = true }) {
-                        Text(
-                            text = stringResource(R.string.about),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                NavigationBarItem(
-                    selected = activeTab == BottomTab.SEARCH,
-                    onClick = { activeTab = BottomTab.SEARCH },
-                    icon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_search)) }
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
                 )
-                NavigationBarItem(
-                    selected = activeTab == BottomTab.LIVE,
-                    onClick = { activeTab = BottomTab.LIVE },
-                    icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_live_short)) }
+                HorizontalDivider()
+                Text(
+                    text = "Utilities",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp)
                 )
-                NavigationBarItem(
-                    selected = activeTab == BottomTab.PNRS,
-                    onClick = { activeTab = BottomTab.PNRS },
-                    icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_pnrs_short)) }
-                )
-                NavigationBarItem(
-                    selected = activeTab == BottomTab.UPDATES,
-                    onClick = { activeTab = BottomTab.UPDATES },
+                NavigationDrawerItem(
+                    label = { Text("Update Timetable") },
                     icon = { Icon(Icons.Default.Storage, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_updates)) }
+                    selected = false,
+                    onClick = {
+                        scope.launch {
+                            drawerState.close()
+                            showUpdateDialog = true
+                            updateRunning = true
+                            updateNeedsRestart = false
+                            updateMessage = "Checking the latest ci-latest GitHub Release bundle…"
+                            updateGeneratedAt = null
+                            val result = DatabaseUpdater(context.applicationContext).checkAndUpdate()
+                            updateRunning = false
+                            updateMessage = result.message
+                            updateGeneratedAt = result.remoteGeneratedAtUtc
+                            updateNeedsRestart = result.updatedTimetable || result.updatedTowers
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
                 )
+                NavigationDrawerItem(
+                    label = { Text("Clear Recent Searches") },
+                    icon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        scope.launch {
+                            drawerState.close()
+                            userDb.dao().clearRecentSearches()
+                            Toast.makeText(context, "Recent searches cleared on this device.", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                NavigationDrawerItem(
+                    label = { Text("How it checks your position") },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        showPositionHelp = true
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            when (activeTab) {
-                BottomTab.SEARCH -> SearchScreen(
-                    timetableDb = timetableDb,
-                    userDb = userDb,
-                    onSelectTrain = { trainNo ->
-                        selectedTrainNo = trainNo
-                        activeTab = BottomTab.LIVE
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Default.Menu, contentDescription = "Open navigation drawer")
+                        }
                     },
-                    onOpenPnrs = { activeTab = BottomTab.PNRS }
-                )
-                BottomTab.LIVE -> LiveTrackerScreen(
-                    trainNo = selectedTrainNo,
-                    timetableDb = timetableDb,
-                    userDb = userDb
-                )
-                BottomTab.PNRS -> SavedPnrsScreen(
-                    userDb = userDb,
-                    onTrackTrain = { trainNo ->
-                        selectedTrainNo = trainNo
-                        activeTab = BottomTab.LIVE
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Train,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { showSettings = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = { showAbout = true }) {
+                            Text(
+                                text = stringResource(R.string.about),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 )
-                BottomTab.UPDATES -> UpdatesAboutScreen(
-                    userDb = userDb,
-                    onOpenTrain = { trainNo ->
-                        selectedTrainNo = trainNo
-                        activeTab = BottomTab.LIVE
-                    },
-                    onOpenSettings = { showSettings = true }
-                )
+            },
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    NavigationBarItem(
+                        selected = activeTab == BottomTab.SEARCH,
+                        onClick = { activeTab = BottomTab.SEARCH },
+                        icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_search)) }
+                    )
+                    NavigationBarItem(
+                        selected = activeTab == BottomTab.LIVE,
+                        onClick = { activeTab = BottomTab.LIVE },
+                        icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_live_short)) }
+                    )
+                    NavigationBarItem(
+                        selected = activeTab == BottomTab.PNRS,
+                        onClick = { activeTab = BottomTab.PNRS },
+                        icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_pnrs_short)) }
+                    )
+                    NavigationBarItem(
+                        selected = activeTab == BottomTab.UPDATES,
+                        onClick = { activeTab = BottomTab.UPDATES },
+                        icon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                        label = { Text(stringResource(R.string.nav_updates)) }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                when (activeTab) {
+                    BottomTab.SEARCH -> SearchScreen(
+                        timetableDb = timetableDb,
+                        userDb = userDb,
+                        onSelectTrain = { trainNo ->
+                            selectedTrainNo = trainNo
+                            activeTab = BottomTab.LIVE
+                        },
+                        onOpenPnrs = { activeTab = BottomTab.PNRS }
+                    )
+                    BottomTab.LIVE -> LiveTrackerScreen(
+                        trainNo = selectedTrainNo,
+                        timetableDb = timetableDb,
+                        userDb = userDb
+                    )
+                    BottomTab.PNRS -> SavedPnrsScreen(
+                        userDb = userDb,
+                        onTrackTrain = { trainNo ->
+                            selectedTrainNo = trainNo
+                            activeTab = BottomTab.LIVE
+                        }
+                    )
+                    BottomTab.UPDATES -> UpdatesAboutScreen(
+                        userDb = userDb,
+                        onOpenTrain = { trainNo ->
+                            selectedTrainNo = trainNo
+                            activeTab = BottomTab.LIVE
+                        },
+                        onOpenSettings = { showSettings = true }
+                    )
+                }
             }
         }
     }
@@ -262,6 +368,72 @@ private fun FindYourTrainApp(
             confirmButton = {
                 TextButton(onClick = { showAbout = false }) {
                     Text(stringResource(R.string.done))
+                }
+            }
+        )
+    }
+
+    if (showPositionHelp) {
+        AlertDialog(
+            onDismissRequest = { showPositionHelp = false },
+            title = { Text("How your position is checked") },
+            text = {
+                Text(
+                    "Find Your Train first uses GPS on this device, then matches Cell ID locally against towers.db. " +
+                        "When those sources are unavailable or stale, it checks recent positions that other riders explicitly opted to share, " +
+                        "then estimates progress from the offline timetable using India Standard Time. " +
+                        "Your saved PNRs, recent searches and active train list remain in user_data.db on this device."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showPositionHelp = false }) { Text(stringResource(R.string.done)) }
+            }
+        )
+    }
+
+    if (showUpdateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!updateRunning) showUpdateDialog = false },
+            title = { Text("Update offline timetable") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (updateRunning) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Text("Checking / downloading release assets…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    Text(updateMessage, style = MaterialTheme.typography.bodySmall)
+                    updateGeneratedAt?.let {
+                        Text(
+                            text = "Last updated (manifest.json): $it",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        "Only timetable.db and towers.db are updated. user_data.db, saved PNRs and active trains are never replaced.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUpdateDialog = false
+                        if (updateNeedsRestart) activity?.recreate()
+                    },
+                    enabled = !updateRunning
+                ) {
+                    Text(if (updateNeedsRestart) "Restart app" else stringResource(R.string.done))
+                }
+            },
+            dismissButton = {
+                if (!updateNeedsRestart) {
+                    TextButton(onClick = { showUpdateDialog = false }, enabled = !updateRunning) {
+                        Text("Close")
+                    }
                 }
             }
         )

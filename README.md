@@ -44,6 +44,10 @@ The offline matcher depends on the quality and geographic coverage of the cell-t
 
 HDX contains railway geometry; it does not supply train stop times, and the current package listing has no separate station-point GeoJSON. The pipeline uses the DataMeet station GeoJSON for station coordinates. The build pipeline contains no seed timetable, synthetic train schedule, or demonstration cell-tower fallback. GitHub Actions requires full DataMeet station/train/schedule JSON and HDX railway linework. Real MCC 404/405 towers must come from KaggleHub, OpenCelliD, compatible local data/ CSV files, or eligible opt-in train_pings; without real tower observations the build fails. The verifier requires explicit source provenance and rejects demo/mock/seed/synthetic/sample-tagged rows. DataMeet is a CC0 community snapshot and is not live authoritative railway data; verify timetable currency before travel. The published DataMeet train-feature schema does not document a guaranteed weekly run-days field: the builder imports recognized run-day fields when present, while absent values retain the existing default all-days mask. The schedule `day` field is a journey-day offset, not a weekly operating-day flag.
 
+## v2.0 ideas (not part of the v1 launch)
+
+- **Offline Bluetooth / Nearby Train Chat:** a future peer-to-peer messaging experiment for riders on the same train, designed to exchange short messages over Bluetooth / Nearby Connections in tunnels and rural corridors without a hosted chat backend. This is a roadmap idea only; it is **not implemented or enabled in v1**.
+
 ## Build and test the Android app
 
 Requirements: Android SDK, JDK 17, and a network connection for the first Gradle dependency download.
@@ -74,11 +78,7 @@ This is a debug-signed APK for testing, not a Play Store release. The workflow a
 
 See [scripts/README.md](scripts/README.md) for download and build commands. The automated workflow fetches the available public HDX railway GeoJSON layer and the complete available DataMeet stations, train-master, and schedule snapshot, then builds and verifies SQLite databases. OpenCelliD MCC 404/405 CSV files are downloaded when the repository secret is configured; compatible public cell datasets and supplied crowdsourced ping exports can also be merged. The workflow prints exact row counts and enforces full-network minimums before assembling the APK.
 
-The generated GitHub Pages manifest URL configured in Android is:
-
-`https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker/manifest.json`
-
-GitHub Pages must be enabled and the generated manifest published at that path before over-the-air database updates can succeed. Compressed database files must also be published at the URLs listed in that manifest.
+The Android **Update Timetable** utility checks `manifest.json` and the `timetable.db.gz` / `towers.db.gz` assets from the public `ci-latest` GitHub Release. It compares the manifest SHA-256 values so refreshed database bundles are detected even when the numeric dataset version is unchanged. The downloaded compressed files are hash-checked before they can replace the installed databases. This update path does not require GitHub Pages to be enabled and never modifies `user_data.db`; saved PNRs, recent searches, and active trains remain on-device.
 
 ## Project phases
 

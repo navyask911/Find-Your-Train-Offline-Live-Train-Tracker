@@ -71,6 +71,23 @@ object StationSearchTerms {
         return (listOf(normalized) + aliasGroup.orEmpty()).distinct()
     }
 
+    /** Adds familiar metropolitan/legacy names without changing the stored station record. */
+    fun displayName(name: String): String {
+        val upper = name.uppercase(Locale.ROOT)
+        val aliased = when {
+            "BENGALURU" in upper || "BANGALORE" in upper ->
+                name.replace(Regex("(?i)BENGALURU|BANGALORE"), "Bengaluru") + " (Bangalore)"
+            "TUMAKURU" in upper || "TUMKUR" in upper ->
+                name.replace(Regex("(?i)TUMAKURU|TUMKUR"), "Tumakuru") + " (Tumkur)"
+            "MYSURU" in upper || "MYSORE" in upper ->
+                name.replace(Regex("(?i)MYSURU|MYSORE"), "Mysuru") + " (Mysore)"
+            else -> name
+        }
+        return aliased
+            .replace(Regex("(?i)\\bCANTT\\b"), "Cantt.")
+            .replace(Regex("(?i)\\bJN\\b"), "Jn")
+    }
+
     /** Safe FTS5 token-prefix query, for example "TUM" -> "tum*". */
     fun fts5PrefixQuery(query: String): String =
         query.trim()
