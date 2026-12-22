@@ -27,7 +27,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
@@ -63,9 +66,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -105,12 +111,21 @@ fun SearchScreen(
     onOpenPnrs: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    fun hideKeyboard() {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
     val stationRepository = remember(timetableDb) { StationRepository(timetableDb.dao()) }
     val stationSearchViewModel: StationSearchViewModel = viewModel(
         factory = remember(timetableDb) { StationSearchViewModel.Factory(timetableDb.dao()) }
     )
     val fromSuggestions by stationSearchViewModel.fromSuggestions.collectAsState()
     val toSuggestions by stationSearchViewModel.toSuggestions.collectAsState()
+    val trainQuery by stationSearchViewModel.trainQuery.collectAsState()
+    val activeTab by stationSearchViewModel.activeTab.collectAsState()
     var fromFocused by remember { mutableStateOf(false) }
     var toFocused by remember { mutableStateOf(false) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
@@ -119,10 +134,8 @@ fun SearchScreen(
     var nearbyMessage by remember { mutableStateOf<String?>(null) }
     var databaseStationCount by remember { mutableIntStateOf(0) }
     var databaseTrainCount by remember { mutableIntStateOf(0) }
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Between Stations, 1 = Train No/Name
     var fromQuery by remember { mutableStateOf("") }
     var toQuery by remember { mutableStateOf("") }
-    var trainQuery by remember { mutableStateOf("") }
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
     var trainResults by remember { mutableStateOf<List<TrainEntity>>(emptyList()) }
@@ -250,10 +263,15 @@ fun SearchScreen(
         }
     }
 
-    fun performTrainSearch(query: String) {
-        trainQuery = query
+    fun performSearch() {
         scope.launch {
-            trainResults = timetableDb.dao().searchTrains(query.trim())
+            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
+        }
+    }
+
+    LaunchedEffect(trainQuery, activeTab) {
+        if (activeTab == 1) {
+            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
         }
     }
 
@@ -270,7 +288,10 @@ fun SearchScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelectTrain(recent.trainNo) }
+                        .clickable {
+                            hideKeyboard()
+                            onSelectTrain(recent.trainNo)
+                        }
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -408,8 +429,7 @@ fun SearchScreen(
                                         else androidx.compose.ui.graphics.Color.Transparent
                                     )
                                     .clickable {
-                                        activeTab = idx
-                                        if (idx == 1) performTrainSearch(trainQuery)
+                                        stationSearchViewModel.updateActiveTab(idx)
                                     }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
@@ -551,7 +571,10 @@ fun SearchScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
-                            onClick = { performRouteSearch() },
+                            onClick = {
+                                performRouteSearch()
+                                hideKeyboard()
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
@@ -564,14 +587,42 @@ fun SearchScreen(
                     } else {
                         OutlinedTextField(
                             value = trainQuery,
-                            onValueChange = { performTrainSearch(it) },
+                            onValueChange = { stationSearchViewModel.updateTrainQuery(it) },
                             label = { Text(stringResource(R.string.tab_train_no_full)) },
                             placeholder = { Text("Train number or name") },
                             singleLine = true,
+                            trailingIcon = {
+                                if (trainQuery.isNotEmpty()) {
+                                    IconButton(onClick = { stationSearchViewModel.updateTrainQuery("") }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear train search")
+                                    }
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    performSearch()
+                                    hideKeyboard()
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onFocusChanged { if (it.isFocused) collapseHero() }
                         )
+                        Button(
+                            onClick = {
+                                performSearch()
+                                hideKeyboard()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(4.dp))
+                            Text("Find the Train")
+                        }
                     }
                 }
             }
@@ -607,11 +658,15 @@ fun SearchScreen(
                                     if (parts.size == 2) {
                                         fromQuery = parts[0]
                                         toQuery = parts[1]
-                                        activeTab = 0
+                                        stationSearchViewModel.updateActiveTab(0)
                                         performRouteSearch()
+                                        hideKeyboard()
                                     }
                                 } else {
-                                    item.queryValue.toIntOrNull()?.let(onSelectTrain)
+                                    item.queryValue.toIntOrNull()?.let { trainNo ->
+                                        hideKeyboard()
+                                        onSelectTrain(trainNo)
+                                    }
                                 }
                             },
                             label = { Text(item.queryValue.replace("-", " → ")) }
@@ -642,7 +697,10 @@ fun SearchScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectTrain(row.trainNo) }
+                            .clickable {
+                                hideKeyboard()
+                                onSelectTrain(row.trainNo)
+                            }
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -694,7 +752,10 @@ fun SearchScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelectTrain(train.trainNo) }
+                        .clickable {
+                            hideKeyboard()
+                            onSelectTrain(train.trainNo)
+                        }
                 ) {
                     Row(
                         modifier = Modifier

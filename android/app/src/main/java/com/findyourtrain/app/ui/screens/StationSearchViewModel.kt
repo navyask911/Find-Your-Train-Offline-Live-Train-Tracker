@@ -8,6 +8,7 @@ import com.findyourtrain.app.data.timetable.TimetableDao
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
@@ -20,6 +21,10 @@ class StationSearchViewModel(
 ) : ViewModel() {
     private val fromQuery = MutableStateFlow("")
     private val toQuery = MutableStateFlow("")
+    private val _trainQuery = MutableStateFlow("")
+    val trainQuery = _trainQuery.asStateFlow()
+    private val _activeTab = MutableStateFlow(0)
+    val activeTab = _activeTab.asStateFlow()
 
     val fromSuggestions = fromQuery
         .debounce(150)
@@ -35,6 +40,8 @@ class StationSearchViewModel(
 
     fun updateFromQuery(query: String) { fromQuery.value = query }
     fun updateToQuery(query: String) { toQuery.value = query }
+    fun updateTrainQuery(query: String) { _trainQuery.value = query }
+    fun updateActiveTab(tab: Int) { _activeTab.value = tab }
 
     class Factory(private val dao: TimetableDao) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
