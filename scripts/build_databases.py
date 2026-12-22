@@ -834,6 +834,7 @@ def write_towers_db(out_path: Path, towers: Sequence[Tuple[int, int, int, int, f
 def load_real_schedules(
     schedules_path: Path,
     stations_csv_path: Optional[Path] = None,
+    trains_json_path: Optional[Path] = None,
 ) -> Tuple[List[dict], List[dict], List[dict], List[dict]]:
     stations_by_code: Dict[str, dict] = {}
     trains_by_no: Dict[int, dict] = {}
@@ -855,8 +856,10 @@ def load_real_schedules(
                         continue
                     lat = float(coords[1] if coords and len(coords) >= 2 else props.get("lat") or props.get("latitude") or 0)
                     lon = float(coords[0] if coords and len(coords) >= 2 else props.get("lon") or props.get("longitude") or 0)
-                    if lat == 0 and lon == 0:
-                        continue
+                    # Keep the complete station directory even if a coordinate is
+                    # missing/invalid; route matching separately skips 0,0 locations.
+                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                        lat, lon = 0.0, 0.0
                     stations_by_code[code] = {
                         "id": len(stations_by_code) + 1,
                         "code": code,
@@ -875,8 +878,9 @@ def load_real_schedules(
                         lon = float(row.get("lon") or row.get("longitude") or row.get("LNG") or row.get("LON") or 0)
                     except ValueError:
                         continue
-                    if lat == 0 and lon == 0:
-                        continue
+                    # Retain stations with missing coordinates in the directory.
+                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                        lat, lon = 0.0, 0.0
                     stations_by_code[code] = {
                         "id": len(stations_by_code) + 1,
                         "code": code,
@@ -946,7 +950,7 @@ def load_real_schedules(
             trains_by_no[train_no] = {
                 "train_no": train_no,
                 "name": str(row.get("train_name") or row.get("Train Name") or f"Train {train_no}").strip(),
-                "run_days": parse_run_days(row.get("run_days") or row.get("days")),
+                "run_days": parse_run_days(row.get("run_days") or row.get("running_days") or row.get("days_of_week")),
                 "type": str(row.get("train_type") or row.get("type") or "EXP").strip(),
             }
 
@@ -997,9 +1001,78 @@ def load_real_schedules(
                 "arrival_min": int(arr_min),
                 "departure_min": int(dep_min),
                 "distance_km": dist_km,
+                "_distance_supplied": bool(row.get("distance_km") or row.get("distance") or row.get("Distance")),
                 "platform_hint": str(platform_hint).strip() if platform_hint else None,
             }
         )
+
+    # Overlay the DataMeet train-master GeoJSON so names and service types
+    # do not depend only on duplicated stop rows. Keep schedule-derived trains
+    # as the baseline so every train that has timetable stops is retained.
+    if trains_json_path and trains_json_path.exists():
+        with open_text_auto(trains_json_path) as handle:
+            train_payload = json.load(handle)
+        train_rows = train_payload.get("features", []) if isinstance(train_payload, dict) else train_payload
+        master_count = 0
+        for item in train_rows if isinstance(train_rows, list) else []:
+            props = item.get("properties", item) if isinstance(item, dict) else {}
+            number_raw = (
+                props.get("number") or props.get("train_no") or props.get("train_number")
+                or props.get("trainNo") or props.get("Train No")
+            )
+            digits = "".join(ch for ch in str(number_raw or "") if ch.isdigit())
+            if not digits:
+                continue
+            train_no = int(digits)
+            name = str(props.get("name") or props.get("train_name") or f"Train {train_no}").strip()
+            train_type = str(props.get("type") or props.get("train_type") or "EXP").strip()
+            run_days_raw = (
+                props.get("run_days") or props.get("running_days") or props.get("days_of_week")
+                or props.get("days") or props.get("runningDays")
+            )
+            if train_no not in trains_by_no:
+                trains_by_no[train_no] = {
+                    "train_no": train_no,
+                    "name": name,
+                    "run_days": parse_run_days(run_days_raw),
+                    "type": train_type,
+                }
+            else:
+                record = trains_by_no[train_no]
+                if name and not name.startswith("Train "):
+                    record["name"] = name
+                if train_type:
+                    record["type"] = train_type
+                if run_days_raw is not None:
+                    record["run_days"] = parse_run_days(run_days_raw)
+            master_count += 1
+        print(
+            f"[trains] Loaded {master_count:,} train-master records; "
+            f"{len(trains_by_no):,} unique train numbers including schedule records."
+        )
+
+    # DataMeet schedules do not consistently carry a cumulative distance_km.
+    # Derive missing values from successive station coordinates (great-circle
+    # segment distances), while preserving source-provided distances verbatim.
+    stations_by_id = {int(station["id"]): station for station in stations_by_code.values()}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for stop in schedules:
+        stops_by_train[int(stop["train_no"])].append(stop)
+    for train_stops in stops_by_train.values():
+        train_stops.sort(key=lambda stop: int(stop["stop_seq"]))
+        cumulative_km = 0.0
+        previous_station = None
+        for stop in train_stops:
+            current_station = stations_by_id.get(int(stop["station_id"]))
+            if previous_station and current_station:
+                a = (float(previous_station["lat"]), float(previous_station["lon"]))
+                b = (float(current_station["lat"]), float(current_station["lon"]))
+                if a != (0.0, 0.0) and b != (0.0, 0.0):
+                    cumulative_km += haversine_km(a[0], a[1], b[0], b[1])
+            if not stop.pop("_distance_supplied", False):
+                stop["distance_km"] = round(cumulative_km, 2)
+            if current_station:
+                previous_station = current_station
 
     return list(stations_by_code.values()), list(trains_by_no.values()), schedules, coach_layouts
 
@@ -1561,8 +1634,28 @@ def write_manifest(
         "towers_sha256": towers_meta["sha256"],
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
+    # Include the generated source row counts in the same manifest as the
+    # compressed database checksums, so each release identifies its data scale.
+    tt_conn = sqlite3.connect(str(out_dir / "timetable.db"))
+    try:
+        manifest["row_counts"] = {
+            "stations": int(tt_conn.execute("SELECT count(*) FROM stations").fetchone()[0]),
+            "stations_fts": int(tt_conn.execute("SELECT count(*) FROM stations_fts").fetchone()[0]),
+            "trains": int(tt_conn.execute("SELECT count(*) FROM trains").fetchone()[0]),
+            "schedules": int(tt_conn.execute("SELECT count(*) FROM schedules").fetchone()[0]),
+        }
+    finally:
+        tt_conn.close()
+    tower_conn = sqlite3.connect(str(out_dir / "towers.db"))
+    try:
+        manifest["row_counts"]["cell_towers"] = int(
+            tower_conn.execute("SELECT count(*) FROM cell_towers").fetchone()[0]
+        )
+    finally:
+        tower_conn.close()
+
     manifest_path = out_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
     return manifest_path
 
 
@@ -1635,6 +1728,11 @@ def main() -> int:
     )
     parser.add_argument("--schedules", type=Path, help="Indian Railways schedules JSON/CSV(.gz)")
     parser.add_argument("--stations", type=Path, help="Optional separate stations CSV/GeoJSON")
+    parser.add_argument(
+        "--trains",
+        type=Path,
+        help="Optional DataMeet trains.json GeoJSON master (train number, name, type, and any available run-day fields).",
+    )
     parser.add_argument(
         "--hdx-railways",
         type=Path,
@@ -1757,7 +1855,7 @@ def main() -> int:
             print("ERROR: --schedules is required in --mode real", file=sys.stderr)
             return 1
 
-        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations)
+        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations, args.trains)
         hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
         geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
         if opencellid_inputs:
