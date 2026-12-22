@@ -58,7 +58,7 @@ def main() -> int:
     manifest_path = directory / "manifest.json"
     timetable_gz = directory / "timetable.db.gz"
     towers_gz = directory / "towers.db.gz"
-    for required in (manifest_path, timetable_gz, towers_gz):
+    for required in (directory / "timetable.db", directory / "towers.db", manifest_path, timetable_gz, towers_gz):
         if not required.is_file() or required.stat().st_size == 0:
             raise FileNotFoundError(f"Required generated output missing or empty: {required}")
 
@@ -77,6 +77,11 @@ def main() -> int:
             raise RuntimeError(f"{label}: compressed size differs from manifest.")
         row_count, integrity = check_database(path, tables, require_fts=is_timetable)
         print(f"[verify] {path.name}: {row_count:,} rows, integrity={integrity}, sha256={compressed_sha}")
+        if label == "towers" and row_count <= 0:
+            raise RuntimeError(
+                "towers.db contains zero cell_towers rows. Provide successful OpenCelliD data, "
+                "a compatible public/MLS CSV, or enough timestamped crowdsourced pings."
+            )
 
     for key in ("timetable_version", "timetable_url", "towers_version", "towers_url"):
         if key not in manifest:
