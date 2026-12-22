@@ -16,6 +16,9 @@ declare
   v_second_count integer;
   v_cursor_after_first bigint;
   v_cursor_after_second bigint;
+  v_unprocessed_ping_id bigint;
+  v_count_after_old_ping_rollup integer;
+  v_cursor_after_old_ping_rollup bigint;
   v_recent_ping_count integer;
 begin
   if exists (
@@ -72,6 +75,79 @@ begin
 
   if v_cursor_after_second is distinct from v_cursor_after_first then
     raise exception 'Second roll-up advanced the cursor without new pings.';
+  end if;
+
+  -- Simulate a delayed/missed roll-up: this ping is already older than the
+  -- 48-hour raw retention window but has an ID beyond the committed cursor.
+  insert into public.train_pings (
+    train_no, cid, lac, mnc, lat, lon, created_at
+  )
+  values (
+    '99999', v_cid, v_lac, v_mnc, 12.9030, 77.6030,
+    pg_catalog.now() - interval '72 hours'
+  )
+  returning id into v_unprocessed_ping_id;
+
+  if v_unprocessed_ping_id <= v_cursor_after_second then
+    raise exception 'Test fixture did not create a ping above the roll-up cursor.';
+  end if;
+
+  -- Cleanup must retain an old row while it is still above the cursor.
+  perform public.cleanup_old_pings();
+
+  if not exists (
+    select 1 from public.train_pings where id = v_unprocessed_ping_id
+  ) then
+    raise exception '48-hour cleanup deleted an old ping that was not rolled up.';
+  end if;
+
+  select sample_count
+    into v_count_after_old_ping_rollup
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_count_after_old_ping_rollup is distinct from 3 then
+    raise exception 'Cleanup changed the tower aggregate before roll-up.';
+  end if;
+
+  select last_processed_ping_id
+    into v_cursor_after_old_ping_rollup
+  from public.train_ping_rollup_state
+  where singleton is true;
+
+  if v_cursor_after_old_ping_rollup is distinct from v_cursor_after_second then
+    raise exception 'Cleanup unexpectedly advanced the roll-up cursor.';
+  end if;
+
+  -- The next roll-up must consume the retained old row exactly once.
+  perform public.rollup_and_prune_train_pings();
+
+  select sample_count
+    into v_count_after_old_ping_rollup
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_count_after_old_ping_rollup is distinct from 4 then
+    raise exception 'Delayed roll-up expected sample_count=4, got %.',
+      v_count_after_old_ping_rollup;
+  end if;
+
+  select last_processed_ping_id
+    into v_cursor_after_old_ping_rollup
+  from public.train_ping_rollup_state
+  where singleton is true;
+
+  if v_cursor_after_old_ping_rollup < v_unprocessed_ping_id then
+    raise exception 'Roll-up did not advance past the retained old ping.';
+  end if;
+
+  -- Once its ID is covered by the cursor, the old ping is safe to prune.
+  perform public.cleanup_old_pings();
+
+  if exists (
+    select 1 from public.train_pings where id = v_unprocessed_ping_id
+  ) then
+    raise exception 'Cleanup did not prune the old ping after successful roll-up.';
   end if;
 
   -- The client needs six hours of raw coordinates for live position reads.
