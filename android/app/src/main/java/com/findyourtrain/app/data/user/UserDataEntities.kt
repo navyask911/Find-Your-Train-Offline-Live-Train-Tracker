@@ -24,3 +24,12 @@ data class RecentSearchEntity(
     @ColumnInfo(name = "query_value") val queryValue: String, // '12627' or 'SBC-MYS'
     @ColumnInfo(name = "searched_at") val searchedAt: Long
 )
+
+
+@Entity(tableName = "saved_live_trains")
+data class SavedLiveTrainEntity(
+    @PrimaryKey @ColumnInfo(name = "train_no") val trainNo: Int,
+    @ColumnInfo(name = "added_at") val addedAt: Long,
+    @ColumnInfo(name = "last_opened_at") val lastOpenedAt: Long,
+    @ColumnInfo(name = "is_completed") val isCompleted: Boolean = false
+)

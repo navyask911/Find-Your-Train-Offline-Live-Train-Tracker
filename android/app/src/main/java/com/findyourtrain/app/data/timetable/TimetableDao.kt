@@ -4,31 +4,52 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
+import androidx.room.RoomRawQuery
 
 @Dao
 interface TimetableDao {
 
     // Full-text offline station search using SQLite FTS5 virtual table `stations_fts`
-    @Query(
-        """
-        SELECT s.* FROM stations s
-        JOIN stations_fts fts ON s.id = fts.rowid
-        WHERE stations_fts MATCH :ftsQuery
-        LIMIT :limit
-        """
-    )
-    suspend fun searchStationsFts(ftsQuery: String, limit: Int = 8): List<StationEntity>
+    // The FTS5 table is created by the offline data builder, not declared as a Room
+    // entity. Room's compile-time SQL validator cannot inspect that virtual table, so
+    // use the driver-native raw-query API while retaining Room's result mapping.
+    @RawQuery
+    suspend fun searchStationsFtsRaw(query: RoomRawQuery): List<StationEntity>
+
+    suspend fun searchStationsFts(ftsQuery: String, limit: Int = 8): List<StationEntity> {
+        val query = RoomRawQuery(
+            sql = """
+                SELECT s.* FROM stations s
+                JOIN stations_fts fts ON s.id = fts.rowid
+                WHERE stations_fts MATCH ?
+                LIMIT ?
+            """.trimIndent(),
+            onBindStatement = { statement ->
+                statement.bindText(1, ftsQuery)
+                statement.bindLong(2, limit.toLong())
+            }
+        )
+        return searchStationsFtsRaw(query)
+    }
 
     @Query(
         """
         SELECT * FROM stations
         WHERE UPPER(code) LIKE UPPER(:query) || '%'
            OR LOWER(name) LIKE '%' || LOWER(:query) || '%'
-        ORDER BY CASE WHEN UPPER(code) = UPPER(:query) THEN 0 ELSE 1 END, name
+        ORDER BY
+            CASE
+                WHEN UPPER(code) = UPPER(:query) THEN 0
+                WHEN UPPER(code) LIKE UPPER(:query) || '%' THEN 1
+                WHEN LOWER(name) LIKE LOWER(:query) || '%' THEN 2
+                ELSE 3
+            END,
+            name COLLATE NOCASE
         LIMIT :limit
         """
     )
-    suspend fun searchStationsFallback(query: String, limit: Int = 8): List<StationEntity>
+    suspend fun searchStationsFallback(query: String, limit: Int = 12): List<StationEntity>
 
     @Query("SELECT * FROM stations ORDER BY name ASC")
     suspend fun getAllStations(): List<StationEntity>
@@ -83,6 +104,8 @@ interface TimetableDao {
             sch.departure_min AS departure_min,
             sch.distance_km AS distance_km,
             sch.platform_hint AS platform_hint,
+            st.lat AS station_lat,
+            st.lon AS station_lon,
             pd.platform_no AS platform_no,
             pd.source AS platform_source,
             pd.confidence_count AS confidence_count,
@@ -96,6 +119,9 @@ interface TimetableDao {
         """
     )
     suspend fun getScheduleWithPlatforms(trainNo: Int): List<StopWithStationRow>
+
+    @Query("SELECT * FROM trains WHERE train_no = :trainNo LIMIT 1")
+    suspend fun getTrainByNumber(trainNo: Int): TrainEntity?
 
     @Query("SELECT * FROM coach_layouts WHERE train_no = :trainNo LIMIT 1")
     suspend fun getCoachLayout(trainNo: Int): CoachLayoutEntity?

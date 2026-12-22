@@ -3,7 +3,6 @@ package com.findyourtrain.app.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.findyourtrain.app.core.pnr.PnrWebViewActivity
+import com.findyourtrain.app.core.pnr.OfficialPnrEnquiry
 import com.findyourtrain.app.core.work.PnrReminderWorker
 import com.findyourtrain.app.data.user.SavedPnrEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
@@ -87,6 +86,11 @@ fun SavedPnrsScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
+                Text(
+                    text = "PNR enquiry opens in your external browser. This app is not affiliated with Indian Railways, IRCTC, or CRIS.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Button(onClick = { showAddDialog = true }) {
                 Text("Add PNR")
@@ -118,7 +122,7 @@ fun SavedPnrsScreen(
                 item {
                     Text(
                         text = if (selectedTab == 0) {
-                            "No active PNRs yet. Add a 10-digit PNR for offline storage and one-tap WebView autofill."
+                            "No active PNRs yet. Add a 10-digit PNR for secure on-device storage and quick external status checks."
                         } else {
                             "Trips older than 48 hours automatically archive here."
                         },
@@ -155,18 +159,20 @@ fun SavedPnrsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(context, PnrWebViewActivity::class.java).apply {
-                                            putExtra(PnrWebViewActivity.EXTRA_INITIAL_PNR, pnr.pnrNumber)
-                                        }
-                                    )
-                                }
-                            ) {
-                                Text("Autofill")
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                OfficialPnrEnquiry.open(context, pnr.pnrNumber)
                             }
+                        ) {
+                            Text("Check Status on Official Indian Railways Website")
+                        }
+                        Text(
+                            text = "External utility link · Opens outside the app.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -178,7 +184,7 @@ fun SavedPnrsScreen(
                             }
                             pnr.trainNo?.let { trainNo ->
                                 TextButton(onClick = { onTrackTrain(trainNo) }) {
-                                    Text("Track")
+                                    Text("Live Train")
                                 }
                             }
                             TextButton(
@@ -198,9 +204,9 @@ fun SavedPnrsScreen(
     if (showAddDialog) {
         var pnrText by remember { mutableStateOf("") }
         var labelText by remember { mutableStateOf("") }
-        var trainText by remember { mutableStateOf("12609") }
-        var fromText by remember { mutableStateOf("SBC") }
-        var toText by remember { mutableStateOf("MYS") }
+        var trainText by remember { mutableStateOf("") }
+        var fromText by remember { mutableStateOf("") }
+        var toText by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
 
         AlertDialog(
@@ -265,8 +271,8 @@ fun SavedPnrsScreen(
                                     label = labelText.ifBlank { "Saved Trip" },
                                     trainNo = trainText.toIntOrNull(),
                                     journeyDate = journeyMs,
-                                    fromStation = fromText.ifBlank { "SBC" },
-                                    toStation = toText.ifBlank { "MYS" },
+                                    fromStation = fromText.trim().takeIf { it.isNotEmpty() },
+                                    toStation = toText.trim().takeIf { it.isNotEmpty() },
                                     lastStatus = "Not checked yet",
                                     lastCheckedAt = System.currentTimeMillis(),
                                     isPinned = false
@@ -276,7 +282,7 @@ fun SavedPnrsScreen(
                                 context = context,
                                 pnrNumber = pnrText,
                                 label = labelText.ifBlank { "Saved Trip" },
-                                route = "$fromText → $toText",
+                                route = listOf(fromText.trim(), toText.trim()).filter { it.isNotEmpty() }.joinToString(" → "),
                                 journeyDateMs = journeyMs
                             )
                         }

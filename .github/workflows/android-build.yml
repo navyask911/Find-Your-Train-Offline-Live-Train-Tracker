@@ -1,0 +1,414 @@
+name: Android Debug APK, Signed Release APK/AAB and Offline Data
+
+on:
+  push:
+    branches: [main, build/android-offline-release]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Test, assemble debug APK, signed release APK/AAB and data bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install vectorized spatial dependencies
+        run: python -m pip install --disable-pip-version-check numpy scipy
+
+
+      - name: Create weekly source-data cache epoch
+        id: source_cache_epoch
+        run: echo "week=$(date -u +'%G-W%V')" >> "$GITHUB_OUTPUT"
+
+      # Refresh the large DataMeet/HDX/Kaggle downloads at most once per UTC week.
+      - name: Restore cached DataMeet, HDX and Kaggle source data
+        id: source_data_cache
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: fytt-source-v3-${{ runner.os }}-${{ steps.source_cache_epoch.outputs.week }}-${{ hashFiles('scripts/download_schedule_data.py', 'scripts/download_hdx_railways.py', 'scripts/download_kaggle_towers.py', 'scripts/download_opencellid.py') }}
+
+
+      - name: Test tower data cleaning helpers
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Download complete DataMeet India timetable snapshot
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/stations.json') == '' || hashFiles('data/trains.json') == '' || hashFiles('data/schedules.json') == '' }}
+        run: python scripts/download_schedule_data.py --output-dir data
+
+      - name: Download HDX India railway GeoJSON
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/hdx/**/*') == '' }}
+        run: python scripts/download_hdx_railways.py --output-dir data/hdx
+
+      - name: Download OpenCelliD India exports (MCC 404 and 405; optional)
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' }}
+        env:
+          OPENCELLID_API_TOKEN: ${{ secrets.OPENCELLID_API_TOKEN }}
+        run: |
+          mkdir -p data
+          if [[ -z "$OPENCELLID_API_TOKEN" ]]; then
+            echo "OPENCELLID_API_TOKEN is not configured; public/MLS and crowdsourced fallback inputs will still be considered."
+            exit 0
+          fi
+          # OpenCelliD country snapshots already cover the rolling last 18 months.
+          # The downloader attempts both MCCs independently so one rate-limit does not
+          # prevent the other country file from being used.
+          python scripts/download_opencellid.py --mcc 404 405 --output-dir data
+        continue-on-error: true
+
+      - name: Install KaggleHub and download India mobile-network coverage
+        if: ${{ steps.source_data_cache.outputs.cache-hit != 'true' || hashFiles('data/kaggle_404.csv', 'data/kaggle_404.csv.gz') == '' || hashFiles('data/kaggle_405.csv', 'data/kaggle_405.csv.gz') == '' }}
+        env:
+          # Optional: public Kaggle datasets usually download without a token.
+          # Provide this secret only if Kaggle requires account authentication.
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          python -m pip install --disable-pip-version-check kagglehub
+          python scripts/download_kaggle_towers.py --output-dir data
+        continue-on-error: true
+
+      - name: Prepare generated-database cache directory
+        run: mkdir -p dist/db
+
+      # Includes the builder and every downloaded source file in its content key.
+      - name: Restore generated timetable and tower databases
+        id: generated_db_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            dist/db
+            android/app/src/main/assets/timetable.db
+            android/app/src/main/assets/towers.db
+          key: fytt-generated-db-v4-${{ runner.os }}-${{ hashFiles('scripts/build_databases.py', 'data/**/*') }}
+
+      - name: Build timetable and tower databases
+        if: ${{ steps.generated_db_cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          mkdir -p dist/db
+          CROWD_ARGS=()
+          for ping_file in data/train_pings.csv data/train_pings.json data/train_pings.csv.gz data/train_pings.json.gz data/crowdsourced/train_pings.csv data/crowdsourced/train_pings.json data/crowdsourced/train_pings.csv.gz data/crowdsourced/train_pings.json.gz; do
+            if [[ -s "$ping_file" ]]; then
+              CROWD_ARGS+=(--crowdsourced-pings "$ping_file")
+            fi
+          done
+          if [ "${CROWD_ARGS[0]+set}" = set ]; then
+            echo "A supplied Supabase train_pings export will be merged into towers.db."
+          fi
+          test -s data/stations.json
+          test -s data/trains.json
+          test -s data/schedules.json
+          echo "Building the complete available DataMeet station, train-master, and stop datasets."
+          python scripts/build_databases.py \
+            --mode real \
+            --schedules data/schedules.json \
+            --stations data/stations.json \
+            --trains data/trains.json \
+            --hdx-railways data/hdx \
+            --require-hdx-tracks \
+            --max-dist-km 2.5 \
+            "${CROWD_ARGS[@]}" \
+            --output-dir dist/db \
+            --copy-assets-dir android/app/src/main/assets \
+            --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
+            --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+
+      - name: Verify generated databases and manifest
+        id: verify_databases
+        run: python scripts/verify_databases.py --db-dir dist/db
+
+      - name: Validate Android XML and 22 locales
+        id: validate_android_resources
+        run: python scripts/verify_android_resources.py
+
+      - name: Persist verified full-India databases as Android assets
+        id: persist_real_assets
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/build/android-offline-release' && steps.verify_databases.outcome == 'success' && steps.validate_android_resources.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/app/src/main/assets/timetable.db android/app/src/main/assets/towers.db
+          if git diff --cached --quiet; then
+            echo "Bundled databases already match the verified real-data build."
+          else
+            git commit -m "Refresh Android assets with verified full-India databases [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Publish databases and manifest to GitHub Pages
+        id: pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+        continue-on-error: true
+
+      - name: Upload database bundle for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/db
+
+      - name: Deploy database bundle and manifest to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Run JVM unit tests
+        id: jvm_tests
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test --no-daemon --stacktrace
+
+      - name: Assemble debug APK
+        id: assemble_debug
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare required release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Signed release artifacts require KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD GitHub Actions secrets."
+            exit 1
+          fi
+          KEYSTORE_FILE="$RUNNER_TEMP/find-your-train-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Release keystore validation failed. Check the configured keystore, store password and key alias."
+            exit 1
+          fi
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "Release signing keystore and alias validated."
+
+      - name: Assemble signed release APK
+        id: assemble_release_apk
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          KEYSTORE_PATH: ${{ runner.temp }}/find-your-train-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Verify signed release APK with apksigner
+        working-directory: android
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Assemble signed release AAB
+        id: bundle_release
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          KEYSTORE_PATH: ${{ runner.temp }}/find-your-train-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Verify signed release AAB with jarsigner
+        working-directory: android
+        run: |
+          set -euo pipefail
+          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | tail -40
+
+      - name: Clean up release signing keystore
+        if: ${{ always() }}
+        run: rm -f "$RUNNER_TEMP/find-your-train-release.jks"
+
+      # Preserve downloadable outputs even if the later emulator runtime is unavailable.
+      - name: Upload app-debug.apk
+        id: upload_debug_apk
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload app-release.aab
+        id: upload_release_aab
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload app-release.apk
+        id: upload_release_apk
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated offline databases
+        id: upload_database_bundle
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-database-bundle
+          path: |
+            dist/db/timetable.db
+            dist/db/timetable.db.gz
+            dist/db/towers.db
+            dist/db/towers.db.gz
+            dist/db/manifest.json
+          if-no-files-found: error
+          retention-days: 30
+
+      # Keep the reusable CI release tag pointed at the exact commit whose assets passed validation.
+      - name: Update CI release tag
+        id: update_ci_release_tag
+        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASE_SHA="$(git rev-parse HEAD)"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/ci-latest" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/ci-latest" \
+              -f sha="$RELEASE_SHA" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/ci-latest" -f sha="$RELEASE_SHA" >/dev/null
+          fi
+          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "CI release tag now points to $RELEASE_SHA."
+
+      - name: Publish or update CI GitHub Release
+        id: publish_ci_release
+        if: ${{ always() && steps.update_ci_release_tag.outcome == 'success' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ci-latest
+          target_commitish: ${{ github.ref_name }}
+          name: Find Your Train — Latest CI Build
+          body: |
+            Automated prerelease generated after the required database verification,
+            JVM unit tests, debug APK build, signed release APK/AAB builds, and artifact uploads passed.
+
+            Source branch: ${{ github.ref_name }}
+            Commit: ${{ steps.update_ci_release_tag.outputs.release_sha }}
+
+            This is a CI prerelease, not a store-ready production release.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+            dist/db/timetable.db.gz
+            dist/db/towers.db.gz
+            dist/db/manifest.json
+
+      - name: Run bundled SQLite FTS5 instrumentation test
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Keep BuildConfig inputs consistent when Gradle assembles the app for instrumentation.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # The hosted Linux runner used by this job has no KVM accelerator.
+          # Android Emulator otherwise exits immediately with "-accel off is not supported".
+          # This opt-in explicitly enables the emulator's software TCG CPU backend.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data -memory 4096
+          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Capture emulator logcat on FTS5 failure
+        if: failure()
+        run: |
+          adb logcat -d -v threadtime > "${RUNNER_TEMP}/fts5-logcat.txt" || true
+          ls -la "${RUNNER_TEMP}/fts5-logcat.txt" || true
+
+      - name: Upload FTS5 logcat artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fts5-logcat
+          path: ${{ runner.temp }}/fts5-logcat.txt
+          if-no-files-found: warn
+
+      - name: Upload FTS5 test report artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fts5-test-report
+          path: android/app/build/reports/androidTests/connected/debug/
+          if-no-files-found: warn

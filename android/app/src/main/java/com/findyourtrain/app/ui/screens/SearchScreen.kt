@@ -1,11 +1,15 @@
 package com.findyourtrain.app.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -23,12 +27,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,7 +50,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,22 +66,40 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.monetization.AdPlacement
 import com.findyourtrain.app.core.monetization.ProPassManager
+import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
+import com.findyourtrain.app.data.timetable.NearbyStation
 import com.findyourtrain.app.data.timetable.RouteMatchRow
+import com.findyourtrain.app.data.timetable.StationEntity
+import com.findyourtrain.app.data.timetable.StationRepository
+import com.findyourtrain.app.data.timetable.StationSearchTerms
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TrainEntity
 import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
 import kotlinx.coroutines.launch
+
+private data class RecentTrackedTrainCard(
+    val trainNo: Int,
+    val trainName: String,
+    val fromCode: String,
+    val toCode: String,
+    val durationLabel: String
+)
 
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -81,16 +111,86 @@ fun SearchScreen(
     onOpenPnrs: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
-    var activeTab by remember { mutableIntStateOf(0) } // 0 = Between Stations, 1 = Train No/Name
-    var fromQuery by remember { mutableStateOf("SBC") }
-    var toQuery by remember { mutableStateOf("MYS") }
-    var trainQuery by remember { mutableStateOf("") }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    fun hideKeyboard() {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    val stationRepository = remember(timetableDb) { StationRepository(timetableDb.dao()) }
+    val stationSearchViewModel: StationSearchViewModel = viewModel(
+        factory = remember(timetableDb) { StationSearchViewModel.Factory(timetableDb.dao()) }
+    )
+    val fromSuggestions by stationSearchViewModel.fromSuggestions.collectAsState()
+    val toSuggestions by stationSearchViewModel.toSuggestions.collectAsState()
+    val trainQuery by stationSearchViewModel.trainQuery.collectAsState()
+    val activeTab by stationSearchViewModel.activeTab.collectAsState()
+    var fromFocused by remember { mutableStateOf(false) }
+    var toFocused by remember { mutableStateOf(false) }
+    var showLocationDisclosure by remember { mutableStateOf(false) }
+    var nearbyLoading by remember { mutableStateOf(false) }
+    var nearbyStations by remember { mutableStateOf<List<NearbyStation>>(emptyList()) }
+    var nearbyMessage by remember { mutableStateOf<String?>(null) }
+    var databaseStationCount by remember { mutableIntStateOf(0) }
+    var databaseTrainCount by remember { mutableIntStateOf(0) }
+    var fromQuery by remember { mutableStateOf("") }
+    var toQuery by remember { mutableStateOf("") }
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
     var trainResults by remember { mutableStateOf<List<TrainEntity>>(emptyList()) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
+    val locationProvider = remember(context) { DeviceLocationProvider(context) }
+
+    suspend fun loadNearbyStations() {
+        nearbyLoading = true
+        nearbyMessage = null
+        try {
+            val location = locationProvider.getCurrentLocation()
+            if (location == null) {
+                nearbyStations = emptyList()
+                nearbyMessage = "Location unavailable. Turn on GPS or allow location; Cell-ID tracking remains available."
+            } else {
+                nearbyStations = stationRepository.nearestStations(location.latitude, location.longitude)
+                nearbyMessage = if (nearbyStations.isEmpty()) {
+                    "No geocoded stations were found near this location."
+                } else {
+                    "Nearest stations from your current on-device location."
+                }
+            }
+        } catch (_: SecurityException) {
+            nearbyStations = emptyList()
+            nearbyMessage = "Location permission is unavailable. Cell-ID tracking can still be used."
+        } finally {
+            nearbyLoading = false
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.any { it }) {
+            scope.launch { loadNearbyStations() }
+        } else {
+            nearbyMessage = "Location permission denied. You can continue with Cell-ID tracking."
+        }
+    }
+
+    fun requestNearbyStations() {
+        val hasPermission =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (hasPermission) scope.launch { loadNearbyStations() }
+        else showLocationDisclosure = true
+    }
+
+    LaunchedEffect(timetableDb) {
+        databaseStationCount = runCatching { timetableDb.dao().countStations() }.getOrDefault(0)
+        databaseTrainCount = runCatching { timetableDb.dao().countTrains() }.getOrDefault(0)
+    }
+
     val prefs = remember { context.getSharedPreferences("find_your_train_ui", Context.MODE_PRIVATE) }
     var heroExpanded by remember { mutableStateOf(prefs.getBoolean("hero_expanded", false)) }
 
@@ -106,27 +206,49 @@ fun SearchScreen(
     val proPass = remember { ProPassManager(context) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
     val recentSearches by userDb.dao().observeRecentSearches().collectAsState(initial = emptyList())
+    val activeLiveTrains by userDb.dao().observeActiveLiveTrains().collectAsState(initial = emptyList())
+    var recentTrackedTrain by remember { mutableStateOf<RecentTrackedTrainCard?>(null) }
+
+    LaunchedEffect(activeLiveTrains.firstOrNull()?.trainNo) {
+        val active = activeLiveTrains.firstOrNull()
+        recentTrackedTrain = if (active == null) {
+            null
+        } else {
+            val train = timetableDb.dao().getTrainByNumber(active.trainNo)
+            val route = timetableDb.dao().getScheduleWithPlatforms(active.trainNo)
+            if (train == null || route.size < 2) {
+                null
+            } else {
+                val first = route.first()
+                val last = route.last()
+                val startMinute = first.departureMin.takeIf { it >= 0 } ?: first.arrivalMin
+                var endMinute = last.arrivalMin.takeIf { it >= 0 } ?: last.departureMin
+                while (endMinute < startMinute) endMinute += 1440
+                val duration = (endMinute - startMinute).coerceAtLeast(0)
+                RecentTrackedTrainCard(
+                    trainNo = train.trainNo,
+                    trainName = train.name,
+                    fromCode = first.stationCode,
+                    toCode = last.stationCode,
+                    durationLabel = "${duration / 60}h ${duration % 60}m"
+                )
+            }
+        }
+    }
 
     fun performRouteSearch() {
         collapseHero()
         val from = fromQuery.trim().uppercase()
         val to = toQuery.trim().uppercase()
         if (from.isBlank() || to.isBlank() || from == to) {
-            errorMsg = "Enter two different station codes (e.g. SBC and MYS)."
+            errorMsg = "Enter two different station codes."
             return
         }
         errorMsg = null
         scope.launch {
             // Try SQLite FTS5 prefix lookup first, falling back to LIKE match
-            val fromMatch = runCatching {
-                timetableDb.dao().searchStationsFts("$from*", limit = 1)
-            }.getOrNull()?.firstOrNull()
-                ?: timetableDb.dao().searchStationsFallback(from, limit = 1).firstOrNull()
-
-            val toMatch = runCatching {
-                timetableDb.dao().searchStationsFts("$to*", limit = 1)
-            }.getOrNull()?.firstOrNull()
-                ?: timetableDb.dao().searchStationsFallback(to, limit = 1).firstOrNull()
+            val fromMatch = stationRepository.findStation(from)
+            val toMatch = stationRepository.findStation(to)
 
             val resolvedFrom = fromMatch?.code ?: from
             val resolvedTo = toMatch?.code ?: to
@@ -141,10 +263,15 @@ fun SearchScreen(
         }
     }
 
-    fun performTrainSearch(query: String) {
-        trainQuery = query
+    fun performSearch() {
         scope.launch {
-            trainResults = timetableDb.dao().searchTrains(query.trim())
+            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
+        }
+    }
+
+    LaunchedEffect(trainQuery, activeTab) {
+        if (activeTab == 1) {
+            trainResults = timetableDb.dao().searchTrains(trainQuery.trim())
         }
     }
 
@@ -154,6 +281,42 @@ fun SearchScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            recentTrackedTrain?.let { recent ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            hideKeyboard()
+                            onSelectTrain(recent.trainNo)
+                        }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "Recently tracked",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "${recent.trainNo} · ${recent.fromCode} → ${recent.toCode} · ${recent.durationLabel}",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "${recent.trainName} · Track live ›",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Spacer(modifier = Modifier.height(6.dp))
             Card(
@@ -170,7 +333,7 @@ fun SearchScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${stringResource(R.string.hero_toggle)} (54 · 24)",
+                            text = "${stringResource(R.string.hero_toggle)} (${databaseStationCount} · ${databaseTrainCount})",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f)
@@ -266,8 +429,7 @@ fun SearchScreen(
                                         else androidx.compose.ui.graphics.Color.Transparent
                                     )
                                     .clickable {
-                                        activeTab = idx
-                                        if (idx == 1) performTrainSearch(trainQuery)
+                                        stationSearchViewModel.updateActiveTab(idx)
                                     }
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
@@ -290,14 +452,26 @@ fun SearchScreen(
                             value = fromQuery,
                             onValueChange = {
                                 fromQuery = it
+                                stationSearchViewModel.updateFromQuery(it)
                                 errorMsg = null
                             },
                             label = { Text(stringResource(R.string.from_station)) },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onFocusChanged { if (it.isFocused) collapseHero() }
+                                .onFocusChanged {
+                                    fromFocused = it.isFocused
+                                    if (it.isFocused) collapseHero()
+                                }
                         )
+                        if (fromFocused && fromQuery.trim().length >= 2 && fromSuggestions.isNotEmpty()) {
+                            StationSuggestionDropdown(fromSuggestions) { station ->
+                                fromQuery = station.code
+                                stationSearchViewModel.updateFromQuery(station.code)
+                                fromFocused = false
+                                errorMsg = null
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
@@ -307,6 +481,8 @@ fun SearchScreen(
                                     val tmp = fromQuery
                                     fromQuery = toQuery
                                     toQuery = tmp
+                                    stationSearchViewModel.updateFromQuery(fromQuery)
+                                    stationSearchViewModel.updateToQuery(toQuery)
                                 }
                             ) {
                                 Icon(Icons.Default.SwapVert, contentDescription = "Swap stations")
@@ -316,14 +492,50 @@ fun SearchScreen(
                             value = toQuery,
                             onValueChange = {
                                 toQuery = it
+                                stationSearchViewModel.updateToQuery(it)
                                 errorMsg = null
                             },
                             label = { Text(stringResource(R.string.to_station)) },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .onFocusChanged { if (it.isFocused) collapseHero() }
+                                .onFocusChanged {
+                                    toFocused = it.isFocused
+                                    if (it.isFocused) collapseHero()
+                                }
                         )
+                        if (toFocused && toQuery.trim().length >= 2 && toSuggestions.isNotEmpty()) {
+                            StationSuggestionDropdown(toSuggestions) { station ->
+                                toQuery = station.code
+                                stationSearchViewModel.updateToQuery(station.code)
+                                toFocused = false
+                                errorMsg = null
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { requestNearbyStations() },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (nearbyLoading) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.size(8.dp))
+                            }
+                            Text("Find nearby stations")
+                        }
+                        nearbyMessage?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (nearbyStations.isNotEmpty()) {
+                            NearbyStationList(nearbyStations) { nearby ->
+                                fromQuery = nearby.station.code
+                                stationSearchViewModel.updateFromQuery(nearby.station.code)
+                            }
+                        }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
@@ -359,7 +571,10 @@ fun SearchScreen(
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
-                            onClick = { performRouteSearch() },
+                            onClick = {
+                                performRouteSearch()
+                                hideKeyboard()
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
@@ -372,14 +587,42 @@ fun SearchScreen(
                     } else {
                         OutlinedTextField(
                             value = trainQuery,
-                            onValueChange = { performTrainSearch(it) },
+                            onValueChange = { stationSearchViewModel.updateTrainQuery(it) },
                             label = { Text(stringResource(R.string.tab_train_no_full)) },
-                            placeholder = { Text("e.g. 12627 or Kaveri") },
+                            placeholder = { Text("Train number or name") },
                             singleLine = true,
+                            trailingIcon = {
+                                if (trainQuery.isNotEmpty()) {
+                                    IconButton(onClick = { stationSearchViewModel.updateTrainQuery("") }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear train search")
+                                    }
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    performSearch()
+                                    hideKeyboard()
+                                }
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onFocusChanged { if (it.isFocused) collapseHero() }
                         )
+                        Button(
+                            onClick = {
+                                performSearch()
+                                hideKeyboard()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(4.dp))
+                            Text("Find the Train")
+                        }
                     }
                 }
             }
@@ -415,11 +658,15 @@ fun SearchScreen(
                                     if (parts.size == 2) {
                                         fromQuery = parts[0]
                                         toQuery = parts[1]
-                                        activeTab = 0
+                                        stationSearchViewModel.updateActiveTab(0)
                                         performRouteSearch()
+                                        hideKeyboard()
                                     }
                                 } else {
-                                    item.queryValue.toIntOrNull()?.let(onSelectTrain)
+                                    item.queryValue.toIntOrNull()?.let { trainNo ->
+                                        hideKeyboard()
+                                        onSelectTrain(trainNo)
+                                    }
                                 }
                             },
                             label = { Text(item.queryValue.replace("-", " → ")) }
@@ -450,7 +697,10 @@ fun SearchScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSelectTrain(row.trainNo) }
+                            .clickable {
+                                hideKeyboard()
+                                onSelectTrain(row.trainNo)
+                            }
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -502,7 +752,10 @@ fun SearchScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelectTrain(train.trainNo) }
+                        .clickable {
+                            hideKeyboard()
+                            onSelectTrain(train.trainNo)
+                        }
                 ) {
                     Row(
                         modifier = Modifier
@@ -546,6 +799,108 @@ fun SearchScreen(
                 isDestinationAlarmActive = trackingState.activeAlarmStation != null && !trackingState.alarmTriggered
             )
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+
+    if (showLocationDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showLocationDisclosure = false },
+            title = { Text("Use location on this device?") },
+            text = {
+                Text(
+                    "Location is used on-device to find nearby railway stations and improve train tracking. " +
+                        "Coordinates are used only on this device; active train identity is never uploaded."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLocationDisclosure = false
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }) { Text("Continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDisclosure = false }) { Text("Not now") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun StationSuggestionDropdown(
+    suggestions: List<StationEntity>,
+    onSelect: (StationEntity) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(vertical = 4.dp)
+    ) {
+        suggestions.take(6).forEachIndexed { index, station ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(station) }
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text(
+                        station.code,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+                Text(
+                    StationSearchTerms.displayName(station.name),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("Select", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+            if (index != suggestions.take(6).lastIndex) HorizontalDivider()
+        }
+    }
+}
+
+@Composable
+private fun NearbyStationList(
+    stations: List<NearbyStation>,
+    onSelect: (NearbyStation) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("Nearest railway stations", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        stations.forEach { nearby ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelect(nearby) }
+                    .padding(vertical = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("${nearby.station.name} (${nearby.station.code})", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Text(String.format("%.1f km", nearby.distanceKm), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }

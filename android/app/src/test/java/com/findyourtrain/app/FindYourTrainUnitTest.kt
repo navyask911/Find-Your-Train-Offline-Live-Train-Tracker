@@ -7,6 +7,13 @@ import com.findyourtrain.app.core.tracking.RollingCellTracker
 import com.findyourtrain.app.core.tracking.TravelDirection
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.data.user.UserDataDatabase
+import com.findyourtrain.app.data.timetable.HybridLocationMatcher
+import com.findyourtrain.app.data.timetable.StationEntity
+import com.findyourtrain.app.data.timetable.StationRoutePoint
+import com.findyourtrain.app.data.timetable.StationSearchTerms
+import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
+import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
+import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +23,24 @@ import org.junit.Test
  * Pure JVM unit tests for Find Your Train core logic (Phase 6).
  */
 class FindYourTrainUnitTest {
+
+    @Test
+    fun supabaseClient_acceptsPublishableKeyWithoutJwtAssumptions() {
+        val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
+            supabaseUrl = "https://example.supabase.co",
+            publishableKey = "sb_publishable_test"
+        )
+        assertTrue(client.isConfigured)
+    }
+
+    @Test
+    fun supabaseClient_staysOfflineWhenBuildConfigurationIsBlank() {
+        val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
+            supabaseUrl = "",
+            publishableKey = ""
+        )
+        assertFalse(client.isConfigured)
+    }
 
     @Test
     fun rollingBuffer_capsAtFiveAndDetectsForwardDirection() {
@@ -133,6 +158,79 @@ class FindYourTrainUnitTest {
         val pastJourney = now - 72 * 3_600_000L
         assertTrue(activeJourney >= cutoff)
         assertTrue(pastJourney < cutoff)
+    }
+
+    @Test
+    fun stationPrefixSearch_expandsTumkurTumakuruAndCityAliases() {
+        assertEquals("tum*", StationSearchTerms.fts5PrefixQuery("TUM"))
+        assertTrue(
+            StationSearchTerms.queryVariants("TUM").containsAll(
+                listOf("TUMKUR", "TUMAKURU", "TK")
+            )
+        )
+        assertTrue(StationSearchTerms.queryVariants("Bangalore").contains("BENGALURU"))
+        assertTrue(StationSearchTerms.queryVariants("Bengaluru").contains("BANGALORE"))
+        assertTrue(StationSearchTerms.queryVariants("Mysore").contains("MYSURU"))
+        assertEquals("Bengaluru Cantt. (Bangalore)", StationSearchTerms.displayName("BANGALORE CANTT"))
+        assertEquals("Tumakuru Jn (Tumkur)", StationSearchTerms.displayName("TUMKUR JN"))
+        assertEquals("Mysuru Jn (Mysore)", StationSearchTerms.displayName("MYSURU JN"))
+    }
+
+    @Test
+    fun nearestStations_areSortedByHaversineDistance() {
+        val stations = listOf(
+            StationEntity(1, "FAR", "Far Station", 13.10, 77.70),
+            StationEntity(2, "NEAR", "Nearby Station", 12.98, 77.60),
+            StationEntity(3, "MID", "Middle Station", 13.02, 77.63),
+            StationEntity(4, "BAD", "No Coordinate Station", 0.0, 0.0)
+        )
+        val nearest = HybridLocationMatcher.nearestStations(12.979, 77.601, stations)
+        assertEquals(listOf("NEAR", "MID", "FAR"), nearest.map { it.station.code })
+        assertTrue(nearest.first().distanceKm < nearest[1].distanceKm)
+    }
+
+    @Test
+    fun gpsSnapsToTheClosestRouteSegmentAndInterpolatesKm() {
+        val route = listOf(
+            StationRoutePoint("AAA", "Station A", 12.0, 77.0, 0.0),
+            StationRoutePoint("BBB", "Station B", 12.0, 78.0, 100.0)
+        )
+        val snapped = HybridLocationMatcher.snapToRoute(12.01, 77.5, route)
+        assertTrue(snapped != null)
+        assertEquals(50.0, snapped!!.routeDistanceKm, 1.0)
+        assertTrue(snapped.distanceToRouteKm < 2.0)
+    }
+
+    @Test
+    fun timetableEstimator_interpolatesPositionUsingIstScheduleTimes() {
+        val points = listOf(
+            TimetableSchedulePoint("AAA", "Station A", 8 * 60, 8 * 60 + 5, 0.0),
+            TimetableSchedulePoint("BBB", "Station B", 9 * 60, 9 * 60 + 2, 60.0),
+            TimetableSchedulePoint("CCC", "Station C", 10 * 60, 10 * 60, 120.0)
+        )
+        val now = LocalDateTime.of(2026, 12, 21, 8, 32)
+            .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
+        val estimate = TimetablePositionEstimator.estimate(points, runDays = 127, nowMs = now)
+        assertTrue(estimate != null)
+        assertEquals(29.45, estimate!!.distanceKm, 0.1)
+        assertEquals("AAA", estimate.stationCode)
+        assertEquals("BBB", estimate.nextStationCode)
+        assertEquals(0.24545f, estimate.progressFraction, 0.01f)
+    }
+
+    @Test
+    fun timetableEstimator_returnsNullOutsideScheduledRunOrOnNonRunningDay() {
+        val points = listOf(
+            TimetableSchedulePoint("AAA", "Station A", 8 * 60, 8 * 60, 0.0),
+            TimetableSchedulePoint("BBB", "Station B", 9 * 60, 9 * 60, 50.0)
+        )
+        val beforeDeparture = LocalDateTime.of(2026, 12, 21, 7, 0)
+            .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
+        assertEquals(null, TimetablePositionEstimator.estimate(points, 127, beforeDeparture))
+        // 2026-12-21 is Monday; a Sunday-only service must not be estimated on Monday.
+        val duringRun = LocalDateTime.of(2026, 12, 21, 8, 30)
+            .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
+        assertEquals(null, TimetablePositionEstimator.estimate(points, 64, duringRun))
     }
 
     @Test

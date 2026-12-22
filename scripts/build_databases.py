@@ -1,46 +1,23 @@
 #!/usr/bin/env python3
 """
-Find Your Train — Offline SQLite Database Pipeline (Python 3 stdlib only)
+Find Your Train — Real-Source-Only Offline SQLite Database Pipeline.
 
-Generates Room-compatible SQLite databases ready for bundling in Android assets/
-and zero-cost delta hosting on GitHub Releases + GitHub Pages:
-  - timetable.db / timetable.db.gz (stations + FTS5, trains, schedules, coach_layouts, platform_data)
-  - towers.db    / towers.db.gz    (cell_towers filtered within 2–3 km of railway tracks)
-  - manifest.json
+Generates databases from DataMeet stations.json, trains.json and schedules.json;
+HOT/OSM India railway linework via HDX; and real MCC 404/405 geolocated cell
+exports from KaggleHub, OpenCelliD or compatible local data/ CSV files.
+Eligible opt-in train_pings may supplement tower observations.
 
-Data sources supported in --mode real:
-  - OpenCelliD India CSV(.gz) dumps (MCC 404 / 405)
-  - Public Indian Railways JSON/CSV schedule datasets
-  - Humanitarian Data Exchange (HDX) India Railways (HOT OSM):
-    https://data.humdata.org/dataset/hotosm_ind_railways
-    Supports GeoJSON (.geojson/.json/.geojson.gz), zipped HDX archives (.zip),
-    GeoPackage (.gpkg), and basic ESRI Shapefile (.shp) geometry!
-  - Optional standalone OSM Overpass JSON/GeoJSON railway=platform dump.
-
-Example (seed):
-  python3 scripts/build_databases.py --mode seed \\
-    --seed-json scripts/seed_indian_railways.json \\
-    --out-dir scripts/out \\
-    --copy-assets-dir android/app/src/main/assets \\
-    --version 202612
-
-Example (real India data with HDX hotosm_ind_railways):
-  python3 scripts/build_databases.py --mode real \\
-    --opencellid data/404.csv.gz data/405.csv.gz \\
-    --schedules data/schedules.json \\
-    --stations data/stations.json \\
-    --hdx-railways data/hotosm_ind_railways_lines_geojson.zip data/hotosm_ind_railways_points_geojson.zip \\
-    --max-dist-km 2.5 \\
-    --repo-url https://github.com/<your-username>/<your-repo> \\
-    --version 202613 \\
-    --out-dir dist_db
+No demo, mock, seed or synthetic timetable or cell-tower fallback is supported.
+Missing required sources or no usable real towers cause the build to fail.
 """
 
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import csv
 import gzip
+from array import array
 import hashlib
 import io
 import json
@@ -54,17 +31,35 @@ import tempfile
 import time
 import zipfile
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
+import numpy as np
+from scipy.spatial import cKDTree
+
 EARTH_RADIUS_KM = 6371.0088
 GRID_CELL_DEG = 0.05  # ~5.5 km spatial grid bucket for fast tower-to-track matching
+GRID_SAMPLE_STEP_DEG = GRID_CELL_DEG * 0.25
+GRID_SAMPLE_MARGIN_KM = 1.5
 INDIA_MCCS = {404, 405}
+INDIA_TIMEZONE = timezone(timedelta(hours=5, minutes=30))
 DAY_BIT_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 TrackEdge = Tuple[float, float, float, float]  # (alat, alon, blat, blon)
 ScheduleSegment = Tuple[int, float, float, float, float, float]  # (seg_id, alat, alon, blat, blon, seg_len_km)
 HdxFeature = Tuple[str, object, dict]  # (geom_type, coords_or_edges, properties)
+
+
+@contextmanager
+def timed_phase(label: str):
+    """Emit wall-clock timings for expensive data-pipeline phases."""
+    started = time.perf_counter()
+    print(f"[timing] START {label}", flush=True)
+    try:
+        yield
+    finally:
+        print(f"[timing] DONE  {label}: {time.perf_counter() - started:.2f}s", flush=True)
 
 
 def open_text_auto(path: Path):
@@ -150,6 +145,13 @@ def parse_time_to_min(raw: object, default_day_offset: int = 0) -> Optional[int]
 def parse_run_days(raw: object) -> int:
     if raw is None:
         return 127
+    if isinstance(raw, dict):
+        raw = [day for day, enabled in raw.items() if bool(enabled)]
+    if isinstance(raw, (list, tuple, set)):
+        if raw and all(isinstance(value, bool) for value in raw):
+            mask = sum((1 << index) for index, enabled in enumerate(raw[:7]) if enabled)
+            return mask or 127
+        raw = ",".join(str(value) for value in raw)
     if isinstance(raw, int):
         return raw if 0 < raw <= 127 else 127
     text = str(raw).strip().lower()
@@ -631,7 +633,9 @@ def create_timetable_schema(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     cur.executescript(
         """
-        PRAGMA journal_mode = DELETE;
+        PRAGMA journal_mode = MEMORY;
+        PRAGMA synchronous = OFF;
+        PRAGMA temp_store = MEMORY;
         PRAGMA page_size = 4096;
 
         DROP TABLE IF EXISTS stations_fts;
@@ -700,7 +704,9 @@ def create_towers_schema(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     cur.executescript(
         """
-        PRAGMA journal_mode = DELETE;
+        PRAGMA journal_mode = MEMORY;
+        PRAGMA synchronous = OFF;
+        PRAGMA temp_store = MEMORY;
         PRAGMA page_size = 4096;
 
         DROP TABLE IF EXISTS cell_towers;
@@ -728,7 +734,7 @@ def finalize_and_compress(db_path: Path, gz_path: Path) -> Dict[str, object]:
     conn.execute("VACUUM;")
     conn.close()
 
-    with db_path.open("rb") as src, gzip.open(gz_path, "wb", compresslevel=9) as dst:
+    with db_path.open("rb") as src, gzip.open(gz_path, "wb", compresslevel=6) as dst:
         shutil.copyfileobj(src, dst, length=65536)
 
     sha = hashlib.sha256()
@@ -743,6 +749,30 @@ def finalize_and_compress(db_path: Path, gz_path: Path) -> Dict[str, object]:
     }
 
 
+def _executemany_batched(
+    conn: sqlite3.Connection,
+    sql: str,
+    rows: Iterable[tuple],
+    batch_size: int = 50_000,
+) -> int:
+    """Write a large iterable with bounded memory and one transaction per batch."""
+    cursor = conn.cursor()
+    count = 0
+    batch: List[tuple] = []
+    for row in rows:
+        batch.append(row)
+        if len(batch) >= batch_size:
+            with conn:
+                cursor.executemany(sql, batch)
+            count += len(batch)
+            batch.clear()
+    if batch:
+        with conn:
+            cursor.executemany(sql, batch)
+        count += len(batch)
+    return count
+
+
 def write_timetable_db(
     out_path: Path,
     stations: Sequence[dict],
@@ -754,84 +784,111 @@ def write_timetable_db(
     if out_path.exists():
         out_path.unlink()
     conn = sqlite3.connect(str(out_path))
-    create_timetable_schema(conn)
-    cur = conn.cursor()
+    try:
+        conn.execute("PRAGMA journal_mode=MEMORY;")
+        conn.execute("PRAGMA synchronous=OFF;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
+        conn.execute("PRAGMA cache_size=-131072;")
+        create_timetable_schema(conn)
 
-    cur.executemany(
-        "INSERT OR REPLACE INTO stations (id, code, name, lat, lon) VALUES (?, ?, ?, ?, ?)",
-        [(int(s["id"]), str(s["code"]).upper(), str(s["name"]), float(s["lat"]), float(s["lon"])) for s in stations],
-    )
-    cur.executemany(
-        "INSERT OR REPLACE INTO trains (train_no, name, run_days, type) VALUES (?, ?, ?, ?)",
-        [(int(t["train_no"]), str(t["name"]), int(t["run_days"]), t.get("type")) for t in trains],
-    )
-    cur.executemany(
-        """
-        INSERT OR REPLACE INTO schedules
-            (train_no, station_id, stop_seq, arrival_min, departure_min, distance_km, platform_hint)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        """,
-        [
-            (
-                int(sc["train_no"]),
-                int(sc["station_id"]),
-                int(sc["stop_seq"]),
-                int(sc["arrival_min"]),
-                int(sc["departure_min"]),
-                float(sc["distance_km"]),
-                str(sc["platform_hint"]) if sc.get("platform_hint") is not None else None,
+        with timed_phase("SQLite timetable: insert stations"):
+            _executemany_batched(
+                conn,
+                "INSERT OR REPLACE INTO stations (id, code, name, lat, lon) VALUES (?, ?, ?, ?, ?)",
+                (
+                    (int(s["id"]), str(s["code"]).upper(), str(s["name"]), float(s["lat"]), float(s["lon"]))
+                    for s in stations
+                ),
             )
-            for sc in schedules
-        ],
-    )
-    cur.executemany(
-        "INSERT OR REPLACE INTO coach_layouts (train_no, composition) VALUES (?, ?)",
-        [(int(c["train_no"]), str(c["composition"])) for c in coach_layouts],
-    )
-    cur.executemany(
-        """
-        INSERT OR REPLACE INTO platform_data
-            (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        [
-            (
-                int(p["train_no"]),
-                str(p["station_code"]).upper(),
-                str(p["platform_no"]),
-                str(p.get("source", "OSM")),
-                int(p.get("confidence_count", 1)),
-                int(p["last_verified_at"]) if p.get("last_verified_at") is not None else None,
+        with timed_phase("SQLite timetable: insert trains"):
+            _executemany_batched(
+                conn,
+                "INSERT OR REPLACE INTO trains (train_no, name, run_days, type) VALUES (?, ?, ?, ?)",
+                ((int(t["train_no"]), str(t["name"]), int(t["run_days"]), t.get("type")) for t in trains),
             )
-            for p in platform_data
-        ],
-    )
-
-    cur.execute("INSERT INTO stations_fts(stations_fts) VALUES('rebuild');")
-    conn.commit()
-    conn.close()
+        with timed_phase("SQLite timetable: insert schedule stops"):
+            _executemany_batched(
+                conn,
+                """
+                INSERT OR REPLACE INTO schedules
+                    (train_no, station_id, stop_seq, arrival_min, departure_min, distance_km, platform_hint)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    (
+                        int(sc["train_no"]),
+                        int(sc["station_id"]),
+                        int(sc["stop_seq"]),
+                        int(sc["arrival_min"]),
+                        int(sc["departure_min"]),
+                        float(sc["distance_km"]),
+                        str(sc["platform_hint"]) if sc.get("platform_hint") is not None else None,
+                    )
+                    for sc in schedules
+                ),
+            )
+        with timed_phase("SQLite timetable: insert coach layouts"):
+            _executemany_batched(
+                conn,
+                "INSERT OR REPLACE INTO coach_layouts (train_no, composition) VALUES (?, ?)",
+                ((int(c["train_no"]), str(c["composition"])) for c in coach_layouts),
+            )
+        with timed_phase("SQLite timetable: insert platform hints"):
+            _executemany_batched(
+                conn,
+                """
+                INSERT OR REPLACE INTO platform_data
+                    (train_no, station_code, platform_no, source, confidence_count, last_verified_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    (
+                        int(p["train_no"]),
+                        str(p["station_code"]).upper(),
+                        str(p["platform_no"]),
+                        str(p.get("source", "OSM")),
+                        int(p.get("confidence_count", 1)),
+                        int(p["last_verified_at"]) if p.get("last_verified_at") is not None else None,
+                    )
+                    for p in platform_data
+                ),
+            )
+        with timed_phase("SQLite timetable: rebuild FTS5 and final commit"):
+            conn.execute("INSERT INTO stations_fts(stations_fts) VALUES('rebuild');")
+            conn.commit()
+    finally:
+        conn.close()
 
 
 def write_towers_db(out_path: Path, towers: Sequence[Tuple[int, int, int, int, float]]) -> None:
     if out_path.exists():
         out_path.unlink()
     conn = sqlite3.connect(str(out_path))
-    create_towers_schema(conn)
-    conn.executemany(
-        """
-        INSERT OR REPLACE INTO cell_towers
-            (cid, lac, mnc, route_segment_id, offset_km)
-        VALUES (?, ?, ?, ?, ?)
-        """,
-        towers,
-    )
-    conn.commit()
-    conn.close()
+    try:
+        conn.execute("PRAGMA journal_mode=MEMORY;")
+        conn.execute("PRAGMA synchronous=OFF;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
+        conn.execute("PRAGMA cache_size=-131072;")
+        create_towers_schema(conn)
+        with timed_phase("SQLite towers: insert snapped cell towers"):
+            _executemany_batched(
+                conn,
+                """
+                INSERT OR REPLACE INTO cell_towers
+                    (cid, lac, mnc, route_segment_id, offset_km)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                towers,
+            )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def load_real_schedules(
     schedules_path: Path,
     stations_csv_path: Optional[Path] = None,
+    trains_json_path: Optional[Path] = None,
 ) -> Tuple[List[dict], List[dict], List[dict], List[dict]]:
     stations_by_code: Dict[str, dict] = {}
     trains_by_no: Dict[int, dict] = {}
@@ -853,8 +910,10 @@ def load_real_schedules(
                         continue
                     lat = float(coords[1] if coords and len(coords) >= 2 else props.get("lat") or props.get("latitude") or 0)
                     lon = float(coords[0] if coords and len(coords) >= 2 else props.get("lon") or props.get("longitude") or 0)
-                    if lat == 0 and lon == 0:
-                        continue
+                    # Keep the complete station directory even if a coordinate is
+                    # missing/invalid; route matching separately skips 0,0 locations.
+                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                        lat, lon = 0.0, 0.0
                     stations_by_code[code] = {
                         "id": len(stations_by_code) + 1,
                         "code": code,
@@ -873,8 +932,9 @@ def load_real_schedules(
                         lon = float(row.get("lon") or row.get("longitude") or row.get("LNG") or row.get("LON") or 0)
                     except ValueError:
                         continue
-                    if lat == 0 and lon == 0:
-                        continue
+                    # Retain stations with missing coordinates in the directory.
+                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                        lat, lon = 0.0, 0.0
                     stations_by_code[code] = {
                         "id": len(stations_by_code) + 1,
                         "code": code,
@@ -944,7 +1004,7 @@ def load_real_schedules(
             trains_by_no[train_no] = {
                 "train_no": train_no,
                 "name": str(row.get("train_name") or row.get("Train Name") or f"Train {train_no}").strip(),
-                "run_days": parse_run_days(row.get("run_days") or row.get("days")),
+                "run_days": parse_run_days(row.get("run_days") or row.get("running_days") or row.get("days_of_week")),
                 "type": str(row.get("train_type") or row.get("type") or "EXP").strip(),
             }
 
@@ -995,25 +1055,133 @@ def load_real_schedules(
                 "arrival_min": int(arr_min),
                 "departure_min": int(dep_min),
                 "distance_km": dist_km,
+                "_distance_supplied": bool(row.get("distance_km") or row.get("distance") or row.get("Distance")),
                 "platform_hint": str(platform_hint).strip() if platform_hint else None,
             }
         )
+
+    # Overlay the DataMeet train-master GeoJSON so names and service types
+    # do not depend only on duplicated stop rows. Keep schedule-derived trains
+    # as the baseline so every train that has timetable stops is retained.
+    if trains_json_path and trains_json_path.exists():
+        with open_text_auto(trains_json_path) as handle:
+            train_payload = json.load(handle)
+        train_rows = train_payload.get("features", []) if isinstance(train_payload, dict) else train_payload
+        master_count = 0
+        run_day_metadata_count = 0
+        for item in train_rows if isinstance(train_rows, list) else []:
+            props = item.get("properties", item) if isinstance(item, dict) else {}
+            number_raw = (
+                props.get("number") or props.get("train_no") or props.get("train_number")
+                or props.get("trainNo") or props.get("Train No")
+            )
+            digits = "".join(ch for ch in str(number_raw or "") if ch.isdigit())
+            if not digits:
+                continue
+            train_no = int(digits)
+            name = str(props.get("name") or props.get("train_name") or f"Train {train_no}").strip()
+            train_type = str(props.get("type") or props.get("train_type") or "EXP").strip()
+            run_days_raw = (
+                props.get("run_days") or props.get("running_days") or props.get("days_of_week")
+                or props.get("days") or props.get("runningDays")
+            )
+            if run_days_raw is not None:
+                run_day_metadata_count += 1
+            if train_no not in trains_by_no:
+                trains_by_no[train_no] = {
+                    "train_no": train_no,
+                    "name": name,
+                    "run_days": parse_run_days(run_days_raw),
+                    "type": train_type,
+                }
+            else:
+                record = trains_by_no[train_no]
+                if name and not name.startswith("Train "):
+                    record["name"] = name
+                if train_type:
+                    record["type"] = train_type
+                if run_days_raw is not None:
+                    record["run_days"] = parse_run_days(run_days_raw)
+            master_count += 1
+        print(
+            f"[trains] Loaded {master_count:,} train-master records; "
+            f"{len(trains_by_no):,} unique train numbers including schedule records; "
+            f"{run_day_metadata_count:,} master records contain a recognized run-days field."
+        )
+
+    # DataMeet schedules do not consistently carry a cumulative distance_km.
+    # Derive missing values from successive station coordinates (great-circle
+    # segment distances), while preserving source-provided distances verbatim.
+    stations_by_id = {int(station["id"]): station for station in stations_by_code.values()}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for stop in schedules:
+        stops_by_train[int(stop["train_no"])].append(stop)
+    for train_stops in stops_by_train.values():
+        train_stops.sort(key=lambda stop: int(stop["stop_seq"]))
+        cumulative_km = 0.0
+        previous_station = None
+        for stop in train_stops:
+            current_station = stations_by_id.get(int(stop["station_id"]))
+            if previous_station and current_station:
+                a = (float(previous_station["lat"]), float(previous_station["lon"]))
+                b = (float(current_station["lat"]), float(current_station["lon"]))
+                if a != (0.0, 0.0) and b != (0.0, 0.0):
+                    cumulative_km += haversine_km(a[0], a[1], b[0], b[1])
+            if not stop.pop("_distance_supplied", False):
+                stop["distance_km"] = round(cumulative_km, 2)
+            if current_station:
+                previous_station = current_station
 
     return list(stations_by_code.values()), list(trains_by_no.values()), schedules, coach_layouts
 
 
 def build_edge_grid(edges: Sequence[TrackEdge], max_dist_km: float) -> Dict[Tuple[int, int], List[int]]:
+    """Index sampled line paths, not the full rectangular bounding boxes."""
+    del max_dist_km  # Search radius is applied by grid_candidate_indices().
     grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
-    pad_deg = (max_dist_km / 100.0) + 0.01
     for idx, (alat, alon, blat, blon) in enumerate(edges):
-        min_gx = int(math.floor((min(alat, blat) - pad_deg) / GRID_CELL_DEG))
-        max_gx = int(math.floor((max(alat, blat) + pad_deg) / GRID_CELL_DEG))
-        min_gy = int(math.floor((min(alon, blon) - pad_deg) / GRID_CELL_DEG))
-        max_gy = int(math.floor((max(alon, blon) + pad_deg) / GRID_CELL_DEG))
-        for gx in range(min_gx, max_gx + 1):
-            for gy in range(min_gy, max_gy + 1):
-                grid[(gx, gy)].append(idx)
+        steps = max(
+            1,
+            int(math.ceil(max(abs(blat - alat), abs(blon - alon)) / GRID_SAMPLE_STEP_DEG)),
+        )
+        previous_cell = None
+        for step in range(steps + 1):
+            fraction = step / steps
+            lat = alat + (blat - alat) * fraction
+            lon = alon + (blon - alon) * fraction
+            cell = (
+                int(math.floor(lat / GRID_CELL_DEG)),
+                int(math.floor(lon / GRID_CELL_DEG)),
+            )
+            if cell != previous_cell:
+                grid[cell].append(idx)
+                previous_cell = cell
     return grid
+
+
+def grid_candidate_indices(
+    grid: Dict[Tuple[int, int], List[int]],
+    latitude: float,
+    longitude: float,
+    search_radius_km: float,
+    seen: array,
+    marker: int,
+) -> Iterator[int]:
+    """Yield unique nearby segment indices using a marker array instead of per-row sets."""
+    gx = int(math.floor(latitude / GRID_CELL_DEG))
+    gy = int(math.floor(longitude / GRID_CELL_DEG))
+    search_with_sample = max(0.0, search_radius_km) + GRID_SAMPLE_MARGIN_KM
+    lat_cell_km = 111.195 * GRID_CELL_DEG
+    lon_cell_km = 111.195 * max(0.2, math.cos(math.radians(latitude))) * GRID_CELL_DEG
+    lat_pad = max(1, int(math.ceil(search_with_sample / lat_cell_km)))
+    lon_pad = max(1, int(math.ceil(search_with_sample / lon_cell_km)))
+    for dx in range(-lat_pad, lat_pad + 1):
+        for dy in range(-lon_pad, lon_pad + 1):
+            for index in grid.get((gx + dx, gy + dy), ()):
+                if seen[index] == marker:
+                    continue
+                seen[index] = marker
+                yield index
 
 
 def build_rail_segment_index(
@@ -1021,15 +1189,14 @@ def build_rail_segment_index(
     schedules: Sequence[dict],
     max_dist_km: float,
 ) -> Tuple[List[ScheduleSegment], Dict[Tuple[int, int], List[int]]]:
+    """Build route-segment rows; spatial indexing is handled by cKDTree below."""
+    del max_dist_km
     station_by_id = {int(s["id"]): s for s in stations}
     stops_by_train: Dict[int, List[dict]] = defaultdict(list)
     for sc in schedules:
         stops_by_train[int(sc["train_no"])].append(sc)
 
     segments: List[ScheduleSegment] = []
-    grid: Dict[Tuple[int, int], List[int]] = defaultdict(list)
-    pad_deg = (max_dist_km / 100.0) + 0.01
-
     for train_no, stops in stops_by_train.items():
         stops.sort(key=lambda r: int(r["stop_seq"]))
         for i in range(len(stops) - 1):
@@ -1048,19 +1215,699 @@ def build_rail_segment_index(
                 float(stops[i + 1]["distance_km"]) - float(stops[i]["distance_km"]),
                 haversine_km(alat, alon, blat, blon),
             )
-            seg_idx = len(segments)
             segments.append((seg_id, alat, alon, blat, blon, seg_len_km))
+    return segments, {}
 
-            min_gx = int(math.floor((min(alat, blat) - pad_deg) / GRID_CELL_DEG))
-            max_gx = int(math.floor((max(alat, blat) + pad_deg) / GRID_CELL_DEG))
-            min_gy = int(math.floor((min(alon, blon) - pad_deg) / GRID_CELL_DEG))
-            max_gy = int(math.floor((max(alon, blon) + pad_deg) / GRID_CELL_DEG))
 
-            for gx in range(min_gx, max_gx + 1):
-                for gy in range(min_gy, max_gy + 1):
-                    grid[(gx, gy)].append(seg_idx)
+def build_sampled_spatial_kdtree(
+    edge_rows: Sequence[TrackEdge] | np.ndarray,
+    sample_spacing_km: float,
+    *,
+    india_bounds_only: bool = False,
+    label: str = "railway",
+):
+    """
+    Sample each segment at a bounded kilometre interval and create one cKDTree.
 
-    return segments, grid
+    Coordinates use a local equirectangular projection with longitude scaled
+    by cos(latitude), which is accurate for nearby India railway/tower points.
+    The returned sample arrays map each KDTree point back to its source edge
+    and fractional distance along that edge.
+    """
+    if sample_spacing_km <= 0:
+        raise ValueError("sample_spacing_km must be positive")
+    if len(edge_rows) == 0:
+        raise ValueError(f"No {label} edges are available for spatial indexing.")
+
+    edges = np.asarray(edge_rows, dtype=np.float64).reshape((-1, 4))
+    valid = np.isfinite(edges).all(axis=1)
+    if india_bounds_only:
+        min_lat = np.minimum(edges[:, 0], edges[:, 2])
+        max_lat = np.maximum(edges[:, 0], edges[:, 2])
+        min_lon = np.minimum(edges[:, 1], edges[:, 3])
+        max_lon = np.maximum(edges[:, 1], edges[:, 3])
+        valid &= (max_lat >= 6.0) & (min_lat <= 37.0)
+        valid &= (max_lon >= 68.0) & (min_lon <= 98.0)
+    source_indices = np.flatnonzero(valid).astype(np.int32, copy=False)
+    edges = np.ascontiguousarray(edges[valid])
+    if len(edges) == 0:
+        raise ValueError(f"No {label} edges intersect the India bounding box.")
+
+    mid_lat = np.deg2rad((edges[:, 0] + edges[:, 2]) * 0.5)
+    delta_y = (edges[:, 2] - edges[:, 0]) * 111.195
+    delta_x = (edges[:, 3] - edges[:, 1]) * 111.195 * np.cos(mid_lat)
+    lengths = np.hypot(delta_x, delta_y)
+    steps = np.maximum(1, np.ceil(lengths / sample_spacing_km).astype(np.int32))
+    counts = steps.astype(np.int64) + 1
+    total_samples = int(counts.sum())
+
+    sample_edge_indices = np.repeat(
+        np.arange(len(edges), dtype=np.int32), counts
+    )
+    starts = np.repeat(np.cumsum(counts, dtype=np.int64) - counts, counts)
+    sample_offsets = np.arange(total_samples, dtype=np.int64) - starts
+    sample_fractions = (
+        sample_offsets / steps[sample_edge_indices]
+    ).astype(np.float32)
+    del starts, sample_offsets, counts
+
+    sample_lat = edges[sample_edge_indices, 0] + (
+        edges[sample_edge_indices, 2] - edges[sample_edge_indices, 0]
+    ) * sample_fractions
+    sample_lon = edges[sample_edge_indices, 1] + (
+        edges[sample_edge_indices, 3] - edges[sample_edge_indices, 1]
+    ) * sample_fractions
+    projected = np.empty((total_samples, 2), dtype=np.float64)
+    projected[:, 0] = sample_lon * 111.195 * np.cos(np.deg2rad(sample_lat))
+    projected[:, 1] = sample_lat * 111.195
+
+    print(
+        f"[kdtree] {label}: indexing {len(edges):,} source edges as "
+        f"{total_samples:,} sampled points (spacing ≤ {sample_spacing_km:g} km).",
+        flush=True,
+    )
+    tree = cKDTree(
+        projected,
+        leafsize=32,
+        compact_nodes=False,
+        balanced_tree=False,
+        copy_data=False,
+    )
+    del projected, sample_lat, sample_lon
+    return tree, sample_edge_indices, sample_fractions, source_indices, edges
+
+
+def project_latlon_km_numpy(latitudes: np.ndarray, longitudes: np.ndarray) -> np.ndarray:
+    """Project same-area nearby lat/lon points into local kilometre coordinates."""
+    latitudes = np.asarray(latitudes, dtype=np.float64)
+    longitudes = np.asarray(longitudes, dtype=np.float64)
+    projected = np.empty((len(latitudes), 2), dtype=np.float64)
+    projected[:, 0] = longitudes * 111.195 * np.cos(np.deg2rad(latitudes))
+    projected[:, 1] = latitudes * 111.195
+    return projected
+
+
+def _tower_csv_columns(header: Sequence[str]) -> Dict[str, Optional[int]]:
+    """Resolve the Kaggle/OpenCelliD/MLS tower CSV header aliases."""
+    normalized = [str(value).strip().lstrip("\ufeff").lower() for value in header]
+    positions = {name: index for index, name in enumerate(normalized)}
+
+    aliases = {
+        "mcc": ("mcc", "mobile_country_code"),
+        "mnc": ("net", "mnc", "mobile_network_code"),
+        "lac": ("area", "lac", "tac", "nid", "location_area_code"),
+        "cid": ("cell", "cid", "cellid", "cell_id"),
+        "lon": ("lon", "long", "longitude", "lng"),
+        "lat": ("lat", "latitude"),
+        "radio": ("radio", "radio_type", "technology"),
+        "range_m": ("range", "range_m", "range_meters"),
+        "samples": ("samples", "sample"),
+        "changeable": ("changeable",),
+        "updated": ("updated", "updated_at"),
+        "average_signal": ("avgsignal", "averagesignal", "average_signal"),
+    }
+
+    columns: Dict[str, Optional[int]] = {}
+    for field, candidates in aliases.items():
+        columns[field] = next((positions[name] for name in candidates if name in positions), None)
+
+    required = ("mcc", "mnc", "lac", "cid", "lon", "lat")
+    if any(columns[field] is None for field in required):
+        return {}
+    return columns
+
+
+def _parse_tower_int(raw: object) -> Optional[int]:
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(value) or not value.is_integer():
+        return None
+    return int(value)
+
+
+def _parse_tower_float(raw: object) -> Optional[float]:
+    if raw is None or str(raw).strip() == "":
+        return None
+    try:
+        value = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _parse_tower_record(row: Sequence[str], columns: Dict[str, Optional[int]]) -> Optional[dict]:
+    """Parse required cell identifiers/coordinates plus optional quality metadata."""
+    def value(field: str) -> Optional[str]:
+        index = columns.get(field)
+        if index is None or index >= len(row):
+            return None
+        return str(row[index]).strip()
+
+    mcc = _parse_tower_int(value("mcc"))
+    mnc = _parse_tower_int(value("mnc"))
+    lac = _parse_tower_int(value("lac"))
+    cid = _parse_tower_int(value("cid"))
+    lat = _parse_tower_float(value("lat"))
+    lon = _parse_tower_float(value("lon"))
+    if None in (mcc, mnc, lac, cid, lat, lon):
+        return None
+    if mcc not in INDIA_MCCS or not (0 <= mnc <= 999 and 0 <= lac <= 2_147_483_647 and 0 <= cid <= 9_223_372_036_854_775_807):
+        return None
+
+    range_m = _parse_tower_float(value("range_m"))
+    samples = _parse_tower_int(value("samples"))
+    changeable = _parse_tower_int(value("changeable"))
+    updated = _parse_tower_float(value("updated"))
+    average_signal = _parse_tower_float(value("average_signal"))
+    radio = value("radio") or "unknown"
+
+    return {
+        "mcc": mcc,
+        "mnc": mnc,
+        "lac": lac,
+        "cid": cid,
+        "lat": lat,
+        "lon": lon,
+        "range_m": max(0.0, range_m) if range_m is not None else None,
+        "samples": max(0, samples) if samples is not None else 0,
+        "changeable": changeable,
+        "updated": updated if updated is not None else 0.0,
+        "average_signal": average_signal,
+        "radio": radio,
+    }
+
+
+def _iter_tower_csv_records(csv_paths: Iterable[Path]):
+    """Stream tower records using the dataset's header or OpenCelliD's headerless order."""
+    for csv_path in csv_paths:
+        if not csv_path.is_file():
+            continue
+        try:
+            with open_text_auto(csv_path) as handle:
+                sample = handle.readline()
+                if not sample:
+                    continue
+                handle.seek(0)
+                reader = csv.reader(handle)
+                has_header = any(
+                    token in sample.lower()
+                    for token in ("mcc", "radio", "latitude", "longitude", "long", "mobile_country_code")
+                )
+                if has_header:
+                    header = next(reader, [])
+                    columns = _tower_csv_columns(header)
+                    if not columns:
+                        print(
+                            f"[towers] WARNING: {csv_path.name} lacks MCC/MNC/LAC/CID/lon/lat columns; skipping."
+                        )
+                        continue
+                else:
+                    # Standard OpenCelliD order:
+                    # radio,mcc,net,area,cell,unit,lon,lat,range,samples,changeable,created,updated,avgsignal
+                    columns = {
+                        "radio": 0, "mcc": 1, "mnc": 2, "lac": 3, "cid": 4,
+                        "lon": 6, "lat": 7, "range_m": 8, "samples": 9,
+                        "changeable": 10, "updated": 12, "average_signal": 13,
+                    }
+                for row in reader:
+                    record = _parse_tower_record(row, columns)
+                    if record is not None:
+                        yield csv_path, record
+        except (OSError, EOFError, gzip.BadGzipFile, csv.Error) as exc:
+            print(
+                f"[towers] WARNING: failed to read {csv_path.name} ({type(exc).__name__}); skipping this source."
+            )
+
+
+def normalize_tower_operator(raw: object) -> Tuple[str, bool]:
+    """Normalize the Kaggle lookup's operator aliases and flag explicitly retired brands."""
+    text = re.sub(r"\s+", " ", str(raw or "").strip()).lower()
+    compact = re.sub(r"[^a-z0-9]+", "", text)
+    if "airtel" in compact or "tatadocomo" in compact:
+        return "Airtel", False
+    if "reliance" in compact or "jio" in compact:
+        return "Jio", False
+    if "vodafone" in compact or "idea" in compact or compact == "vi":
+        return "Vi", False
+    if "bsnl" in compact:
+        return "BSNL", False
+    if "aircel" in compact:
+        return "AIRCEL", True
+    if "uninor" in compact:
+        return "Uninor", True
+    if "dolphin" in compact:
+        return "DOLPHIN", True
+    if "videocon" in compact:
+        return "Videocon Datacom", True
+    if "loopmobile" in compact:
+        return "Loop Mobile", True
+    if not text:
+        return "Unknown", False
+    return text.title(), False
+
+
+def normalize_tower_circle(raw: object) -> str:
+    """Normalize spelling/label variants without merging distinct metro circles."""
+    text = re.sub(r"\s+", " ", str(raw or "").strip())
+    folded = text.casefold()
+    aliases = {
+        "bihar/jharkhand": "Bihar & Jharkhand",
+        "delhi": "Delhi & NCR",
+        "vodafone punjab": "Punjab",
+        "tamil nadu including chennai": "Tamil Nadu",
+        "tamil nadu (incl. chennai)": "Tamil Nadu",
+        "karnataka (bangalore)": "Karnataka",
+        "andhra pradesh": "Andhra Pradesh and Telangana",
+        "maharashtra": "Maharashtra & Goa",
+        "madhya pradesh & chattishgarh": "Madhya Pradesh & Chhattisgarh",
+        "uttar pradesh (e)": "Uttar Pradesh (East)",
+    }
+    return aliases.get(folded, text)
+
+
+def normalize_tower_radio(raw: object) -> str:
+    """Map raw OpenCelliD radio technologies to broad 2G/3G/4G/5G generations."""
+    value = re.sub(r"[^A-Z0-9]+", "", str(raw or "").upper())
+    mapping = {
+        "GSM": "2G",
+        "GPRS": "2G",
+        "EDGE": "2G",
+        "CDMA": "CDMA",
+        "CDMA2000": "3G",
+        "UMTS": "3G",
+        "WCDMA": "3G",
+        "HSPA": "3G",
+        "HSPAPLUS": "3G",
+        "LTE": "4G",
+        "LTEA": "4G",
+        "EUTRAN": "4G",
+        "NR": "5G",
+        "NRNSA": "5G",
+        "NRSA": "5G",
+    }
+    return mapping.get(value, str(raw or "unknown").strip().upper() or "UNKNOWN")
+
+
+def _quantile(values: array, probability: float) -> float:
+    """Exact interpolated quantile over a compact numeric buffer."""
+    ordered = sorted(values)
+    if not ordered:
+        raise ValueError("Cannot calculate a quantile from an empty sample.")
+    position = (len(ordered) - 1) * probability
+    lower = int(math.floor(position))
+    upper = int(math.ceil(position))
+    if lower == upper:
+        return float(ordered[lower])
+    fraction = position - lower
+    return float(ordered[lower] * (1.0 - fraction) + ordered[upper] * fraction)
+
+
+def load_mcc_mnc_mapping(mapping_path: Optional[Path]) -> Dict[Tuple[int, int], dict]:
+    """Load the Kaggle MCC-MNC India.csv lookup used to attach operator and telecom circle."""
+    if mapping_path is None or not mapping_path.is_file():
+        return {}
+    mapping: Dict[Tuple[int, int], dict] = {}
+    with open_text_auto(mapping_path) as handle:
+        reader = csv.DictReader(handle)
+        fields = {
+            str(name).strip().lstrip("\ufeff").lower(): name
+            for name in (reader.fieldnames or [])
+        }
+        required = {"mcc", "mnc", "operator", "circle"}
+        if not required.issubset(fields):
+            raise ValueError(
+                f"{mapping_path.name} must contain columns mcc,mnc,operator,circle; "
+                f"found {sorted(fields)}."
+            )
+        for row in reader:
+            mcc = _parse_tower_int(row.get(fields["mcc"]))
+            mnc = _parse_tower_int(row.get(fields["mnc"]))
+            if mcc not in INDIA_MCCS or mnc is None or not (0 <= mnc <= 999):
+                continue
+            operator, inactive = normalize_tower_operator(row.get(fields["operator"]))
+            circle = normalize_tower_circle(row.get(fields["circle"]))
+            if not circle or circle.casefold() == "unknown":
+                circle = ""
+            mapping[(mcc, mnc)] = {
+                "operator": operator,
+                "circle": circle,
+                "inactive": inactive,
+            }
+    print(
+        f"[towers] Loaded {len(mapping):,} MCC/MNC mappings "
+        f"covering {len({item['circle'] for item in mapping.values() if item['circle']}):,} circles."
+    )
+    return mapping
+
+
+def _circle_coordinate_bounds(
+    csv_paths: Sequence[Path],
+    mcc_mnc_mapping: Dict[Tuple[int, int], dict],
+    min_group_rows: int = 100,
+) -> Dict[str, Tuple[float, float, float, float]]:
+    """Calculate the notebook's 1st/99th percentile lat/lon envelope per mapped telecom circle."""
+    by_circle: Dict[str, Tuple[array, array]] = {}
+    if not mcc_mnc_mapping:
+        return {}
+    for _, record in _iter_tower_csv_records(csv_paths):
+        if not (6.0 <= record["lat"] <= 37.0 and 68.0 <= record["lon"] <= 98.0):
+            continue
+        lookup = mcc_mnc_mapping.get((record["mcc"], record["mnc"]))
+        if not lookup or lookup["inactive"] or not lookup["circle"]:
+            continue
+        circle = lookup["circle"]
+        if circle not in by_circle:
+            by_circle[circle] = (array("d"), array("d"))
+        by_circle[circle][0].append(record["lat"])
+        by_circle[circle][1].append(record["lon"])
+
+    bounds: Dict[str, Tuple[float, float, float, float]] = {}
+    for circle, (latitudes, longitudes) in by_circle.items():
+        if len(latitudes) < min_group_rows:
+            continue
+        bounds[circle] = (
+            _quantile(latitudes, 0.01),
+            _quantile(latitudes, 0.99),
+            _quantile(longitudes, 0.01),
+            _quantile(longitudes, 0.99),
+        )
+    return bounds
+
+
+def filter_geolocated_towers(
+    csv_paths: Iterable[Path],
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    hdx_track_edges: Sequence[TrackEdge] = (),
+    max_dist_km: float = 2.5,
+    source_label: str = "public tower dataset",
+    mcc_mnc_mapping: Optional[Dict[Tuple[int, int], dict]] = None,
+    quality_stats: Optional[dict] = None,
+    hdx_spatial_index: Optional[tuple] = None,
+    schedule_spatial_index: Optional[tuple] = None,
+    schedule_segments_array: Optional[np.ndarray] = None,
+) -> List[Tuple[int, int, int, int, float]]:
+    """
+    Clean, deduplicate, then snap towers using two vectorized cKDTree queries.
+    No Python loop performs per-tower geometry or distance calculations.
+    """
+    input_paths = list(csv_paths)
+    mapping = mcc_mnc_mapping or {}
+    source_stats = None
+    if quality_stats is not None:
+        source_stats = quality_stats.setdefault("sources", {}).setdefault(
+            source_label,
+            {
+                "rows_parsed": 0,
+                "invalid_india_coordinates": 0,
+                "inactive_operator_rows_excluded": 0,
+                "circle_outlier_rows_excluded": 0,
+                "within_hdx_corridor": 0,
+                "snapped_observations": 0,
+                "duplicate_observations": 0,
+                "cross_mcc_key_collisions": 0,
+                "retained_unique_cell_keys": 0,
+                "unique_coordinate_candidates": 0,
+                "radio_generations": {},
+                "operators": {},
+                "circles": {},
+                "circle_quantile_bounds": {},
+            },
+        )
+
+    with timed_phase(f"{source_label}: load CSVs, clean India rows and deduplicate"):
+        bounds = _circle_coordinate_bounds(input_paths, mapping)
+        if source_stats is not None:
+            source_stats["circle_quantile_bounds"] = {
+                circle: {
+                    "latitude_p01": round(values[0], 6),
+                    "latitude_p99": round(values[1], 6),
+                    "longitude_p01": round(values[2], 6),
+                    "longitude_p99": round(values[3], 6),
+                }
+                for circle, values in bounds.items()
+            }
+
+        # Keep multiple distinct locations per CID/LAC/MNC so a high-quality
+        # tower observation outside the rail corridor cannot hide an alternate
+        # usable location. Exact coordinate duplicates are collapsed first.
+        best_by_location: Dict[
+            Tuple[int, int, int, float, float],
+            Tuple[Tuple[float, ...], dict],
+        ] = {}
+        rows_parsed = 0
+        for _, record in _iter_tower_csv_records(input_paths):
+            rows_parsed += 1
+            if source_stats is not None:
+                source_stats["rows_parsed"] += 1
+
+            lat, lon = record["lat"], record["lon"]
+            # Reject non-India points before carrier/circle lookup or geometry.
+            if not (6.0 <= lat <= 37.0 and 68.0 <= lon <= 98.0):
+                if source_stats is not None:
+                    source_stats["invalid_india_coordinates"] += 1
+                continue
+
+            lookup = mapping.get((record["mcc"], record["mnc"]))
+            if lookup and lookup["inactive"]:
+                if source_stats is not None:
+                    source_stats["inactive_operator_rows_excluded"] += 1
+                continue
+
+            circle = lookup["circle"] if lookup else ""
+            operator = lookup["operator"] if lookup else "Unmapped"
+            if circle and circle in bounds:
+                lat_min, lat_max, lon_min, lon_max = bounds[circle]
+                if not (lat_min <= lat <= lat_max and lon_min <= lon <= lon_max):
+                    if source_stats is not None:
+                        source_stats["circle_outlier_rows_excluded"] += 1
+                    continue
+
+            if source_stats is not None:
+                for stat_name, stat_value in (
+                    ("radio_generations", normalize_tower_radio(record["radio"])),
+                    ("operators", operator),
+                    ("circles", circle or "Unmapped"),
+                ):
+                    counter = source_stats[stat_name]
+                    counter[stat_value] = counter.get(stat_value, 0) + 1
+
+            range_m = record["range_m"]
+            range_penalty = range_m if range_m is not None and range_m > 0 else 1_000_000_000.0
+            pre_geometry_quality = (
+                1.0 if record["changeable"] == 0 else 0.0,
+                float(record["samples"]),
+                -range_penalty,
+                float(record["updated"]),
+            )
+            location_key = (
+                record["cid"], record["lac"], record["mnc"],
+                round(lat, 6), round(lon, 6),
+            )
+            previous = best_by_location.get(location_key)
+            if previous is not None:
+                if source_stats is not None:
+                    source_stats["duplicate_observations"] += 1
+                    if previous[1]["mcc"] != record["mcc"]:
+                        source_stats["cross_mcc_key_collisions"] += 1
+                if pre_geometry_quality > previous[0]:
+                    best_by_location[location_key] = (pre_geometry_quality, record)
+            else:
+                best_by_location[location_key] = (pre_geometry_quality, record)
+
+        unique_records = [item[1] for item in best_by_location.values()]
+        del best_by_location
+        if source_stats is not None:
+            source_stats["unique_coordinate_candidates"] = len(unique_records)
+        print(
+            f"[towers] {source_label}: {rows_parsed:,} parsed rows -> "
+            f"{len(unique_records):,} unique India cell locations.",
+            flush=True,
+        )
+
+    if not unique_records:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
+
+    use_hdx_corridor = hdx_spatial_index is not None or bool(hdx_track_edges)
+    if hdx_spatial_index is None and use_hdx_corridor:
+        with timed_phase(f"{source_label}: build HDX cKDTree"):
+            hdx_spatial_index = build_sampled_spatial_kdtree(
+                hdx_track_edges,
+                sample_spacing_km=0.1,
+                india_bounds_only=True,
+                label="HDX railway edges",
+            )
+    if schedule_segments_array is None:
+        with timed_phase(f"{source_label}: build timetable cKDTree"):
+            route_rows, _ = build_rail_segment_index(stations, schedules, max_dist_km * 3.0)
+            schedule_segments_array = np.asarray(route_rows, dtype=np.float64)
+    if schedule_spatial_index is None:
+        with timed_phase(f"{source_label}: build timetable segment samples"):
+            schedule_spatial_index = build_sampled_spatial_kdtree(
+                schedule_segments_array[:, 1:5],
+                sample_spacing_km=0.5,
+                india_bounds_only=True,
+                label="DataMeet timetable segments",
+            )
+
+    latitude = np.fromiter((r["lat"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    longitude = np.fromiter((r["lon"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    cid = np.fromiter((r["cid"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    lac = np.fromiter((r["lac"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    mnc = np.fromiter((r["mnc"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    mcc = np.fromiter((r["mcc"] for r in unique_records), dtype=np.int64, count=len(unique_records))
+    direct = np.fromiter((1 if r["changeable"] == 0 else 0 for r in unique_records), dtype=np.int8, count=len(unique_records))
+    samples = np.fromiter((r["samples"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+    range_penalty = np.fromiter(
+        (
+            r["range_m"] if r["range_m"] is not None and r["range_m"] > 0
+            else 1_000_000_000.0
+            for r in unique_records
+        ),
+        dtype=np.float64,
+        count=len(unique_records),
+    )
+    updated = np.fromiter((r["updated"] for r in unique_records), dtype=np.float64, count=len(unique_records))
+
+    tower_coords = project_latlon_km_numpy(latitude, longitude)
+    if use_hdx_corridor:
+        hdx_tree = hdx_spatial_index[0]
+        with timed_phase(f"{source_label}: vectorized HDX cKDTree query ({len(unique_records):,} towers)"):
+            # All MCC 404/405 candidates are queried together. The HDX tree uses
+            # 100 m samples, so the requested 2.5 km bound closely follows linework.
+            hdx_distances, _ = hdx_tree.query(
+                tower_coords,
+                k=1,
+                distance_upper_bound=max_dist_km,
+                workers=-1,
+            )
+            corridor_mask = np.isfinite(hdx_distances)
+            corridor_indices = np.flatnonzero(corridor_mask)
+    else:
+        corridor_indices = np.arange(len(unique_records), dtype=np.int64)
+    if source_stats is not None:
+        source_stats["within_hdx_corridor"] = int(len(corridor_indices))
+    print(
+        f"[towers] {source_label}: {len(corridor_indices):,}/{len(unique_records):,} "
+        f"unique locations passed the {'HDX rail corridor' if use_hdx_corridor else 'India-only pre-filter'}.",
+        flush=True,
+    )
+
+    if len(corridor_indices) == 0:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
+
+    route_tree, route_sample_edges, route_sample_fractions, route_source_indices, _ = schedule_spatial_index
+    route_input = tower_coords[corridor_indices]
+    snap_radius_km = max_dist_km * 3.0
+    with timed_phase(f"{source_label}: vectorized timetable cKDTree query ({len(corridor_indices):,} candidates)"):
+        route_distances, route_sample_indices = route_tree.query(
+            route_input,
+            k=1,
+            distance_upper_bound=snap_radius_km,
+            workers=-1,
+        )
+        valid_route = np.isfinite(route_distances) & (route_sample_indices < len(route_sample_edges))
+        snapped_record_indices = corridor_indices[valid_route]
+        selected_samples = route_sample_indices[valid_route].astype(np.int64, copy=False)
+
+        # Resolve the nearest sample back to its original timetable segment,
+        # then project the tower exactly onto that segment using vector math.
+        segment_indices = route_source_indices[route_sample_edges[selected_samples]]
+        selected_segments = schedule_segments_array[segment_indices]
+        tower_lat = latitude[snapped_record_indices]
+        tower_lon = longitude[snapped_record_indices]
+        alat = selected_segments[:, 1]
+        alon = selected_segments[:, 2]
+        blat = selected_segments[:, 3]
+        blon = selected_segments[:, 4]
+        ref_lat = np.deg2rad((alat + blat + tower_lat) / 3.0)
+        km_per_deg_lon = 111.195 * np.cos(ref_lat)
+        ax, ay = alon * km_per_deg_lon, alat * 111.195
+        bx, by = blon * km_per_deg_lon, blat * 111.195
+        px, py = tower_lon * km_per_deg_lon, tower_lat * 111.195
+        dx, dy = bx - ax, by - ay
+        denominator = dx * dx + dy * dy
+        safe_denominator = np.where(denominator > 1e-12, denominator, 1.0)
+        fraction = np.clip(((px - ax) * dx + (py - ay) * dy) / safe_denominator, 0.0, 1.0)
+        fraction = np.where(denominator > 1e-12, fraction, 0.0)
+        closest_x = ax + fraction * dx
+        closest_y = ay + fraction * dy
+        exact_distances = np.hypot(px - closest_x, py - closest_y)
+        exact_offsets = fraction * selected_segments[:, 5]
+        within_schedule = exact_distances <= snap_radius_km
+
+        snapped_record_indices = snapped_record_indices[within_schedule]
+        exact_distances = exact_distances[within_schedule]
+        exact_offsets = exact_offsets[within_schedule]
+        selected_segments = selected_segments[within_schedule]
+        if source_stats is not None:
+            source_stats["snapped_observations"] = int(len(snapped_record_indices))
+
+    if len(snapped_record_indices) == 0:
+        if source_stats is not None:
+            source_stats["retained_unique_cell_keys"] = 0
+        return []
+
+    # Select one route mapping per CID/LAC/MNC in vectorized sort order, keeping
+    # the same provider/sample/range/recency/distance quality precedence as the
+    # former scalar implementation.
+    sort_order = np.lexsort((
+        exact_distances,
+        -updated[snapped_record_indices],
+        range_penalty[snapped_record_indices],
+        -samples[snapped_record_indices],
+        -direct[snapped_record_indices],
+        mnc[snapped_record_indices],
+        lac[snapped_record_indices],
+        cid[snapped_record_indices],
+    ))
+    sorted_local = sort_order
+    sorted_cid = cid[snapped_record_indices][sorted_local]
+    sorted_lac = lac[snapped_record_indices][sorted_local]
+    sorted_mnc = mnc[snapped_record_indices][sorted_local]
+    first_in_group = np.ones(len(sorted_local), dtype=bool)
+    first_in_group[1:] = (
+        (sorted_cid[1:] != sorted_cid[:-1]) |
+        (sorted_lac[1:] != sorted_lac[:-1]) |
+        (sorted_mnc[1:] != sorted_mnc[:-1])
+    )
+    group_starts = np.flatnonzero(first_in_group)
+    chosen_local = sorted_local[group_starts]
+    chosen_records = snapped_record_indices[chosen_local]
+    chosen_segments = selected_segments[chosen_local]
+    chosen_offsets = exact_offsets[chosen_local]
+
+    if source_stats is not None:
+        source_stats["duplicate_observations"] += int(len(snapped_record_indices) - len(chosen_records))
+        sorted_mcc = mcc[snapped_record_indices][sorted_local]
+        mcc_min = np.minimum.reduceat(sorted_mcc, group_starts)
+        mcc_max = np.maximum.reduceat(sorted_mcc, group_starts)
+        source_stats["cross_mcc_key_collisions"] += int(np.count_nonzero(mcc_min != mcc_max))
+        source_stats["retained_unique_cell_keys"] = int(len(chosen_records))
+
+    print(
+        f"[towers] {source_label}: retained {len(chosen_records):,} unique snapped cell keys "
+        "after vectorized HDX and timetable cKDTree matching.",
+        flush=True,
+    )
+    return [
+        (
+            int(cid[index]),
+            int(lac[index]),
+            int(mnc[index]),
+            int(segment[0]),
+            round(float(offset), 2),
+        )
+        for index, segment, offset in zip(chosen_records, chosen_segments, chosen_offsets)
+    ]
 
 
 def filter_opencellid_towers(
@@ -1070,116 +1917,329 @@ def filter_opencellid_towers(
     hdx_track_edges: Sequence[TrackEdge] = (),
     max_dist_km: float = 2.5,
 ) -> List[Tuple[int, int, int, int, float]]:
-    """
-    Streams OpenCelliD India CSV(.gz) rows (MCC 404/405).
-    - When HDX track polylines are supplied, towers must lie within max_dist_km of
-      actual OSM/HOT railway track geometry AND then snap to the nearest
-      (Station A -> Station B) segment (using a wider snap radius so curved tracks match).
-    - When no HDX lines are provided, filters directly against straight-line
-      station-to-station segments within max_dist_km.
-    """
-    use_hdx = len(hdx_track_edges) > 0
-    snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
-
-    segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
-    track_grid = build_edge_grid(hdx_track_edges, max_dist_km) if use_hdx else {}
-
-    print(
-        f"[towers] Indexed {len(segments):,} schedule segments"
-        + (f" and {len(hdx_track_edges):,} HDX track edges (curved-track filter active)." if use_hdx else ".")
+    """Backward-compatible OpenCelliD-specific wrapper around the shared CSV importer."""
+    return filter_geolocated_towers(
+        csv_paths,
+        stations,
+        schedules,
+        hdx_track_edges=hdx_track_edges,
+        max_dist_km=max_dist_km,
+        source_label="OpenCelliD",
     )
 
-    best_match: Dict[Tuple[int, int, int], Tuple[float, int, float]] = {}
-    scanned = 0
-    india_rows = 0
-    track_hits = 0
 
-    for csv_path in csv_paths:
-        print(f"[towers] Scanning {csv_path} ...")
-        with open_text_auto(csv_path) as f:
-            sample = f.readline()
-            f.seek(0)
-            has_header = "mcc" in sample.lower() or "radio" in sample.lower()
-            reader = csv.reader(f)
-            if has_header:
-                header = [h.strip().lower() for h in next(reader)]
-                col = {name: idx for idx, name in enumerate(header)}
-                i_mcc = col.get("mcc", 1)
-                i_mnc = col.get("net", col.get("mnc", 2))
-                i_lac = col.get("area", col.get("lac", 3))
-                i_cid = col.get("cell", col.get("cid", 4))
-                i_lon = col.get("lon", 6)
-                i_lat = col.get("lat", 7)
+def merge_tower_records(
+    *tower_collections: Sequence[Tuple[int, int, int, int, float]],
+) -> List[Tuple[int, int, int, int, float]]:
+    """Merge sources by the Room primary key, preserving earlier (higher-priority) sources."""
+    merged: Dict[Tuple[int, int, int], Tuple[int, int, int, int, float]] = {}
+    for collection in tower_collections:
+        for row in collection:
+            key = (int(row[0]), int(row[1]), int(row[2]))
+            merged.setdefault(key, row)
+    return list(merged.values())
+
+
+def _expand_csv_paths(paths: Sequence[Path]) -> List[Path]:
+    expanded: List[Path] = []
+    for path in paths:
+        if path.is_dir():
+            expanded.extend(
+                child for child in path.rglob("*")
+                if child.is_file() and child.name.lower().endswith((".csv", ".csv.gz"))
+            )
+        elif path.is_file():
+            expanded.append(path)
+    return sorted(set(expanded))
+
+
+def _has_mls_or_public_tower_header(path: Path) -> bool:
+    """Recognize common MLS/OpenCelliD-compatible cell CSV exports by their header."""
+    try:
+        with open_text_auto(path) as handle:
+            header = next(csv.reader(handle), [])
+        fields = {value.strip().lstrip("\ufeff").lower() for value in header}
+        has_mcc = bool(fields & {"mcc", "mobile_country_code"})
+        has_mnc = bool(fields & {"net", "mnc", "mobile_network_code"})
+        has_lac = bool(fields & {"area", "lac", "tac", "location_area_code"})
+        has_cid = bool(fields & {"cell", "cid", "cellid", "cell_id"})
+        has_lat = bool(fields & {"lat", "latitude"})
+        has_lon = bool(fields & {"lon", "long", "longitude", "lng"})
+        return all((has_mcc, has_mnc, has_lac, has_cid, has_lat, has_lon))
+    except (OSError, EOFError, gzip.BadGzipFile, csv.Error):
+        return False
+
+
+def discover_public_tower_inputs(
+    explicit_paths: Sequence[Path],
+    data_dir: Path = Path("data"),
+    excluded_paths: Sequence[Path] = (),
+) -> List[Path]:
+    """
+    Find optional public cell datasets (including archived MLS CSV exports).
+    Without --public-towers, inspect CSV/CSV.GZ files under data/ and accept
+    only files whose headers contain cell identifiers and coordinates.
+    """
+    candidates = _expand_csv_paths(explicit_paths)
+    if not explicit_paths and data_dir.exists():
+        candidates = _expand_csv_paths([data_dir])
+    excluded = {path.resolve() for path in excluded_paths}
+    return sorted(
+        path for path in candidates
+        if path.resolve() not in excluded and _has_mls_or_public_tower_header(path)
+    )
+
+
+def _ping_field(row: dict, *names: str) -> object:
+    normalized = {str(key).strip().lower(): value for key, value in row.items()}
+    for name in names:
+        value = normalized.get(name)
+        if value is not None and str(value).strip() != "":
+            return value
+    return None
+
+
+def _ping_local_minute(raw_timestamp: object) -> Optional[int]:
+    if raw_timestamp is None:
+        return None
+    try:
+        if isinstance(raw_timestamp, (int, float)):
+            seconds = float(raw_timestamp)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
+            moment = datetime.fromtimestamp(seconds, tz=timezone.utc).astimezone(INDIA_TIMEZONE)
+        else:
+            value = str(raw_timestamp).strip()
+            if not value:
+                return None
+            if re.fullmatch(r"\d{10,13}", value):
+                seconds = float(value)
+                if len(value) == 13:
+                    seconds /= 1000.0
+                moment = datetime.fromtimestamp(seconds, tz=timezone.utc).astimezone(INDIA_TIMEZONE)
             else:
-                i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = 1, 2, 3, 4, 6, 7
+                moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if moment.tzinfo is None:
+                    moment = moment.replace(tzinfo=INDIA_TIMEZONE)
+                else:
+                    moment = moment.astimezone(INDIA_TIMEZONE)
+        return moment.hour * 60 + moment.minute
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
 
-            for row in reader:
-                scanned += 1
-                if len(row) <= max(i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat):
+
+def _iter_crowdsourced_ping_rows(path: Path) -> Iterator[dict]:
+    lower = path.name.lower()
+    if lower.endswith((".json", ".json.gz")):
+        with open_text_auto(path) as handle:
+            payload = json.load(handle)
+        if isinstance(payload, list):
+            for row in payload:
+                if isinstance(row, dict):
+                    yield row
+        elif isinstance(payload, dict):
+            rows = next(
+                (payload[key] for key in ("data", "records", "rows", "train_pings") if isinstance(payload.get(key), list)),
+                None,
+            )
+            if rows is not None:
+                for row in rows:
+                    if isinstance(row, dict):
+                        yield row
+            elif any(key in payload for key in ("train_no", "cid", "cell")):
+                yield payload
+        return
+
+    with open_text_auto(path) as handle:
+        for row in csv.DictReader(handle):
+            yield row
+
+
+def _ping_timestamp_minute_bucket(raw_timestamp: object) -> Optional[int]:
+    try:
+        if isinstance(raw_timestamp, (int, float)) or re.fullmatch(r"\d{10,13}", str(raw_timestamp).strip()):
+            seconds = float(raw_timestamp)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
+            return int(seconds // 60)
+        value = str(raw_timestamp).strip()
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=INDIA_TIMEZONE)
+        return int(parsed.timestamp() // 60)
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
+
+
+def _build_train_time_segments(
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+) -> Dict[int, List[Tuple[int, int, int, float]]]:
+    """
+    Build per-train segments as (segment_id, start_minute, duration_minutes, length_km).
+    """
+    station_by_id = {int(station["id"]): station for station in stations}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for stop in schedules:
+        stops_by_train[int(stop["train_no"])].append(stop)
+
+    result: Dict[int, List[Tuple[int, int, int, float]]] = {}
+    for train_no, stops in stops_by_train.items():
+        stops.sort(key=lambda item: int(item["stop_seq"]))
+        segments_for_train = []
+        for index in range(len(stops) - 1):
+            start = stops[index]
+            end = stops[index + 1]
+            station_a = station_by_id.get(int(start["station_id"]))
+            station_b = station_by_id.get(int(end["station_id"]))
+            if not station_a or not station_b:
+                continue
+            try:
+                start_min = int(start.get("departure_min", start.get("arrival_min", 0)))
+                end_min = int(end.get("arrival_min", end.get("departure_min", start_min)))
+                duration = (end_min - start_min) % 1440
+                if duration <= 0 or duration > 720:
                     continue
+                distance_delta = float(end.get("distance_km", 0.0)) - float(start.get("distance_km", 0.0))
+                geometric_length = haversine_km(
+                    float(station_a["lat"]), float(station_a["lon"]),
+                    float(station_b["lat"]), float(station_b["lon"]),
+                )
+                segment_length = max(0.5, distance_delta, geometric_length)
+                station_coords_valid = not (
+                    (float(station_a["lat"]) == 0.0 and float(station_a["lon"]) == 0.0)
+                    or (float(station_b["lat"]) == 0.0 and float(station_b["lon"]) == 0.0)
+                )
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not station_coords_valid:
+                continue
+            segment_id = train_no * 100 + int(start["stop_seq"])
+            segments_for_train.append((segment_id, start_min % 1440, duration, segment_length))
+        if segments_for_train:
+            result[train_no] = segments_for_train
+    return result
+
+
+def _match_ping_to_train_segment(
+    local_minute: int,
+    segments: Sequence[Tuple[int, int, int, float]],
+    tolerance_minutes: int,
+) -> Optional[Tuple[int, float]]:
+    candidates: List[Tuple[int, int, int, float]] = []
+    for segment_id, start_minute, duration, segment_length in segments:
+        elapsed = (local_minute - start_minute) % 1440
+        if elapsed <= duration:
+            gap = 0
+            fraction = min(1.0, max(0.0, elapsed / duration))
+            boundary_distance = min(elapsed, duration - elapsed)
+        else:
+            minutes_after = elapsed - duration
+            minutes_before = 1440 - elapsed
+            gap = min(minutes_after, minutes_before)
+            if gap > tolerance_minutes:
+                continue
+            fraction = 1.0 if minutes_after <= minutes_before else 0.0
+            boundary_distance = 0
+        candidates.append((gap, -boundary_distance, segment_id, round(fraction * segment_length, 2)))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    best = candidates[0]
+    if len(candidates) > 1 and candidates[1][0:2] == best[0:2]:
+        return None
+    return int(best[2]), float(best[3])
+
+
+def filter_crowdsourced_pings(
+    ping_paths: Sequence[Path],
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    min_observations: int = 3,
+    tolerance_minutes: int = 90,
+) -> List[Tuple[int, int, int, int, float]]:
+    """
+    Import opt-in Supabase train_pings CSV/JSON exports.
+
+    train_pings currently stores train_no,cid,lac,mnc,reported_at but no GPS.
+    Route placement is inferred from the train number and local timetable time;
+    this is not a GPS-verified 2.5 km corridor measurement. A cell is admitted
+    only after min_observations distinct minute buckets map to the same segment.
+    The schema has no reporter identifier, so repeat observations are not proof
+    of independent contributors.
+    """
+    segments_by_train = _build_train_time_segments(stations, schedules)
+    observations: Dict[
+        Tuple[int, int, int], Dict[Tuple[int, int], Dict[int, float]]
+    ] = defaultdict(lambda: defaultdict(dict))
+    rows_seen = 0
+    rows_usable = 0
+    rows_unmatched = 0
+
+    for ping_path in ping_paths:
+        if not ping_path.is_file():
+            print(f"[crowd] WARNING: ping export not found: {ping_path}")
+            continue
+        print(f"[crowd] Reading opt-in pings from {ping_path} ...")
+        try:
+            for row in _iter_crowdsourced_ping_rows(ping_path):
+                rows_seen += 1
                 try:
-                    mcc = int(row[i_mcc])
-                    if mcc not in INDIA_MCCS:
-                        continue
-                    india_rows += 1
-                    lat = float(row[i_lat])
-                    lon = float(row[i_lon])
-                except ValueError:
+                    train_no = int(_ping_field(row, "train_no", "train_number", "trainno"))
+                    cid = int(_ping_field(row, "cid", "cell", "cell_id", "cellid"))
+                    lac = int(_ping_field(row, "lac", "area", "tac"))
+                    mnc = int(_ping_field(row, "mnc", "net"))
+                except (TypeError, ValueError):
+                    continue
+                if train_no <= 0 or min(cid, lac, mnc) < 0:
                     continue
 
-                cell_key = (int(math.floor(lat / GRID_CELL_DEG)), int(math.floor(lon / GRID_CELL_DEG)))
-
-                if use_hdx:
-                    edge_bucket = track_grid.get(cell_key)
-                    if not edge_bucket:
-                        continue
-                    near_track = False
-                    for e_idx in edge_bucket:
-                        if distance_point_to_edge_km(lat, lon, hdx_track_edges[e_idx]) <= max_dist_km:
-                            near_track = True
-                            break
-                    if not near_track:
-                        continue
-                    track_hits += 1
-
-                seg_bucket = seg_grid.get(cell_key)
-                if not seg_bucket:
+                raw_timestamp = _ping_field(row, "reported_at", "created_at", "timestamp", "observed_at")
+                local_minute = _ping_local_minute(raw_timestamp)
+                minute_bucket = _ping_timestamp_minute_bucket(raw_timestamp)
+                if local_minute is None or minute_bucket is None:
                     continue
 
-                try:
-                    mnc = int(row[i_mnc])
-                    lac = int(row[i_lac])
-                    cid = int(row[i_cid])
-                except ValueError:
+                match = _match_ping_to_train_segment(
+                    local_minute,
+                    segments_by_train.get(train_no, ()),
+                    tolerance_minutes,
+                )
+                if match is None:
+                    rows_unmatched += 1
                     continue
 
-                best_d = snap_radius_km
-                best_seg: Optional[int] = None
-                best_off = 0.0
+                segment_id, offset_km = match
+                cell_key = (cid, lac, mnc)
+                observations[cell_key][(train_no, segment_id)].setdefault(minute_bucket, offset_km)
+                rows_usable += 1
+        except (OSError, EOFError, gzip.BadGzipFile, csv.Error, json.JSONDecodeError) as exc:
+            print(f"[crowd] WARNING: failed to parse {ping_path.name} ({type(exc).__name__}); skipping this export.")
 
-                for seg_idx in seg_bucket:
-                    seg_id, alat, alon, blat, blon, seg_len_km = segments[seg_idx]
-                    d, off_km = project_point_to_segment(lat, lon, alat, alon, blat, blon, seg_len_km)
-                    if d < best_d:
-                        best_d = d
-                        best_seg = seg_id
-                        best_off = off_km
-
-                if best_seg is not None:
-                    key = (cid, lac, mnc)
-                    prev = best_match.get(key)
-                    if prev is None or best_d < prev[0]:
-                        best_match[key] = (best_d, best_seg, best_off)
+    result = []
+    for cell_key, route_observations in observations.items():
+        qualified = [
+            (len(offsets), train_no, segment_id, offsets)
+            for (train_no, segment_id), offsets in route_observations.items()
+            if len(offsets) >= max(1, min_observations)
+        ]
+        if not qualified:
+            continue
+        qualified.sort(key=lambda item: item[0], reverse=True)
+        if len(qualified) > 1 and qualified[0][0] == qualified[1][0]:
+            continue
+        count, _, segment_id, offsets = qualified[0]
+        values = sorted(offsets.values())
+        middle = len(values) // 2
+        median_offset = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2.0
+        cid, lac, mnc = cell_key
+        result.append((cid, lac, mnc, segment_id, round(median_offset, 2)))
 
     print(
-        f"[towers] Scanned {scanned:,} rows ({india_rows:,} India MCC 404/405"
-        + (f", {track_hits:,} near HDX tracks" if use_hdx else "")
-        + f"); kept {len(best_match):,} towers snapped to schedule segments."
+        f"[crowd] Read {rows_seen:,} records; mapped {rows_usable:,}, unmatched {rows_unmatched:,}; "
+        f"admitted {len(result):,} cells with at least {max(1, min_observations)} distinct minute observations."
     )
-    return [
-        (cid, lac, mnc, seg_id, off_km)
-        for (cid, lac, mnc), (_, seg_id, off_km) in best_match.items()
-    ]
+    return result
 
 
 def write_manifest(
@@ -1188,35 +2248,89 @@ def write_manifest(
     repo_url: str,
     timetable_meta: Dict[str, object],
     towers_meta: Dict[str, object],
+    manifest_base_url: str,
+    cell_towers_source: str = "unknown",
+    tower_quality_stats: Optional[dict] = None,
 ) -> Path:
-    base = repo_url.rstrip("/")
-    tag = f"v{version // 100}.{version % 100:02d}"
+    base = manifest_base_url.rstrip("/")
     manifest = {
         "timetable_version": version,
-        "timetable_url": f"{base}/releases/download/{tag}/timetable.db.gz",
+        "timetable_url": f"{base}/timetable.db.gz",
         "timetable_size_bytes": timetable_meta["gz_bytes"],
         "timetable_sha256": timetable_meta["sha256"],
         "towers_version": version,
-        "towers_url": f"{base}/releases/download/{tag}/towers.db.gz",
+        "towers_url": f"{base}/towers.db.gz",
         "towers_size_bytes": towers_meta["gz_bytes"],
         "towers_sha256": towers_meta["sha256"],
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "cell_towers_source": cell_towers_source,
+        "cell_towers_note": "Only real geolocated MCC 404/405, compatible local/public CSV, or eligible opt-in crowd observations are accepted.",
+        "data_provenance": {
+            "stations": "DataMeet stations.json (CC0 community dataset)",
+            "trains": "DataMeet trains.json (CC0 community dataset)",
+            "schedules": "DataMeet schedules.json (CC0 community dataset)",
+            "railway_geometry": "HOT/OSM India railway linework via HDX (ODbL)",
+            "cell_towers": cell_towers_source,
+            "demo_data": False,
+            "seed_data": False,
+            "synthetic_data": False,
+        },
+        "tower_data_quality": tower_quality_stats or {},
     }
+    # Include the generated source row counts in the same manifest as the
+    # compressed database checksums, so each release identifies its data scale.
+    tt_conn = sqlite3.connect(str(out_dir / "timetable.db"))
+    try:
+        manifest["row_counts"] = {
+            "stations": int(tt_conn.execute("SELECT count(*) FROM stations").fetchone()[0]),
+            "stations_fts": int(tt_conn.execute("SELECT count(*) FROM stations_fts").fetchone()[0]),
+            "trains": int(tt_conn.execute("SELECT count(*) FROM trains").fetchone()[0]),
+            "schedules": int(tt_conn.execute("SELECT count(*) FROM schedules").fetchone()[0]),
+        }
+    finally:
+        tt_conn.close()
+    tower_conn = sqlite3.connect(str(out_dir / "towers.db"))
+    try:
+        manifest["row_counts"]["cell_towers"] = int(
+            tower_conn.execute("SELECT count(*) FROM cell_towers").fetchone()[0]
+        )
+    finally:
+        tower_conn.close()
+
     manifest_path = out_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest_path
+
+
+
+def discover_opencellid_inputs(
+    explicit_paths: Sequence[Path],
+    data_dir: Path = Path("data"),
+) -> List[Path]:
+    """Use explicit OpenCelliD CSVs or discover MCC 404/405 country exports in data/."""
+    candidates = _expand_csv_paths(explicit_paths)
+    if not explicit_paths and data_dir.exists():
+        candidates = [
+            path for path in data_dir.rglob("*")
+            if path.is_file() and path.name.lower().endswith((".csv", ".csv.gz", ".gz"))
+        ]
+
+    found: List[Path] = []
+    for path in candidates:
+        lower = path.name.lower()
+        has_india_mcc = re.search(r"(^|[^0-9])(404|405)([^0-9]|$)", lower) is not None
+        if explicit_paths or has_india_mcc:
+            found.append(path)
+    return sorted(set(found))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Build offline timetable.db(.gz), towers.db(.gz), and manifest.json for Find Your Train."
     )
-    parser.add_argument("--mode", choices=["seed", "real"], default="seed", help="Data source mode")
     parser.add_argument(
-        "--seed-json",
-        type=Path,
-        default=Path("scripts/seed_indian_railways.json"),
-        help="Path to exported seed JSON (used in --mode seed)",
+        "--mode", choices=["real"], default="real",
+        help="Only the full real-source build is supported; seed mode is disabled.",
     )
     parser.add_argument(
         "--opencellid",
@@ -1225,8 +2339,46 @@ def main() -> int:
         default=[],
         help="One or more OpenCelliD India CSV or .csv.gz dumps (MCC 404 & 405)",
     )
+    parser.add_argument(
+        "--public-towers",
+        type=Path,
+        nargs="+",
+        default=[],
+        help="Optional public cell CSVs/folders (including archived Mozilla Location Service exports); otherwise auto-discover compatible files under data/.",
+    )
+    parser.add_argument(
+        "--mcc-mnc-map",
+        type=Path,
+        default=Path("data/MCC-MNC India.csv"),
+        help="Optional MCC/MNC/operator/circle lookup; defaults to the Kaggle dataset copy under data/.",
+    )
+    parser.add_argument(
+        "--crowdsourced-pings",
+        type=Path,
+        nargs="+",
+        action="extend",
+        default=[],
+        help="Optional Supabase train_pings CSV/JSON export(s); repeat observations are mapped to schedule segments.",
+    )
+    parser.add_argument(
+        "--crowdsourced-min-observations",
+        type=int,
+        default=3,
+        help="Distinct timestamp-minute sightings required per cell and train segment (default: 3).",
+    )
+    parser.add_argument(
+        "--crowdsourced-time-window-minutes",
+        type=int,
+        default=90,
+        help="Maximum distance from a scheduled train segment time window for ping association (default: 90).",
+    )
     parser.add_argument("--schedules", type=Path, help="Indian Railways schedules JSON/CSV(.gz)")
     parser.add_argument("--stations", type=Path, help="Optional separate stations CSV/GeoJSON")
+    parser.add_argument(
+        "--trains",
+        type=Path,
+        help="Optional DataMeet trains.json GeoJSON master (train number, name, type, and any available run-day fields).",
+    )
     parser.add_argument(
         "--hdx-railways",
         type=Path,
@@ -1243,59 +2395,186 @@ def main() -> int:
         help="Optional extra OSM Overpass JSON/GeoJSON railway=platform dump",
     )
     parser.add_argument("--max-dist-km", type=float, default=2.5, help="Rail corridor buffer in km (default: 2.5)")
-    parser.add_argument("--out-dir", type=Path, default=Path("scripts/out"), help="Output directory")
+    parser.add_argument(
+        "--require-hdx-tracks",
+        action="store_true",
+        help="Fail if no HDX railway polyline edges are loaded (recommended for full-country CI builds).",
+    )
+    parser.add_argument("--out-dir", "--output-dir", dest="out_dir", type=Path, default=Path("scripts/out"), help="Output directory")
     parser.add_argument(
         "--copy-assets-dir",
         type=Path,
         help="Optional Android assets directory to copy uncompressed timetable.db & towers.db into",
     )
-    parser.add_argument("--version", type=int, default=202612, help="Integer version (e.g. YYYYMM)")
+    parser.add_argument("--version", type=int, default=202613, help="Integer version (e.g. YYYYMM)")
     parser.add_argument(
         "--repo-url",
-        default="https://github.com/<your-username>/<your-repo>",
-        help="GitHub repository URL for manifest.json release download links",
+        default="https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker",
+        help="GitHub repository URL for project metadata",
+    )
+    parser.add_argument(
+        "--manifest-base-url",
+        default="https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker",
+        help="Public base URL where manifest.json and both .db.gz files will be hosted",
     )
     args = parser.parse_args()
+    pipeline_started = time.perf_counter()
+
+    required_inputs = {
+        "DataMeet schedules.json": args.schedules,
+        "DataMeet stations.json": args.stations,
+        "DataMeet trains.json": args.trains,
+    }
+    for label, input_path in required_inputs.items():
+        if input_path is None or not input_path.is_file():
+            raise FileNotFoundError(f"{label} is required; no seed fallback exists.")
 
     out_dir: Path = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    if args.mode == "seed":
-        if not args.seed_json.exists():
-            print(f"ERROR: Seed JSON not found at {args.seed_json}", file=sys.stderr)
-            return 1
-        data = json.loads(args.seed_json.read_text(encoding="utf-8"))
-        stations = data["stations"]
-        trains = data["trains"]
-        schedules = data["schedules"]
-        coach_layouts = data.get("coach_layouts", [])
-        platform_data = data.get("platform_data", [])
-        towers = [
-            (int(t["cid"]), int(t["lac"]), int(t["mnc"]), int(t["route_segment_id"]), float(t["offset_km"]))
-            for t in data["cell_towers"]
-        ]
+    opencellid_inputs = discover_opencellid_inputs(args.opencellid)
+    public_tower_inputs = discover_public_tower_inputs(
+        args.public_towers,
+        excluded_paths=opencellid_inputs,
+    )
+    if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+        tower_csv_source_label = "KaggleHub sachinxshrivastav/mobile-network-coverage-india"
+    elif opencellid_inputs:
+        tower_csv_source_label = "OpenCelliD/local MCC 404/405 CSV exports"
     else:
-        if not args.schedules or not args.schedules.exists():
-            print("ERROR: --schedules is required in --mode real", file=sys.stderr)
-            return 1
-        if not args.opencellid:
-            print("ERROR: --opencellid CSV(.gz) file(s) required in --mode real", file=sys.stderr)
-            return 1
+        tower_csv_source_label = "local India cell CSV exports"
+    with timed_phase("Load MCC/MNC carrier mapping"):
+        mcc_mnc_mapping = load_mcc_mnc_mapping(args.mcc_mnc_map)
+    tower_quality_stats = {
+        "mapping_file": str(args.mcc_mnc_map) if args.mcc_mnc_map.is_file() else None,
+        "mcc_mnc_mapping_rows": len(mcc_mnc_mapping),
+        "circle_quantiles": "1st/99th percentile of latitude and longitude per mapped circle (groups with 100+ rows)",
+        "india_coordinate_bounds": {"latitude": [6.0, 37.0], "longitude": [68.0, 98.0]},
+        "radio_generation_mapping": {
+            "GSM/GPRS/EDGE": "2G",
+            "UMTS/WCDMA/HSPA": "3G",
+            "LTE/E-UTRAN": "4G",
+            "NR": "5G",
+            "CDMA": "CDMA",
+        },
+        "sqlite_cell_key": "CID/LAC/MNC; MCC is used during source join and collision reporting",
+        "tower_csv_inputs": [str(path) for path in [*opencellid_inputs, *public_tower_inputs]],
+        "sources": {},
+    }
+    if not mcc_mnc_mapping:
+        print(
+            f"[towers] WARNING: MCC/MNC circle lookup not found at {args.mcc_mnc_map}; "
+            "India bounding-box validation and HDX snapping remain enabled, but circle quantile trimming is skipped."
+        )
+    cell_towers_source = "unknown"
 
-        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations)
+    hdx_inputs: List[Path] = list(args.hdx_railways)
+    if args.osm_platforms and args.osm_platforms.exists():
+        hdx_inputs.append(args.osm_platforms)
 
-        hdx_inputs: List[Path] = list(args.hdx_railways)
-        if args.osm_platforms and args.osm_platforms.exists():
-            hdx_inputs.append(args.osm_platforms)
+    if not args.schedules or not args.schedules.exists():
+        print("ERROR: --schedules is required in --mode real", file=sys.stderr)
+        return 1
 
+    with timed_phase("Load and normalize DataMeet timetable sources"):
+        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations, args.trains)
+    with timed_phase("Parse HDX railway GeoJSON and extract edge set"):
         hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
-        towers = filter_opencellid_towers(
-            args.opencellid,
+    print(f"[hdx] Loaded {len(hdx_track_edges):,} railway polyline edges for the full-data build.")
+    if not hdx_track_edges:
+        raise RuntimeError("Real HDX railway linework is required for every build; no track edges were loaded.")
+    with timed_phase("Build HDX railway cKDTree"):
+        hdx_spatial_index = build_sampled_spatial_kdtree(
+            hdx_track_edges,
+            sample_spacing_km=0.1,
+            india_bounds_only=True,
+            label="HDX railway edges",
+        )
+    with timed_phase("Build DataMeet timetable segment cKDTree"):
+        schedule_rows, _ = build_rail_segment_index(
+            stations, schedules, args.max_dist_km * 3.0
+        )
+        schedule_segments_array = np.asarray(schedule_rows, dtype=np.float64)
+        schedule_spatial_index = build_sampled_spatial_kdtree(
+            schedule_segments_array[:, 1:5],
+            sample_spacing_km=0.5,
+            india_bounds_only=True,
+            label="DataMeet timetable segments",
+        )
+    print(
+        f"[index] HDX tree: {len(hdx_spatial_index[1]):,} sampled points; "
+        f"timetable tree: {len(schedule_spatial_index[1]):,} sampled points.",
+        flush=True,
+    )
+    geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
+    if opencellid_inputs:
+        geolocated_sources.append(
+            filter_geolocated_towers(
+                opencellid_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+                source_label=tower_csv_source_label,
+                mcc_mnc_mapping=mcc_mnc_mapping,
+                quality_stats=tower_quality_stats,
+                hdx_spatial_index=hdx_spatial_index,
+                schedule_spatial_index=schedule_spatial_index,
+                schedule_segments_array=schedule_segments_array,
+            )
+        )
+    if public_tower_inputs:
+        geolocated_sources.append(
+            filter_geolocated_towers(
+                public_tower_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+                source_label="public/MLS fallback",
+                mcc_mnc_mapping=mcc_mnc_mapping,
+                quality_stats=tower_quality_stats,
+                hdx_spatial_index=hdx_spatial_index,
+                schedule_spatial_index=schedule_spatial_index,
+                schedule_segments_array=schedule_segments_array,
+            )
+        )
+    towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
+    if towers:
+        tower_sources = []
+        if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+            tower_sources.append(
+                "Kaggle community snapshot sachinxshrivastav/mobile-network-coverage-india"
+            )
+        if any(not path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+            tower_sources.append("OpenCelliD MCC exports")
+        if public_tower_inputs:
+            tower_sources.append("public/MLS CSV exports")
+        cell_towers_source = " + ".join(tower_sources) or "geolocated tower CSV exports"
+
+    if args.crowdsourced_pings:
+        crowdsourced_towers = filter_crowdsourced_pings(
+            args.crowdsourced_pings,
             stations,
             schedules,
-            hdx_track_edges=hdx_track_edges,
-            max_dist_km=args.max_dist_km,
+            min_observations=args.crowdsourced_min_observations,
+            tolerance_minutes=args.crowdsourced_time_window_minutes,
         )
+        if crowdsourced_towers:
+            towers = merge_tower_records(towers, crowdsourced_towers)
+            if cell_towers_source == "unknown":
+                cell_towers_source = "opt-in crowdsourced train_pings"
+            else:
+                cell_towers_source += " + opt-in crowdsourced train_pings"
+
+    if not towers:
+        raise RuntimeError(
+            "No real India cell towers were generated. Supply KaggleHub/OpenCelliD MCC 404/405 exports, "
+            "compatible real cell CSV files under data/, or eligible opt-in crowdsourced train_pings. "
+            "The build intentionally fails instead of inserting demo/seed fingerprints."
+        )
+    if not cell_towers_source or cell_towers_source == "unknown":
+        raise RuntimeError("Cell tower rows have no recorded real source provenance; refusing to publish.")
 
     timetable_db = out_dir / "timetable.db"
     towers_db = out_dir / "towers.db"
@@ -1304,14 +2583,26 @@ def main() -> int:
         f"[build] Writing timetable.db: {len(stations):,} stations, "
         f"{len(trains):,} trains, {len(schedules):,} stops, {len(platform_data):,} platform hints"
     )
-    write_timetable_db(timetable_db, stations, trains, schedules, coach_layouts, platform_data)
+    with timed_phase("Write timetable.db with batched SQLite transactions"):
+        write_timetable_db(timetable_db, stations, trains, schedules, coach_layouts, platform_data)
 
     print(f"[build] Writing towers.db: {len(towers):,} cell towers")
-    write_towers_db(towers_db, towers)
+    with timed_phase("Write towers.db with batched SQLite transactions"):
+        write_towers_db(towers_db, towers)
 
-    tt_meta = finalize_and_compress(timetable_db, out_dir / "timetable.db.gz")
-    tw_meta = finalize_and_compress(towers_db, out_dir / "towers.db.gz")
-    manifest_path = write_manifest(out_dir, args.version, args.repo_url, tt_meta, tw_meta)
+    with timed_phase("VACUUM and gzip timetable/tower databases"):
+        tt_meta = finalize_and_compress(timetable_db, out_dir / "timetable.db.gz")
+        tw_meta = finalize_and_compress(towers_db, out_dir / "towers.db.gz")
+    manifest_path = write_manifest(
+        out_dir,
+        args.version,
+        args.repo_url,
+        tt_meta,
+        tw_meta,
+        args.manifest_base_url,
+        cell_towers_source,
+        tower_quality_stats,
+    )
 
     if args.copy_assets_dir:
         args.copy_assets_dir.mkdir(parents=True, exist_ok=True)
@@ -1322,6 +2613,7 @@ def main() -> int:
     print(f"[done] timetable.db: {tt_meta['raw_bytes']:,} B raw -> {tt_meta['gz_bytes']:,} B .gz")
     print(f"[done] towers.db:    {tw_meta['raw_bytes']:,} B raw -> {tw_meta['gz_bytes']:,} B .gz")
     print(f"[done] manifest:     {manifest_path}")
+    print(f"[timing] TOTAL database pipeline: {time.perf_counter() - pipeline_started:.2f}s", flush=True)
     return 0
 
 

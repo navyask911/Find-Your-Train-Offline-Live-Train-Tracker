@@ -1,7 +1,7 @@
 -- Find Your Train — Supabase Free Schema (Zero-Cost Crowdsourcing Layer)
--- Privacy guarantee: ZERO PNR columns, ZERO user accounts, ZERO GPS traces.
--- Stores only anonymized opt-in cell pings, manual Arrived/Departed events,
--- and 1-tap crowdsourced platform confirmations with 3-report anti-spam consensus.
+-- Privacy guarantee: ZERO PNR columns and ZERO user accounts.
+-- Optional lat/lon are stored only with explicitly opted-in train_pings records;
+-- no location is sent while Share live status is disabled.
 
 create extension if not exists pgcrypto;
 
@@ -12,8 +12,44 @@ create table if not exists public.train_pings (
   cid integer not null,
   lac integer not null,
   mnc integer,
-  reported_at timestamptz not null default now()
+  lat double precision,
+  lon double precision,
+  reported_at timestamptz not null default now(),
+  constraint train_pings_lat_check check (lat is null or lat between -90 and 90),
+  constraint train_pings_lon_check check (lon is null or lon between -180 and 180),
+  constraint train_pings_coordinates_pair check ((lat is null) = (lon is null))
 );
+
+-- Idempotent migration for projects where train_pings already existed.
+alter table public.train_pings add column if not exists lat double precision;
+alter table public.train_pings add column if not exists lon double precision;
+do $migration$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'train_pings_lat_check'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings add constraint train_pings_lat_check
+      check (lat is null or lat between -90 and 90);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'train_pings_lon_check'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings add constraint train_pings_lon_check
+      check (lon is null or lon between -180 and 180);
+  end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'train_pings_coordinates_pair'
+      and conrelid = 'public.train_pings'::regclass
+  ) then
+    alter table public.train_pings add constraint train_pings_coordinates_pair
+      check ((lat is null) = (lon is null));
+  end if;
+end $migration$;
 
 create index if not exists idx_train_pings_lookup
   on public.train_pings (train_no, reported_at desc);

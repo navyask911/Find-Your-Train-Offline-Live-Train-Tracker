@@ -44,6 +44,21 @@ interface UserDataDao {
     @Query("DELETE FROM saved_pnrs WHERE pnr_number = :pnrNumber")
     suspend fun deletePnr(pnrNumber: String)
 
+    @Query("SELECT * FROM saved_live_trains WHERE is_completed = 0 ORDER BY last_opened_at DESC")
+    fun observeActiveLiveTrains(): Flow<List<SavedLiveTrainEntity>>
+
+    @Query("SELECT * FROM saved_live_trains WHERE train_no = :trainNo LIMIT 1")
+    suspend fun getSavedLiveTrain(trainNo: Int): SavedLiveTrainEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavedLiveTrain(train: SavedLiveTrainEntity)
+
+    @Query("UPDATE saved_live_trains SET is_completed = 1 WHERE train_no = :trainNo")
+    suspend fun markLiveTrainComplete(trainNo: Int)
+
+    @Query("DELETE FROM saved_live_trains WHERE train_no = :trainNo")
+    suspend fun removeLiveTrain(trainNo: Int)
+
     @Query("SELECT * FROM recent_searches ORDER BY searched_at DESC LIMIT 8")
     fun observeRecentSearches(): Flow<List<RecentSearchEntity>>
 
