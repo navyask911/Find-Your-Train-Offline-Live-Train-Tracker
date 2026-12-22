@@ -1,6 +1,10 @@
 package com.findyourtrain.app.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.tracking.AlarmMode
+import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
@@ -66,6 +72,8 @@ fun LiveTrackerScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val locationProvider = remember(context) { DeviceLocationProvider(context) }
+    var showLocationDisclosure by remember { mutableStateOf(false) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
 
     var stops by remember { mutableStateOf<List<StopWithStationRow>>(emptyList()) }
@@ -90,6 +98,39 @@ fun LiveTrackerScreen(
     val displayedCoaches = if (coachReversed) coaches.reversed() else coaches
     val maxKm = stops.lastOrNull()?.distanceKm ?: 0.0
 
+    fun startTrackingNow() {
+        val target = stops.lastOrNull()
+        val alarm = target?.let {
+            DestinationAlarmConfig(
+                trainNo = trainNo,
+                stationCode = it.stationCode,
+                stationName = it.stationName,
+                targetDistanceKm = it.distanceKm,
+                mode = alarmMode,
+                threshold = alarmThreshold
+            )
+        }
+        val intent = TelephonyTrackerService.startIntent(
+            context = context,
+            trainNo = trainNo,
+            maxRouteKm = maxKm,
+            alarm = alarm,
+            shareLiveStatus = shareLiveStatus
+        )
+        ContextCompat.startForegroundService(context, intent)
+        statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.any { it }) {
+            startTrackingNow()
+        } else {
+            statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; saved PNRs remain local."
+        }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -108,10 +149,17 @@ fun LiveTrackerScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Train ${trainNo.toString().padStart(5, '0')} · ${if (trackingState.isDeadReckoning) "Dead-Reckoning" else "Cell Handover"}",
+                        text = "Train ${trainNo.toString().padStart(5, '0')} · ${trackingState.locationSource}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    trackingState.nearestStationCode?.let { stationCode ->
+                        Text(
+                            text = "Nearest route station: $stationCode",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
                         text = String.format("%.1f / %.1f km · %d km/h", trackingState.currentKm, maxKm, trackingState.speedKmh),
                         fontFamily = FontFamily.Monospace,
@@ -127,26 +175,13 @@ fun LiveTrackerScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                val target = stops.lastOrNull()
-                                val alarm = target?.let {
-                                    DestinationAlarmConfig(
-                                        trainNo = trainNo,
-                                        stationCode = it.stationCode,
-                                        stationName = it.stationName,
-                                        targetDistanceKm = it.distanceKm,
-                                        mode = alarmMode,
-                                        threshold = alarmThreshold
-                                    )
+                                val hasLocationPermission =
+                                    locationProvider.hasLocationPermission()
+                                if (hasLocationPermission) {
+                                    startTrackingNow()
+                                } else {
+                                    showLocationDisclosure = true
                                 }
-                                val intent = TelephonyTrackerService.startIntent(
-                                    context = context,
-                                    trainNo = trainNo,
-                                    maxRouteKm = maxKm,
-                                    alarm = alarm,
-                                    shareLiveStatus = shareLiveStatus
-                                )
-                                ContextCompat.startForegroundService(context, intent)
-                                statusFeedback = "Offline cell-tower tracking started."
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -249,14 +284,24 @@ fun LiveTrackerScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Sends anonymized (CID, LAC, train_no) only. PNRs stay local.",
+                                text = "When enabled, train_pings may include optional GPS coordinates. Saved PNRs stay on-device.",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Switch(
                             checked = shareLiveStatus,
-                            onCheckedChange = { shareLiveStatus = it }
+                            onCheckedChange = { enabled ->
+                                shareLiveStatus = enabled
+                                if (trackingState.isTracking) {
+                                    context.startService(
+                                        Intent(context, TelephonyTrackerService::class.java).apply {
+                                            action = TelephonyTrackerService.ACTION_UPDATE_SHARING
+                                            putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, enabled)
+                                        }
+                                    )
+                                }
+                            }
                         )
                     }
 
@@ -436,6 +481,33 @@ fun LiveTrackerScreen(
                 pickerTarget = null
             },
             onDismiss = { pickerTarget = null }
+        )
+    }
+
+    if (showLocationDisclosure) {
+        AlertDialog(
+            onDismissRequest = { showLocationDisclosure = false },
+            title = { Text("Enable location for hybrid tracking?") },
+            text = {
+                Text(
+                    "Find Your Train uses GPS or approximate network location on-device to snap your position to nearby stations and route segments. " +
+                        "If GPS is unavailable, Cell-ID matching is used. Coordinates are uploaded only when you enable Share live status."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLocationDisclosure = false
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }) { Text("Continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLocationDisclosure = false }) { Text("Not now") }
+            }
         )
     }
 }

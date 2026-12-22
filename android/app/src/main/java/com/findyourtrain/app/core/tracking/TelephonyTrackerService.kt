@@ -6,11 +6,17 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Looper
 import android.telephony.CellIdentityGsm
 import android.telephony.CellIdentityLte
 import android.telephony.CellIdentityWcdma
@@ -21,8 +27,12 @@ import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.data.towers.TowersDatabase
+import com.findyourtrain.app.data.timetable.HybridLocationMatcher
+import com.findyourtrain.app.data.timetable.StationRoutePoint
+import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +55,9 @@ data class LiveTrackingState(
     val isDeadReckoning: Boolean = false,
     val recentPings: List<CellPing> = emptyList(),
     val alarmTriggered: Boolean = false,
-    val activeAlarmStation: String? = null
+    val activeAlarmStation: String? = null,
+    val locationSource: String = "CELL-ID",
+    val nearestStationCode: String? = null
 )
 
 /**
@@ -61,8 +73,17 @@ class TelephonyTrackerService : Service() {
 
     private lateinit var telephonyManager: TelephonyManager
     private lateinit var towersDb: TowersDatabase
+    private lateinit var timetableDb: TimetableDatabase
+    private lateinit var locationManager: LocationManager
     private var deadReckoningJob: Job? = null
     private var telephonyCallback: TelephonyCallback? = null
+    private var locationListener: LocationListener? = null
+    private var routePoints: List<StationRoutePoint> = emptyList()
+    private var lastCellMetadata: CellMeta? = null
+    private var lastGpsLatitude: Double? = null
+    private var lastGpsLongitude: Double? = null
+    private var lastGpsTimestampMs: Long = 0L
+    private var lastSharedPingTimestampMs: Long = 0L
 
     private var activeTrainNo: Int = 0
     private var maxRouteKm: Double = 499.6
@@ -83,6 +104,7 @@ class TelephonyTrackerService : Service() {
         const val ACTION_START = "com.findyourtrain.app.ACTION_START_TRACKING"
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
+        const val ACTION_UPDATE_SHARING = "com.findyourtrain.app.ACTION_UPDATE_SHARING"
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
         const val EXTRA_MAX_ROUTE_KM = "extra_max_route_km"
@@ -122,6 +144,8 @@ class TelephonyTrackerService : Service() {
         super.onCreate()
         telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         towersDb = TowersDatabase.getInstance(applicationContext)
+        timetableDb = TimetableDatabase.getInstance(applicationContext)
+        locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         createNotificationChannels()
     }
 
@@ -130,6 +154,13 @@ class TelephonyTrackerService : Service() {
             ACTION_STOP -> {
                 stopTracking()
                 stopSelf()
+            }
+
+            ACTION_UPDATE_SHARING -> {
+                shareLiveStatusOptIn = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
+                if (!shareLiveStatusOptIn) {
+                    lastSharedPingTimestampMs = System.currentTimeMillis()
+                }
             }
 
             ACTION_MANUAL_REPORT -> {
@@ -159,10 +190,22 @@ class TelephonyTrackerService : Service() {
                 } else null
                 alarmAlreadyFired = false
 
-                startForeground(TRACKING_NOTIFICATION_ID, buildTrackingNotification("Listening for offline cell towers..."))
+                startForeground(TRACKING_NOTIFICATION_ID, buildTrackingNotification("Starting GPS + Cell-ID tracking..."))
                 registerCellListener()
+                serviceScope.launch {
+                    routePoints = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo).map { stop ->
+                        StationRoutePoint(
+                            stationCode = stop.stationCode,
+                            stationName = stop.stationName,
+                            latitude = stop.stationLat,
+                            longitude = stop.stationLon,
+                            distanceKm = stop.distanceKm
+                        )
+                    }
+                    registerLocationListener()
+                }
                 startDeadReckoningLoop()
-                updateState(isDeadReckoning = false)
+                updateState(isDeadReckoning = false, locationSource = "CELL-ID")
             }
         }
         return START_STICKY
@@ -187,16 +230,127 @@ class TelephonyTrackerService : Service() {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    private fun registerLocationListener() {
+        if (locationListener != null) return
+        val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) return
+
+        val providers = buildList {
+            if (hasFine) add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+        }.filter { provider ->
+            runCatching { locationManager.isProviderEnabled(provider) }.getOrDefault(false)
+        }
+        if (providers.isEmpty()) return
+
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                handleGpsLocation(location)
+            }
+            @Deprecated("Deprecated by Android")
+            override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+        }
+        locationListener = listener
+        try {
+            providers.forEach { provider ->
+                locationManager.requestLocationUpdates(provider, 5_000L, 5f, listener, Looper.getMainLooper())
+            }
+        } catch (_: SecurityException) {
+            runCatching { locationManager.removeUpdates(listener) }
+            locationListener = null
+        } catch (_: IllegalArgumentException) {
+            runCatching { locationManager.removeUpdates(listener) }
+            locationListener = null
+        }
+    }
+
+    private fun handleGpsLocation(location: Location) {
+        val now = System.currentTimeMillis()
+        serviceScope.launch {
+            val match = HybridLocationMatcher.snapToRoute(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                route = routePoints
+            )
+            val validRouteStops = routePoints.filter {
+                it.latitude.isFinite() && it.longitude.isFinite() &&
+                    it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0 &&
+                    !(it.latitude == 0.0 && it.longitude == 0.0)
+            }
+            val nearestRouteStop = validRouteStops.minByOrNull { point ->
+                HybridLocationMatcher.distanceKm(
+                    location.latitude,
+                    location.longitude,
+                    point.latitude,
+                    point.longitude
+                )
+            }
+            val nearestStopDistance = nearestRouteStop?.let { point ->
+                HybridLocationMatcher.distanceKm(
+                    location.latitude,
+                    location.longitude,
+                    point.latitude,
+                    point.longitude
+                )
+            }
+            val resolvedKm = match?.routeDistanceKm
+                ?: nearestRouteStop?.takeIf { (nearestStopDistance ?: Double.MAX_VALUE) <= 5.0 }?.distanceKm
+                ?: return@launch
+
+            lastGpsLatitude = location.latitude
+            lastGpsLongitude = location.longitude
+            lastGpsTimestampMs = now
+            lastKnownKm = resolvedKm.coerceIn(0.0, maxRouteKm)
+            lastPingTimestampMs = now
+            updateState(
+                isDeadReckoning = false,
+                overrideKm = lastKnownKm,
+                locationSource = "GPS",
+                nearestStationCode = match?.nearestStationCode ?: nearestRouteStop?.stationCode
+            )
+            evaluateAlarm(lastKnownKm, avgSegmentSpeedKmh)
+
+            // Coordinates are sent only after the explicit Share live status opt-in.
+            val cell = lastCellMetadata
+            if (shareLiveStatusOptIn && activeTrainNo > 0 && cell != null &&
+                now - lastSharedPingTimestampMs >= 30_000L
+            ) {
+                lastSharedPingTimestampMs = now
+                syncClient.sendOptInCellPing(
+                    trainNo = activeTrainNo,
+                    cid = cell.cid,
+                    lac = cell.lac,
+                    mnc = cell.mnc,
+                    latitude = location.latitude,
+                    longitude = location.longitude
+                )
+            }
+        }
+    }
+
     private fun handleCellInfoList(cells: List<CellInfo>) {
         val registered = cells.firstOrNull { it.isRegistered } ?: cells.firstOrNull() ?: return
         val metadata = extractCellMetadata(registered) ?: return
+        lastCellMetadata = metadata
 
         serviceScope.launch {
             val match = towersDb.dao().lookupTower(metadata.cid, metadata.lac, metadata.mnc)
                 ?: return@launch
 
             val now = System.currentTimeMillis()
-            val resolvedKm = lastKnownKm.coerceAtLeast(0.0) + match.offsetKm
+            val gpsFresh = now - lastGpsTimestampMs <= 60_000L
+            val resolvedKm = if (gpsFresh) {
+                lastKnownKm
+            } else {
+                (lastKnownKm.coerceAtLeast(0.0) + match.offsetKm).coerceIn(0.0, maxRouteKm)
+            }
+            if (!gpsFresh) lastKnownKm = resolvedKm
             val ping = CellPing(
                 cid = metadata.cid,
                 lac = metadata.lac,
@@ -213,16 +367,25 @@ class TelephonyTrackerService : Service() {
             lastPingTimestampMs = now
 
             val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
-            updateState(isDeadReckoning = false)
-            evaluateAlarm(estimate.currentKm, estimate.speedKmh)
+            updateState(
+                isDeadReckoning = false,
+                overrideKm = resolvedKm,
+                locationSource = if (gpsFresh) "GPS" else "CELL-ID",
+                nearestStationCode = if (gpsFresh) _state.value.nearestStationCode else null
+            )
+            evaluateAlarm(resolvedKm, estimate.speedKmh)
 
-            // Opt-in anonymized ping ONLY when "I am on this train" toggle is enabled
-            if (shareLiveStatusOptIn && activeTrainNo > 0) {
+            if (shareLiveStatusOptIn && activeTrainNo > 0 &&
+                now - lastSharedPingTimestampMs >= 30_000L
+            ) {
+                lastSharedPingTimestampMs = now
                 syncClient.sendOptInCellPing(
                     trainNo = activeTrainNo,
                     cid = metadata.cid,
                     lac = metadata.lac,
-                    mnc = metadata.mnc
+                    mnc = metadata.mnc,
+                    latitude = if (gpsFresh) lastGpsLatitude else null,
+                    longitude = if (gpsFresh) lastGpsLongitude else null
                 )
             }
 
@@ -246,7 +409,12 @@ class TelephonyTrackerService : Service() {
                         avgSegmentSpeedKmh = avgSegmentSpeedKmh,
                         maxRouteKm = maxRouteKm
                     )
-                    updateState(isDeadReckoning = true, overrideKm = extrapolatedKm)
+                    updateState(
+                        isDeadReckoning = true,
+                        overrideKm = extrapolatedKm,
+                        locationSource = "DEAD-RECKONING",
+                        nearestStationCode = _state.value.nearestStationCode
+                    )
                     evaluateAlarm(extrapolatedKm, avgSegmentSpeedKmh)
                 }
             }
@@ -319,7 +487,12 @@ class TelephonyTrackerService : Service() {
             .build()
     }
 
-    private fun updateState(isDeadReckoning: Boolean, overrideKm: Double? = null) {
+    private fun updateState(
+        isDeadReckoning: Boolean,
+        overrideKm: Double? = null,
+        locationSource: String = if (isDeadReckoning) "DEAD-RECKONING" else _state.value.locationSource,
+        nearestStationCode: String? = _state.value.nearestStationCode
+    ) {
         val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
         _state.value = LiveTrackingState(
             trainNo = activeTrainNo,
@@ -331,12 +504,17 @@ class TelephonyTrackerService : Service() {
             isDeadReckoning = isDeadReckoning,
             recentPings = tracker.snapshot(),
             alarmTriggered = alarmAlreadyFired,
-            activeAlarmStation = alarmConfig?.stationCode
+            activeAlarmStation = alarmConfig?.stationCode,
+            locationSource = locationSource,
+            nearestStationCode = nearestStationCode
         )
     }
 
     private fun stopTracking() {
+        shareLiveStatusOptIn = false
         deadReckoningJob?.cancel()
+        locationListener?.let { listener -> runCatching { locationManager.removeUpdates(listener) } }
+        locationListener = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             telephonyCallback?.let { telephonyManager.unregisterTelephonyCallback(it) }
             telephonyCallback = null

@@ -7,6 +7,10 @@ import com.findyourtrain.app.core.tracking.RollingCellTracker
 import com.findyourtrain.app.core.tracking.TravelDirection
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.data.user.UserDataDatabase
+import com.findyourtrain.app.data.timetable.HybridLocationMatcher
+import com.findyourtrain.app.data.timetable.StationEntity
+import com.findyourtrain.app.data.timetable.StationRoutePoint
+import com.findyourtrain.app.data.timetable.StationSearchTerms
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -151,6 +155,44 @@ class FindYourTrainUnitTest {
         val pastJourney = now - 72 * 3_600_000L
         assertTrue(activeJourney >= cutoff)
         assertTrue(pastJourney < cutoff)
+    }
+
+    @Test
+    fun stationPrefixSearch_expandsTumkurTumakuruAndCityAliases() {
+        assertEquals("tum*", StationSearchTerms.fts5PrefixQuery("TUM"))
+        assertTrue(
+            StationSearchTerms.queryVariants("TUM").containsAll(
+                listOf("TUMKUR", "TUMAKURU", "TK")
+            )
+        )
+        assertTrue(StationSearchTerms.queryVariants("Bangalore").contains("BENGALURU"))
+        assertTrue(StationSearchTerms.queryVariants("Bengaluru").contains("BANGALORE"))
+        assertTrue(StationSearchTerms.queryVariants("Mysore").contains("MYSURU"))
+    }
+
+    @Test
+    fun nearestStations_areSortedByHaversineDistance() {
+        val stations = listOf(
+            StationEntity(1, "FAR", "Far Station", 13.10, 77.70),
+            StationEntity(2, "NEAR", "Nearby Station", 12.98, 77.60),
+            StationEntity(3, "MID", "Middle Station", 13.02, 77.63),
+            StationEntity(4, "BAD", "No Coordinate Station", 0.0, 0.0)
+        )
+        val nearest = HybridLocationMatcher.nearestStations(12.979, 77.601, stations)
+        assertEquals(listOf("NEAR", "MID", "FAR"), nearest.map { it.station.code })
+        assertTrue(nearest.first().distanceKm < nearest[1].distanceKm)
+    }
+
+    @Test
+    fun gpsSnapsToTheClosestRouteSegmentAndInterpolatesKm() {
+        val route = listOf(
+            StationRoutePoint("AAA", "Station A", 12.0, 77.0, 0.0),
+            StationRoutePoint("BBB", "Station B", 12.0, 78.0, 100.0)
+        )
+        val snapped = HybridLocationMatcher.snapToRoute(12.01, 77.5, route)
+        assertTrue(snapped != null)
+        assertEquals(50.0, snapped!!.routeDistanceKm, 1.0)
+        assertTrue(snapped.distanceToRouteKm < 2.0)
     }
 
     @Test

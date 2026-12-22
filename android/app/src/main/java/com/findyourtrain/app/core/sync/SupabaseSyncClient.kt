@@ -13,10 +13,11 @@ import java.net.URL
  *
  * PRIVACY GUARANTEE:
  * - Uses only the client-safe Supabase publishable key generated into BuildConfig.
- * - Strictly handles opt-in cell pings `(cid, lac, mnc, train_no)`,
- *   manual `ARRIVED`/`DEPARTED` reports, and 1-tap platform confirmations.
- * - NEVER accepts, reads, serializes, or transmits `user_data.db`, saved PNRs,
- *   recent searches, or GPS coordinates.
+ * - Handles opt-in cell pings and manual/platform reports.
+ * - Optional GPS coordinates are attached to train_pings only when the rider
+ *   explicitly enables Share live status for the active train.
+ * - NEVER accepts, reads, serializes, or transmits user_data.db, saved PNRs,
+ *   or recent searches.
  * - Safely no-ops when offline or when SUPABASE_URL / SUPABASE_ANON_KEY are blank.
  */
 class SupabaseSyncClient(
@@ -31,16 +32,28 @@ class SupabaseSyncClient(
         trainNo: Int,
         cid: Int,
         lac: Int,
-        mnc: Int? = null
-    ): Boolean = postJson(
-        path = "/rest/v1/train_pings",
-        body = JSONObject().apply {
-            put("train_no", trainNo)
-            put("cid", cid)
-            put("lac", lac)
-            if (mnc != null) put("mnc", mnc)
-        }
-    )
+        mnc: Int? = null,
+        latitude: Double? = null,
+        longitude: Double? = null
+    ): Boolean {
+        if ((latitude == null) != (longitude == null)) return false
+        if (latitude != null && (!latitude.isFinite() || latitude !in -90.0..90.0)) return false
+        if (longitude != null && (!longitude.isFinite() || longitude !in -180.0..180.0)) return false
+
+        return postJson(
+            path = "/rest/v1/train_pings",
+            body = JSONObject().apply {
+                put("train_no", trainNo)
+                put("cid", cid)
+                put("lac", lac)
+                if (mnc != null) put("mnc", mnc)
+                if (latitude != null && longitude != null) {
+                    put("lat", latitude)
+                    put("lon", longitude)
+                }
+            }
+        )
+    }
 
     suspend fun sendManualReport(
         trainNo: Int,

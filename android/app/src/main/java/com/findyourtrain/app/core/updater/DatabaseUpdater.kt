@@ -60,51 +60,84 @@ class DatabaseUpdater(
      * Safe to call synchronously before Room.getInstance(); NEVER touches user_data.db.
      */
     fun ensureBundledDatabasesInstalled() {
-        val copiedTimetable = copyAssetIfMissing(TimetableDatabase.DB_NAME)
-        if (copiedTimetable && !prefs.contains(KEY_TIMETABLE_VER)) {
+        val timetableVersion = prefs.getInt(KEY_TIMETABLE_VER, 0)
+        val towersVersion = prefs.getInt(KEY_TOWERS_VER, 0)
+
+        val copiedTimetable = copyBundledAsset(
+            dbName = TimetableDatabase.DB_NAME,
+            replaceExisting = timetableVersion < BUNDLED_VERSION
+        )
+        if (copiedTimetable) {
             prefs.edit().putInt(KEY_TIMETABLE_VER, BUNDLED_VERSION).apply()
         }
 
-        val copiedTowers = copyAssetIfMissing(TowersDatabase.DB_NAME)
-        if (copiedTowers && !prefs.contains(KEY_TOWERS_VER)) {
+        val copiedTowers = copyBundledAsset(
+            dbName = TowersDatabase.DB_NAME,
+            replaceExisting = towersVersion < BUNDLED_VERSION
+        )
+        if (copiedTowers) {
             prefs.edit().putInt(KEY_TOWERS_VER, BUNDLED_VERSION).apply()
         }
 
-        requireInstalledDatabase(TimetableDatabase.DB_NAME)
-        requireInstalledDatabase(TowersDatabase.DB_NAME)
+        requireInstalledDatabase(TimetableDatabase.DB_NAME, KEY_TIMETABLE_VER)
+        requireInstalledDatabase(TowersDatabase.DB_NAME, KEY_TOWERS_VER)
     }
 
-    private fun requireInstalledDatabase(dbName: String) {
+    private fun requireInstalledDatabase(dbName: String, versionKey: String) {
         val databaseFile = context.getDatabasePath(dbName)
-        if (!databaseFile.isFile || databaseFile.length() <= 0L) {
+        val installedVersion = prefs.getInt(versionKey, 0)
+        if (!databaseFile.isFile || databaseFile.length() <= 0L || installedVersion < BUNDLED_VERSION) {
             throw IllegalStateException(
-                "Verified real-data asset $dbName is missing. Install an app build from a successful full-India data pipeline run."
+                "Verified real-data asset $dbName (v$BUNDLED_VERSION) is missing or not installed. " +
+                    "Reinstall an app build from a successful full-India data pipeline run."
             )
         }
     }
 
-    private fun copyAssetIfMissing(dbName: String): Boolean {
+    private fun copyBundledAsset(dbName: String, replaceExisting: Boolean): Boolean {
         val targetFile = context.getDatabasePath(dbName)
-        if (targetFile.exists() && targetFile.length() > 0L) return false
+        if (targetFile.exists() && targetFile.length() > 0L && !replaceExisting) return false
 
         targetFile.parentFile?.mkdirs()
         val tempFile = File(targetFile.parentFile, "$dbName.init.tmp")
+        val backupFile = File(targetFile.parentFile, "$dbName.bundled.bak")
         return try {
             context.assets.open(dbName).use { input ->
                 FileOutputStream(tempFile).use { output ->
                     input.copyTo(output, bufferSize = 8192)
+                    output.fd.sync()
                 }
             }
+            if (!tempFile.isFile || tempFile.length() <= 0L) {
+                tempFile.delete()
+                throw IOException("Bundled asset $dbName is empty.")
+            }
+
+            // MainActivity installs the assets before Room is opened. Close defensively
+            // as the updater is also used from the instrumentation test.
+            if (dbName == TimetableDatabase.DB_NAME) TimetableDatabase.closeAndReset()
+            if (dbName == TowersDatabase.DB_NAME) TowersDatabase.closeAndReset()
+
             File("${targetFile.path}-wal").delete()
             File("${targetFile.path}-shm").delete()
+            if (backupFile.exists()) backupFile.delete()
+            val hadTarget = targetFile.exists()
+            if (hadTarget && !targetFile.renameTo(backupFile)) {
+                tempFile.delete()
+                throw IOException("Could not back up existing $dbName before bundled refresh.")
+            }
+
             if (tempFile.renameTo(targetFile)) {
+                backupFile.delete()
                 true
             } else {
+                if (backupFile.exists()) backupFile.renameTo(targetFile)
                 tempFile.delete()
                 false
             }
         } catch (_: IOException) {
             tempFile.delete()
+            if (!targetFile.exists() && backupFile.exists()) backupFile.renameTo(targetFile)
             false
         }
     }

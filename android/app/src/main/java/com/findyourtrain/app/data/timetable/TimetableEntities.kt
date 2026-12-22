@@ -75,6 +75,8 @@ data class StopWithStationRow(
     @ColumnInfo(name = "departure_min") val departureMin: Int,
     @ColumnInfo(name = "distance_km") val distanceKm: Double,
     @ColumnInfo(name = "platform_hint") val platformHint: String?,
+    @ColumnInfo(name = "station_lat") val stationLat: Double,
+    @ColumnInfo(name = "station_lon") val stationLon: Double,
     @ColumnInfo(name = "platform_no") val platformNo: String?,
     @ColumnInfo(name = "platform_source") val platformSource: String?,
     @ColumnInfo(name = "confidence_count") val confidenceCount: Int?,

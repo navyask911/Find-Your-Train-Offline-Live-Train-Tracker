@@ -38,11 +38,18 @@ interface TimetableDao {
         SELECT * FROM stations
         WHERE UPPER(code) LIKE UPPER(:query) || '%'
            OR LOWER(name) LIKE '%' || LOWER(:query) || '%'
-        ORDER BY CASE WHEN UPPER(code) = UPPER(:query) THEN 0 ELSE 1 END, name
+        ORDER BY
+            CASE
+                WHEN UPPER(code) = UPPER(:query) THEN 0
+                WHEN UPPER(code) LIKE UPPER(:query) || '%' THEN 1
+                WHEN LOWER(name) LIKE LOWER(:query) || '%' THEN 2
+                ELSE 3
+            END,
+            name COLLATE NOCASE
         LIMIT :limit
         """
     )
-    suspend fun searchStationsFallback(query: String, limit: Int = 8): List<StationEntity>
+    suspend fun searchStationsFallback(query: String, limit: Int = 12): List<StationEntity>
 
     @Query("SELECT * FROM stations ORDER BY name ASC")
     suspend fun getAllStations(): List<StationEntity>
@@ -97,6 +104,8 @@ interface TimetableDao {
             sch.departure_min AS departure_min,
             sch.distance_km AS distance_km,
             sch.platform_hint AS platform_hint,
+            st.lat AS station_lat,
+            st.lon AS station_lon,
             pd.platform_no AS platform_no,
             pd.source AS platform_source,
             pd.confidence_count AS confidence_count,

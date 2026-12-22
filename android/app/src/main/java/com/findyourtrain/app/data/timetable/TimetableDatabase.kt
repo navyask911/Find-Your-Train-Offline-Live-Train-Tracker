@@ -72,6 +72,12 @@ abstract class TimetableDatabase : RoomDatabase() {
                 END
                 """.trimIndent()
             ).use { it.step() }
+
+            // The bundled timetable uses an external-content FTS5 index. Rebuild on
+            // open so an absent or stale index cannot silently hide existing stations.
+            connection.prepare(
+                "INSERT INTO stations_fts(stations_fts) VALUES('rebuild')"
+            ).use { it.step() }
         }
 
         // Safely closes Room before DatabaseUpdater replaces timetable.db atomically
