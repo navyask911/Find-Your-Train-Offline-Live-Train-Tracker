@@ -9,7 +9,7 @@ python3 scripts/download_hdx_railways.py --output-dir data/hdx
 python3 scripts/download_schedule_data.py --output-dir data
 ```
 
-The HDX downloader resolves the public HOTOSM India Railways dataset metadata and fetches the available railway GeoJSON resource. The current HDX package lists one GeoJSON railway layer and no separate station-point GeoJSON. The DataMeet station JSON/GeoJSON supplies station coordinates in real timetable mode and declares that dataset CC0. The DataMeet timetable is not live authoritative railway data; verify its currency and completeness before relying on it for actual travel.
+The HDX downloader resolves the public HOTOSM India Railways dataset metadata and fetches the available railway GeoJSON resource. The current HDX package lists one GeoJSON railway layer and no separate station-point GeoJSON. The DataMeet downloader fetches all three raw public files: `stations.json`, `trains.json`, and `schedules.json`. DataMeet declares the repository data CC0. The dataset is a community snapshot, not a live authoritative timetable; verify its currency before relying on it for actual travel.
 
 OpenCelliD bulk country exports require an account API token. To have the optional script fetch MCC 404 and 405 exports, set `OPENCELLID_API_TOKEN` in your environment (or as a GitHub Actions repository secret) and run:
 
@@ -41,13 +41,14 @@ python3 scripts/build_databases.py \
   --mode real \
   --schedules data/schedules.json \
   --stations data/stations.json \
+  --trains data/trains.json \
   --hdx-railways data/hdx \
   --output-dir dist/db \
   --copy-assets-dir android/app/src/main/assets \
   --repo-url https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker
 ```
 
-If MCC 404/405 CSVs exist under `data/`, they are automatically filtered and included. Without them, the real timetable is still generated, but `towers.db` is valid and empty; offline cell matching will not be available until real cell exports are added. Do not describe an empty tower database or the seed data as nationwide coverage.
+The Android Actions workflow requires all three DataMeet JSON files and always runs real-data mode; it does not silently fall back to the 54-station/24-train seed. The builder overlays train metadata from `trains.json` on schedule-derived train rows and derives cumulative stop distances from station coordinates when the source schedule does not include `distance_km`. OpenCelliD MCC 404/405, compatible public tower CSVs, and timestamped crowdsourced ping exports can be merged into `towers.db`. The verifier prints exact row counts and rejects seed-sized timetable databases or an empty tower table.
 
 ## Outputs and checks
 
@@ -56,7 +57,7 @@ If MCC 404/405 CSVs exist under `data/`, they are automatically filtered and inc
 - `dist/db/manifest.json`: versions, GitHub Release URLs, compressed sizes, and SHA-256 checksums.
 - The two uncompressed read-only databases are copied to `android/app/src/main/assets/` for first-launch installation.
 
-Run `python3 scripts/verify_databases.py --db-dir dist/db` to decompress both files, check SQLite integrity and required schema/FTS5 access, and compare hashes and sizes with the manifest.
+Run `python3 scripts/verify_databases.py --db-dir dist/db` to decompress both files, check SQLite integrity and required schema/FTS5 access, print exact counts for `stations`, `stations_fts`, `trains`, `schedules`, and `cell_towers`, enforce full-network minimums, and compare hashes, sizes, and manifest row counts.
 
 Run `python3 scripts/verify_android_resources.py` to parse Android XML and verify the 22 configured locale resource folders, including Arabic RTL.
 
