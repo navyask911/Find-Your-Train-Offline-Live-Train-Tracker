@@ -3,10 +3,12 @@ package com.findyourtrain.app.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.updater.DatabaseUpdater
 import com.findyourtrain.app.core.util.LocaleHelper
 import com.findyourtrain.app.core.util.UserSettingsData
@@ -75,7 +79,15 @@ import com.findyourtrain.app.ui.screens.SearchScreen
 import com.findyourtrain.app.ui.screens.SettingsDialog
 import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private data class LiveTrackerNotificationRequest(
+    val trainNo: Int,
+    val requestId: Int
+)
 
 private fun Context.findActivity(): Activity? {
     var current: Context? = this
@@ -94,8 +106,17 @@ private enum class BottomTab {
 }
 
 class MainActivity : AppCompatActivity() {
+    companion object {
+        const val EXTRA_NOTIFICATION_TRAIN_NO = "train_no"
+        const val EXTRA_OPEN_LIVE_TRACKER = "open_live_tracker"
+    }
+
+    private val liveTrackerNotificationRequest = mutableStateOf<LiveTrackerNotificationRequest?>(null)
+    private var notificationRequestId = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         // Copy pre-bundled assets/timetable.db & assets/towers.db on first launch (user_data.db untouched)
         DatabaseUpdater(applicationContext).ensureBundledDatabasesInstalled()
 
@@ -118,10 +139,65 @@ class MainActivity : AppCompatActivity() {
                     onSettingsChange = { updated ->
                         settings = updated
                         settingsStore.save(updated)
-                    }
+                    },
+                    notificationRequest = liveTrackerNotificationRequest.value
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val shouldOpenLiveTracker = runCatching {
+            intent?.getBooleanExtra(EXTRA_OPEN_LIVE_TRACKER, false) == true
+        }.getOrDefault(false)
+        if (!shouldOpenLiveTracker) return
+
+        val requestedTrainNo = runCatching {
+            intent?.getIntExtra(EXTRA_NOTIFICATION_TRAIN_NO, 0) ?: 0
+        }.getOrDefault(0)
+        if (requestedTrainNo > 0) {
+            requestLiveTracker(requestedTrainNo)
+            return
+        }
+
+        val serviceState = TelephonyTrackerService.state.value
+        if (serviceState.isTracking && serviceState.trainNo > 0) {
+            requestLiveTracker(serviceState.trainNo)
+            return
+        }
+
+        lifecycleScope.launch {
+            val savedTrainNo = withContext(Dispatchers.IO) {
+                runCatching {
+                    UserDataDatabase.getInstance(applicationContext)
+                        .dao()
+                        .observeActiveLiveTrains()
+                        .first()
+                        .firstOrNull()
+                        ?.trainNo
+                }.getOrNull()
+            }
+            val recoveredTrainNo = savedTrainNo?.takeIf { it > 0 }
+                ?: TelephonyTrackerService.state.value.let { state ->
+                    state.trainNo.takeIf { state.isTracking && it > 0 }
+                }
+            if (recoveredTrainNo != null) requestLiveTracker(recoveredTrainNo)
+        }
+    }
+
+    private fun requestLiveTracker(trainNo: Int) {
+        if (trainNo <= 0) return
+        notificationRequestId += 1
+        liveTrackerNotificationRequest.value = LiveTrackerNotificationRequest(
+            trainNo = trainNo,
+            requestId = notificationRequestId
+        )
     }
 }
 
@@ -131,7 +207,8 @@ private fun FindYourTrainApp(
     timetableDb: TimetableDatabase,
     userDb: UserDataDatabase,
     settings: UserSettingsData,
-    onSettingsChange: (UserSettingsData) -> Unit
+    onSettingsChange: (UserSettingsData) -> Unit,
+    notificationRequest: LiveTrackerNotificationRequest?
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -147,6 +224,15 @@ private fun FindYourTrainApp(
     var updateNeedsRestart by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("Check the latest offline database bundle.") }
     var updateGeneratedAt by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(notificationRequest?.requestId) {
+        notificationRequest?.let { request ->
+            if (request.trainNo > 0) {
+                selectedTrainNo = request.trainNo
+                activeTab = BottomTab.LIVE
+            }
+        }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,

@@ -38,6 +38,7 @@ import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
+import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +49,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class LiveTrackingState(
     val trainNo: Int = 0,
@@ -166,7 +169,9 @@ class TelephonyTrackerService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
+        if (intent == null) return restoreAfterStickyRestart(flags, startId)
+
+        when (intent.action) {
             ACTION_STOP -> {
                 stopTracking()
                 stopSelf()
@@ -263,6 +268,72 @@ class TelephonyTrackerService : Service() {
                 }
                 startDeadReckoningLoop()
                 updateState(isDeadReckoning = false, locationSource = "CELL-ID")
+            }
+        }
+        return START_STICKY
+    }
+
+    private fun restoreAfterStickyRestart(flags: Int, startId: Int): Int {
+        val hasLocationPermission =
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED ||
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!hasLocationPermission) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        try {
+            ServiceCompat.startForeground(
+                this,
+                TRACKING_NOTIFICATION_ID,
+                buildTrackingNotification("Restoring active train tracking..."),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } catch (exception: SecurityException) {
+            Log.e(TAG, "Could not restore the location foreground service.", exception)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        serviceScope.launch {
+            val restoredTrain = withContext(Dispatchers.IO) {
+                runCatching {
+                    val trainNo = UserDataDatabase.getInstance(applicationContext)
+                        .dao()
+                        .observeActiveLiveTrains()
+                        .first()
+                        .firstOrNull()
+                        ?.trainNo
+                        ?: return@runCatching null
+                    if (trainNo <= 0) return@runCatching null
+                    val route = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                    val routeKm = route.lastOrNull()?.distanceKm
+                        ?.takeIf { it.isFinite() && it > 0.0 }
+                        ?: 499.6
+                    trainNo to routeKm
+                }.getOrNull()
+            }
+
+            if (restoredTrain == null) {
+                withContext(Dispatchers.Main.immediate) {
+                    if (!_state.value.isTracking) {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf(startId)
+                    }
+                }
+                return@launch
+            }
+
+            withContext(Dispatchers.Main.immediate) {
+                // A new explicit ACTION_START may already have arrived while the DB fallback ran.
+                if (_state.value.isTracking && _state.value.trainNo > 0) return@withContext
+                onStartCommand(
+                    startIntent(applicationContext, restoredTrain.first, restoredTrain.second),
+                    flags,
+                    startId
+                )
             }
         }
         return START_STICKY
@@ -558,7 +629,7 @@ class TelephonyTrackerService : Service() {
 
         val openIntent = PendingIntent.getActivity(
             this,
-            0,
+            3,
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -579,10 +650,15 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun buildTrackingNotification(content: String): Notification {
+        val openActivityIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_NOTIFICATION_TRAIN_NO, activeTrainNo)
+            putExtra(MainActivity.EXTRA_OPEN_LIVE_TRACKER, true)
+        }
         val openIntent = PendingIntent.getActivity(
             this,
-            1,
-            Intent(this, MainActivity::class.java),
+            0,
+            openActivityIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
