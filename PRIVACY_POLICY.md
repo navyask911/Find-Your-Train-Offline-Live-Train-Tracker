@@ -11,7 +11,7 @@ Find Your Train is a privately maintained Indian Railways companion app. The app
 Saved PNRs, labels, journey details, pinned state, and recent searches are stored in the app's local Room database, `user_data.db`, on the Android device.
 
 - The `saved_pnrs` table remains 100% local to the app's on-device database.
-- The app's Supabase/community client has no PNR input, PNR serialization, or PNR upload operation.
+- The app's Supabase/community client has no PNR input, PNR serialization, or PNR upload operation. The client receives only the build-time project URL and publishable API key; those configuration values do not grant it access to the local PNR database.
 - PNR values are not written to application logs by the PNR storage and community-sync code paths.
 - Public timetable and cell-tower database updates replace only `timetable.db` and `towers.db`; they never replace or upload `user_data.db`.
 - Android application backup is disabled for this app so the operating system does not include the app database in Android Auto Backup.
@@ -34,7 +34,7 @@ When enabled, an opt-in cell ping contains:
 - location/tracking area code (LAC/TAC); and
 - mobile network code (MNC), when available.
 
-The app does not include PNRs or GPS coordinates in these pings. Manual Arrived/Departed reports and platform confirmations are user-triggered community actions and may be sent to the configured Supabase project. Platform submissions may include an anonymous, daily-scoped reporter hash for duplicate/consensus handling.
+The app does not include PNRs or GPS coordinates in these pings. The community client uses a Supabase publishable key in the `apikey` header; it does not send that key as a bearer JWT. Manual Arrived/Departed reports and platform confirmations are user-triggered community actions and may be sent to the configured Supabase project. Platform submissions may include an anonymous, daily-scoped reporter hash for duplicate/consensus handling.
 
 Community records are intended to be aggregated and time-limited by the backend schema. Users can leave live sharing off and continue using offline search and local cell matching.
 
