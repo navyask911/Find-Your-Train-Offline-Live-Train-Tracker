@@ -6,12 +6,15 @@ import argparse
 import hashlib
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 SOURCES = {
-    "schedules.json": "https://raw.githubusercontent.com/datameet/railways/master/schedules.json",
     "stations.json": "https://raw.githubusercontent.com/datameet/railways/master/stations.json",
+    "trains.json": "https://raw.githubusercontent.com/datameet/railways/master/trains.json",
+    "schedules.json": "https://raw.githubusercontent.com/datameet/railways/master/schedules.json",
 }
 
 
@@ -20,13 +23,27 @@ def fetch(url: str, target: Path) -> dict:
     temp = target.with_suffix(target.suffix + ".part")
     digest = hashlib.sha256()
     try:
-        with urllib.request.urlopen(request, timeout=120) as response, temp.open("wb") as output:
-            while True:
-                chunk = response.read(1024 * 1024)
-                if not chunk:
-                    break
-                output.write(chunk)
-                digest.update(chunk)
+        last_error = None
+        for attempt in range(1, 4):
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response, temp.open("wb") as output:
+                    while True:
+                        chunk = response.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        output.write(chunk)
+                        digest.update(chunk)
+                last_error = None
+                break
+            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                last_error = exc
+                if temp.exists():
+                    temp.unlink()
+                if attempt < 3:
+                    print(f"[schedules] Retry {attempt}/3 for {target.name} after {type(exc).__name__}.", file=sys.stderr)
+                    time.sleep(attempt * 5)
+        if last_error is not None:
+            raise last_error
         if not temp.exists() or temp.stat().st_size < 2:
             raise IOError(f"Empty schedule source: {url}")
         with temp.open("r", encoding="utf-8-sig") as handle:
@@ -47,7 +64,7 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     files = [fetch(url, args.output_dir / name) for name, url in SOURCES.items()]
     manifest = {
-        "dataset": "DataMeet Indian Railways community dataset",
+        "dataset": "DataMeet Indian Railways full community snapshot (stations, trains, schedules)",
         "source": "https://github.com/datameet/railways",
         "license": "CC0 (as declared by the source repository)",
         "note": "Community-maintained snapshot; verify timetable currency before operational use.",
@@ -57,7 +74,9 @@ def main() -> int:
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
     for item in files:
-        print(f"[schedules] {item['path']}: {item['size_bytes']:,} bytes")
+        print(f"[schedules] Downloaded {item['path']}: {item['size_bytes']:,} bytes (sha256={item['sha256']})")
+    if {item["path"] for item in files} != set(SOURCES):
+        raise RuntimeError("DataMeet download incomplete: stations.json, trains.json, and schedules.json are all required.")
     return 0
 
 
