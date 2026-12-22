@@ -2,17 +2,21 @@
 
 © 2026 VibeSyncro Technologies Pvt Ltd. All rights reserved.
 
-This software, its source code, user interface, visual design, branding, documentation, and compiled APK/AAB artifacts (collectively, the “Proprietary Software”) are proprietary property of VibeSyncro Technologies Pvt Ltd.
+Find Your Train and all original software materials associated with it are the proprietary property of VibeSyncro Technologies Pvt Ltd. This Proprietary Software includes the application, source code, user interface, visual design, branding, documentation, and compiled APK/AAB artifacts.
 
-**NOT open source. NOT free to reuse.** No right or license is granted to use, reproduce, copy, redistribute, modify, adapt, reverse-engineer, decompile, disassemble, repackage, sublicense, publish, or otherwise make the Proprietary Software available, in whole or in part, without prior written permission from VibeSyncro Technologies Pvt Ltd.
+**NOT open source. NOT free to reuse.** No permission or license is granted to reuse, copy, reproduce, redistribute, modify, adapt, reverse-engineer, decompile, disassemble, repackage, sublicense, publish, or otherwise make the Proprietary Software available, in whole or in part, without prior written permission from VibeSyncro Technologies Pvt Ltd.
 
-All rights not expressly granted in a separate written agreement are reserved by VibeSyncro Technologies Pvt Ltd. Possession of a copy, repository checkout, APK, or AAB does not transfer ownership or grant permission to reuse or redistribute the Proprietary Software.
+All rights not expressly granted in a separate written agreement are reserved. Possession of a repository checkout, source file, APK, AAB, or other copy does not transfer ownership or grant permission to reuse or redistribute the Proprietary Software.
 
 ## Third-party data and components
 
-Third-party datasets, maps, libraries, and other materials remain subject to their own applicable terms. In particular, OpenCelliD data is attributed under CC BY-SA 4.0, OpenStreetMap-derived data is subject to ODbL, and the DataMeet railways dataset is identified by its source as CC0. These notices do not grant rights to the Proprietary Software itself.
+Third-party data, libraries, maps, and other materials remain subject to their own applicable licenses and terms. In particular:
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the applicable third-party attributions and notices.
+- **OpenCelliD:** cell-tower data attribution under CC BY-SA 4.0.
+- **OpenStreetMap contributors / Humanitarian OpenStreetMap Team via HDX:** railway geometry and derived data subject to ODbL.
+- **DataMeet:** community railway schedules and station data identified by its source as CC0.
+
+These third-party terms do not grant rights to the Proprietary Software itself. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the applicable notices and additional component attributions.
 
 ## Indian Railways and NTES disclaimer
 
