@@ -48,7 +48,7 @@ python3 scripts/build_databases.py \
   --repo-url https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker
 ```
 
-The Android Actions workflow requires all three DataMeet JSON files and always runs real-data mode; it does not silently fall back to the 54-station/24-train seed. The builder overlays train metadata from `trains.json` on schedule-derived train rows and derives cumulative stop distances from station coordinates when the source schedule does not include `distance_km`. OpenCelliD MCC 404/405, compatible public tower CSVs, and timestamped crowdsourced ping exports can be merged into `towers.db`. The verifier prints exact row counts and rejects seed-sized timetable databases or an empty tower table.
+The Android Actions workflow requires all three DataMeet JSON files and always runs real-data mode; it does not silently fall back to the 54-station/24-train seed. The builder overlays train metadata from `trains.json` on schedule-derived train rows and derives cumulative stop distances from station coordinates when the source schedule does not include `distance_km`. The published DataMeet train feature example documents service type and route metadata but does not guarantee a weekly operating-days field; the importer reads recognized run-day fields when present and otherwise retains the database's existing default run-days mask. The schedule `day` value is a journey day offset, not a weekly operating-day indicator. OpenCelliD MCC 404/405, compatible public tower CSVs, and timestamped crowdsourced ping exports can be merged into `towers.db`. The verifier prints exact row counts and rejects seed-sized timetable databases or an empty tower table.
 
 ## Outputs and checks
 
