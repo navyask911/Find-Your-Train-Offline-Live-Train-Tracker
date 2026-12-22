@@ -78,6 +78,17 @@ The debug APK is produced at:
 
 `android/app/build/outputs/apk/debug/app-debug.apk`
 
+### Separate web preview
+
+The repository also contains a Vite/React web preview in `src/`. It is a separate developer preview, not the native Android application.
+
+```bash
+npm install
+npm run dev
+```
+
+The development server uses port 3000 by default.
+
 This is a Kotlin/Gradle Android application using Jetpack Compose, Room, bundled SQLite with FTS5, Android Telephony and Location APIs, and WorkManager.
 
 ## Build and CI Validation

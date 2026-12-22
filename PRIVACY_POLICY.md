@@ -27,9 +27,11 @@ The optional Supabase client still contains method definitions for cell pings, r
 
 ## 3. Data We Do NOT Collect / Do NOT Send
 
+This section describes remote collection and transmission. The app still stores the saved PNRs, saved/active trains, and recent searches locally as described in the storage summary above.
+
 - Saved PNRs in `saved_pnrs` and saved/active trains in `saved_live_trains` remain on the device. They are not uploaded to Supabase.
 - The app does not transmit a PNR string to Supabase or append a PNR to the official enquiry URL.
-- The PNR is copied to the Android clipboard only when the user requests the external enquiry handoff. The user then pastes and submits it on the official railway website; that external service handles the submitted enquiry under its own terms.
+- The app can copy a saved PNR to the Android clipboard when the user taps Copy or requests the external enquiry handoff. For the handoff, the app opens the fixed official enquiry URL; the user then pastes and submits the PNR on the official railway website, which handles the submitted enquiry under its own terms.
 - The current release does not upload train identity, GPS coordinates, cell identifiers, crowdsourced pings, manual station reports, or platform reports to Supabase.
 - The current Android project does not include an analytics or Crashlytics SDK. PNR values are not sent to analytics or crash-reporting services by this app.
 - Personal journey databases are not included in the public timetable/tower database update process.
