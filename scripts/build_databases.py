@@ -54,12 +54,14 @@ import tempfile
 import time
 import zipfile
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional, Sequence, Tuple
 
 EARTH_RADIUS_KM = 6371.0088
 GRID_CELL_DEG = 0.05  # ~5.5 km spatial grid bucket for fast tower-to-track matching
 INDIA_MCCS = {404, 405}
+INDIA_TIMEZONE = timezone(timedelta(hours=5, minutes=30))
 DAY_BIT_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 TrackEdge = Tuple[float, float, float, float]  # (alat, alon, blat, blon)
@@ -1063,6 +1065,150 @@ def build_rail_segment_index(
     return segments, grid
 
 
+def filter_geolocated_towers(
+    csv_paths: Iterable[Path],
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    hdx_track_edges: Sequence[TrackEdge] = (),
+    max_dist_km: float = 2.5,
+    source_label: str = "public tower dataset",
+) -> List[Tuple[int, int, int, int, float]]:
+    """
+    Stream OpenCelliD, Mozilla Location Service (MLS), or compatible India
+    cell-export CSVs. Accepts both column families:
+      OpenCelliD: radio,mcc,net,area,cell,unit,lon,lat,...
+      MLS:        radio,mcc,mnc,lac,cid,psc,lon,lat,...
+
+    Each geolocated cell is filtered to the railway corridor and snapped to
+    the nearest schedule segment. If HDX lines are available, the geographic
+    filter uses the real OSM/HOT polylines rather than station chords.
+    """
+    use_hdx = len(hdx_track_edges) > 0
+    snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
+    segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
+    track_grid = build_edge_grid(hdx_track_edges, max_dist_km) if use_hdx else {}
+
+    print(
+        f"[towers] {source_label}: indexed {len(segments):,} schedule segments"
+        + (f" and {len(hdx_track_edges):,} HDX track edges (corridor filter {max_dist_km:g} km)." if use_hdx else ".")
+    )
+
+    best_match: Dict[Tuple[int, int, int], Tuple[float, int, float]] = {}
+    scanned = 0
+    india_rows = 0
+    track_hits = 0
+    files_used = 0
+
+    def _column_index(columns: Dict[str, int], *names: str) -> Optional[int]:
+        for name in names:
+            if name in columns:
+                return columns[name]
+        return None
+
+    for csv_path in csv_paths:
+        if not csv_path.is_file():
+            continue
+        print(f"[towers] {source_label}: scanning {csv_path} ...")
+        try:
+            with open_text_auto(csv_path) as handle:
+                sample = handle.readline()
+                handle.seek(0)
+                has_header = any(token in sample.lower() for token in ("mcc", "radio", "latitude", "longitude"))
+                reader = csv.reader(handle)
+                if has_header:
+                    header = [value.strip().lstrip("\ufeff").lower() for value in next(reader, [])]
+                    columns = {name: index for index, name in enumerate(header)}
+                    indexes = (
+                        _column_index(columns, "mcc", "mobile_country_code"),
+                        _column_index(columns, "net", "mnc", "mobile_network_code"),
+                        _column_index(columns, "area", "lac", "tac", "location_area_code"),
+                        _column_index(columns, "cell", "cid", "cellid", "cell_id"),
+                        _column_index(columns, "lon", "longitude", "lng"),
+                        _column_index(columns, "lat", "latitude"),
+                    )
+                    if any(index is None for index in indexes):
+                        print(f"[towers] WARNING: {csv_path.name} lacks MCC/MNC/LAC/CID/lon/lat columns; skipping.")
+                        continue
+                    i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = (int(value) for value in indexes)
+                else:
+                    # Headerless exports use the shared OpenCelliD/MLS column order.
+                    i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = 1, 2, 3, 4, 6, 7
+
+                files_used += 1
+                required_index = max(i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat)
+                for row in reader:
+                    scanned += 1
+                    if len(row) <= required_index:
+                        continue
+                    try:
+                        mcc = int(row[i_mcc].strip())
+                        if mcc not in INDIA_MCCS:
+                            continue
+                        india_rows += 1
+                        mnc = int(row[i_mnc].strip())
+                        lac = int(row[i_lac].strip())
+                        cid = int(row[i_cid].strip())
+                        lon = float(row[i_lon].strip())
+                        lat = float(row[i_lat].strip())
+                    except (ValueError, TypeError, AttributeError):
+                        continue
+
+                    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+                        continue
+                    if min(cid, lac, mnc) < 0:
+                        continue
+
+                    cell_key = (int(math.floor(lat / GRID_CELL_DEG)), int(math.floor(lon / GRID_CELL_DEG)))
+                    if use_hdx:
+                        edge_bucket = track_grid.get(cell_key)
+                        if not edge_bucket:
+                            continue
+                        near_track = False
+                        for edge_index in edge_bucket:
+                            if distance_point_to_edge_km(lat, lon, hdx_track_edges[edge_index]) <= max_dist_km:
+                                near_track = True
+                                break
+                        if not near_track:
+                            continue
+                        track_hits += 1
+
+                    segment_bucket = seg_grid.get(cell_key)
+                    if not segment_bucket:
+                        continue
+
+                    best_distance = snap_radius_km
+                    best_segment: Optional[int] = None
+                    best_offset = 0.0
+                    for segment_index in segment_bucket:
+                        segment_id, alat, alon, blat, blon, segment_length = segments[segment_index]
+                        distance, offset = project_point_to_segment(
+                            lat, lon, alat, alon, blat, blon, segment_length
+                        )
+                        if distance < best_distance:
+                            best_distance = distance
+                            best_segment = segment_id
+                            best_offset = offset
+
+                    if best_segment is not None:
+                        key = (cid, lac, mnc)
+                        previous = best_match.get(key)
+                        if previous is None or best_distance < previous[0]:
+                            best_match[key] = (best_distance, best_segment, best_offset)
+        except (OSError, EOFError, gzip.BadGzipFile, csv.Error) as exc:
+            print(f"[towers] WARNING: failed to read {csv_path.name} ({type(exc).__name__}); skipping this source.")
+
+    print(
+        f"[towers] {source_label}: read {files_used:,} file(s), scanned {scanned:,} rows "
+        f"({india_rows:,} MCC 404/405 rows"
+        + (f", {track_hits:,} within {max_dist_km:g} km of HDX tracks" if use_hdx else "")
+        + f"); retained {len(best_match):,} snapped cell towers."
+    )
+    return [
+        (cid, lac, mnc, segment_id, offset_km)
+        for (cid, lac, mnc), (_, segment_id, offset_km) in best_match.items()
+    ]
+
+
 def filter_opencellid_towers(
     csv_paths: Iterable[Path],
     stations: Sequence[dict],
@@ -1070,116 +1216,329 @@ def filter_opencellid_towers(
     hdx_track_edges: Sequence[TrackEdge] = (),
     max_dist_km: float = 2.5,
 ) -> List[Tuple[int, int, int, int, float]]:
-    """
-    Streams OpenCelliD India CSV(.gz) rows (MCC 404/405).
-    - When HDX track polylines are supplied, towers must lie within max_dist_km of
-      actual OSM/HOT railway track geometry AND then snap to the nearest
-      (Station A -> Station B) segment (using a wider snap radius so curved tracks match).
-    - When no HDX lines are provided, filters directly against straight-line
-      station-to-station segments within max_dist_km.
-    """
-    use_hdx = len(hdx_track_edges) > 0
-    snap_radius_km = max_dist_km * 3.0 if use_hdx else max_dist_km
-
-    segments, seg_grid = build_rail_segment_index(stations, schedules, snap_radius_km)
-    track_grid = build_edge_grid(hdx_track_edges, max_dist_km) if use_hdx else {}
-
-    print(
-        f"[towers] Indexed {len(segments):,} schedule segments"
-        + (f" and {len(hdx_track_edges):,} HDX track edges (curved-track filter active)." if use_hdx else ".")
+    """Backward-compatible OpenCelliD-specific wrapper around the shared CSV importer."""
+    return filter_geolocated_towers(
+        csv_paths,
+        stations,
+        schedules,
+        hdx_track_edges=hdx_track_edges,
+        max_dist_km=max_dist_km,
+        source_label="OpenCelliD",
     )
 
-    best_match: Dict[Tuple[int, int, int], Tuple[float, int, float]] = {}
-    scanned = 0
-    india_rows = 0
-    track_hits = 0
 
-    for csv_path in csv_paths:
-        print(f"[towers] Scanning {csv_path} ...")
-        with open_text_auto(csv_path) as f:
-            sample = f.readline()
-            f.seek(0)
-            has_header = "mcc" in sample.lower() or "radio" in sample.lower()
-            reader = csv.reader(f)
-            if has_header:
-                header = [h.strip().lower() for h in next(reader)]
-                col = {name: idx for idx, name in enumerate(header)}
-                i_mcc = col.get("mcc", 1)
-                i_mnc = col.get("net", col.get("mnc", 2))
-                i_lac = col.get("area", col.get("lac", 3))
-                i_cid = col.get("cell", col.get("cid", 4))
-                i_lon = col.get("lon", 6)
-                i_lat = col.get("lat", 7)
+def merge_tower_records(
+    *tower_collections: Sequence[Tuple[int, int, int, int, float]],
+) -> List[Tuple[int, int, int, int, float]]:
+    """Merge sources by the Room primary key, preserving earlier (higher-priority) sources."""
+    merged: Dict[Tuple[int, int, int], Tuple[int, int, int, int, float]] = {}
+    for collection in tower_collections:
+        for row in collection:
+            key = (int(row[0]), int(row[1]), int(row[2]))
+            merged.setdefault(key, row)
+    return list(merged.values())
+
+
+def _expand_csv_paths(paths: Sequence[Path]) -> List[Path]:
+    expanded: List[Path] = []
+    for path in paths:
+        if path.is_dir():
+            expanded.extend(
+                child for child in path.rglob("*")
+                if child.is_file() and child.name.lower().endswith((".csv", ".csv.gz"))
+            )
+        elif path.is_file():
+            expanded.append(path)
+    return sorted(set(expanded))
+
+
+def _has_mls_or_public_tower_header(path: Path) -> bool:
+    """Recognize common MLS/OpenCelliD-compatible cell CSV exports by their header."""
+    try:
+        with open_text_auto(path) as handle:
+            header = next(csv.reader(handle), [])
+        fields = {value.strip().lstrip("\ufeff").lower() for value in header}
+        has_mcc = bool(fields & {"mcc", "mobile_country_code"})
+        has_mnc = bool(fields & {"net", "mnc", "mobile_network_code"})
+        has_lac = bool(fields & {"area", "lac", "tac", "location_area_code"})
+        has_cid = bool(fields & {"cell", "cid", "cellid", "cell_id"})
+        has_lat = bool(fields & {"lat", "latitude"})
+        has_lon = bool(fields & {"lon", "longitude", "lng"})
+        return all((has_mcc, has_mnc, has_lac, has_cid, has_lat, has_lon))
+    except (OSError, EOFError, gzip.BadGzipFile, csv.Error):
+        return False
+
+
+def discover_public_tower_inputs(
+    explicit_paths: Sequence[Path],
+    data_dir: Path = Path("data"),
+    excluded_paths: Sequence[Path] = (),
+) -> List[Path]:
+    """
+    Find optional public cell datasets (including archived MLS CSV exports).
+    Without --public-towers, inspect CSV/CSV.GZ files under data/ and accept
+    only files whose headers contain cell identifiers and coordinates.
+    """
+    candidates = _expand_csv_paths(explicit_paths)
+    if not explicit_paths and data_dir.exists():
+        candidates = _expand_csv_paths([data_dir])
+    excluded = {path.resolve() for path in excluded_paths}
+    return sorted(
+        path for path in candidates
+        if path.resolve() not in excluded and _has_mls_or_public_tower_header(path)
+    )
+
+
+def _ping_field(row: dict, *names: str) -> object:
+    normalized = {str(key).strip().lower(): value for key, value in row.items()}
+    for name in names:
+        value = normalized.get(name)
+        if value is not None and str(value).strip() != "":
+            return value
+    return None
+
+
+def _ping_local_minute(raw_timestamp: object) -> Optional[int]:
+    if raw_timestamp is None:
+        return None
+    try:
+        if isinstance(raw_timestamp, (int, float)):
+            seconds = float(raw_timestamp)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
+            moment = datetime.fromtimestamp(seconds, tz=timezone.utc).astimezone(INDIA_TIMEZONE)
+        else:
+            value = str(raw_timestamp).strip()
+            if not value:
+                return None
+            if re.fullmatch(r"\d{10,13}", value):
+                seconds = float(value)
+                if len(value) == 13:
+                    seconds /= 1000.0
+                moment = datetime.fromtimestamp(seconds, tz=timezone.utc).astimezone(INDIA_TIMEZONE)
             else:
-                i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat = 1, 2, 3, 4, 6, 7
+                moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if moment.tzinfo is None:
+                    moment = moment.replace(tzinfo=INDIA_TIMEZONE)
+                else:
+                    moment = moment.astimezone(INDIA_TIMEZONE)
+        return moment.hour * 60 + moment.minute
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
 
-            for row in reader:
-                scanned += 1
-                if len(row) <= max(i_mcc, i_mnc, i_lac, i_cid, i_lon, i_lat):
+
+def _iter_crowdsourced_ping_rows(path: Path) -> Iterator[dict]:
+    lower = path.name.lower()
+    if lower.endswith((".json", ".json.gz")):
+        with open_text_auto(path) as handle:
+            payload = json.load(handle)
+        if isinstance(payload, list):
+            for row in payload:
+                if isinstance(row, dict):
+                    yield row
+        elif isinstance(payload, dict):
+            rows = next(
+                (payload[key] for key in ("data", "records", "rows", "train_pings") if isinstance(payload.get(key), list)),
+                None,
+            )
+            if rows is not None:
+                for row in rows:
+                    if isinstance(row, dict):
+                        yield row
+            elif any(key in payload for key in ("train_no", "cid", "cell")):
+                yield payload
+        return
+
+    with open_text_auto(path) as handle:
+        for row in csv.DictReader(handle):
+            yield row
+
+
+def _ping_timestamp_minute_bucket(raw_timestamp: object) -> Optional[int]:
+    try:
+        if isinstance(raw_timestamp, (int, float)) or re.fullmatch(r"\d{10,13}", str(raw_timestamp).strip()):
+            seconds = float(raw_timestamp)
+            if seconds > 10_000_000_000:
+                seconds /= 1000.0
+            return int(seconds // 60)
+        value = str(raw_timestamp).strip()
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=INDIA_TIMEZONE)
+        return int(parsed.timestamp() // 60)
+    except (ValueError, TypeError, OverflowError, OSError):
+        return None
+
+
+def _build_train_time_segments(
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+) -> Dict[int, List[Tuple[int, int, int, float]]]:
+    """
+    Build per-train segments as (segment_id, start_minute, duration_minutes, length_km).
+    """
+    station_by_id = {int(station["id"]): station for station in stations}
+    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
+    for stop in schedules:
+        stops_by_train[int(stop["train_no"])].append(stop)
+
+    result: Dict[int, List[Tuple[int, int, int, float]]] = {}
+    for train_no, stops in stops_by_train.items():
+        stops.sort(key=lambda item: int(item["stop_seq"]))
+        segments_for_train = []
+        for index in range(len(stops) - 1):
+            start = stops[index]
+            end = stops[index + 1]
+            station_a = station_by_id.get(int(start["station_id"]))
+            station_b = station_by_id.get(int(end["station_id"]))
+            if not station_a or not station_b:
+                continue
+            try:
+                start_min = int(start.get("departure_min", start.get("arrival_min", 0)))
+                end_min = int(end.get("arrival_min", end.get("departure_min", start_min)))
+                duration = (end_min - start_min) % 1440
+                if duration <= 0 or duration > 720:
                     continue
+                distance_delta = float(end.get("distance_km", 0.0)) - float(start.get("distance_km", 0.0))
+                geometric_length = haversine_km(
+                    float(station_a["lat"]), float(station_a["lon"]),
+                    float(station_b["lat"]), float(station_b["lon"]),
+                )
+                segment_length = max(0.5, distance_delta, geometric_length)
+                station_coords_valid = not (
+                    (float(station_a["lat"]) == 0.0 and float(station_a["lon"]) == 0.0)
+                    or (float(station_b["lat"]) == 0.0 and float(station_b["lon"]) == 0.0)
+                )
+            except (KeyError, TypeError, ValueError):
+                continue
+            if not station_coords_valid:
+                continue
+            segment_id = train_no * 100 + int(start["stop_seq"])
+            segments_for_train.append((segment_id, start_min % 1440, duration, segment_length))
+        if segments_for_train:
+            result[train_no] = segments_for_train
+    return result
+
+
+def _match_ping_to_train_segment(
+    local_minute: int,
+    segments: Sequence[Tuple[int, int, int, float]],
+    tolerance_minutes: int,
+) -> Optional[Tuple[int, float]]:
+    candidates: List[Tuple[int, int, int, float]] = []
+    for segment_id, start_minute, duration, segment_length in segments:
+        elapsed = (local_minute - start_minute) % 1440
+        if elapsed <= duration:
+            gap = 0
+            fraction = min(1.0, max(0.0, elapsed / duration))
+            boundary_distance = min(elapsed, duration - elapsed)
+        else:
+            minutes_after = elapsed - duration
+            minutes_before = 1440 - elapsed
+            gap = min(minutes_after, minutes_before)
+            if gap > tolerance_minutes:
+                continue
+            fraction = 1.0 if minutes_after <= minutes_before else 0.0
+            boundary_distance = 0
+        candidates.append((gap, -boundary_distance, segment_id, round(fraction * segment_length, 2)))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    best = candidates[0]
+    if len(candidates) > 1 and candidates[1][0:2] == best[0:2]:
+        return None
+    return int(best[2]), float(best[3])
+
+
+def filter_crowdsourced_pings(
+    ping_paths: Sequence[Path],
+    stations: Sequence[dict],
+    schedules: Sequence[dict],
+    min_observations: int = 3,
+    tolerance_minutes: int = 90,
+) -> List[Tuple[int, int, int, int, float]]:
+    """
+    Import opt-in Supabase train_pings CSV/JSON exports.
+
+    train_pings currently stores train_no,cid,lac,mnc,reported_at but no GPS.
+    Route placement is inferred from the train number and local timetable time;
+    this is not a GPS-verified 2.5 km corridor measurement. A cell is admitted
+    only after min_observations distinct minute buckets map to the same segment.
+    The schema has no reporter identifier, so repeat observations are not proof
+    of independent contributors.
+    """
+    segments_by_train = _build_train_time_segments(stations, schedules)
+    observations: Dict[
+        Tuple[int, int, int], Dict[Tuple[int, int], Dict[int, float]]
+    ] = defaultdict(lambda: defaultdict(dict))
+    rows_seen = 0
+    rows_usable = 0
+    rows_unmatched = 0
+
+    for ping_path in ping_paths:
+        if not ping_path.is_file():
+            print(f"[crowd] WARNING: ping export not found: {ping_path}")
+            continue
+        print(f"[crowd] Reading opt-in pings from {ping_path} ...")
+        try:
+            for row in _iter_crowdsourced_ping_rows(ping_path):
+                rows_seen += 1
                 try:
-                    mcc = int(row[i_mcc])
-                    if mcc not in INDIA_MCCS:
-                        continue
-                    india_rows += 1
-                    lat = float(row[i_lat])
-                    lon = float(row[i_lon])
-                except ValueError:
+                    train_no = int(_ping_field(row, "train_no", "train_number", "trainno"))
+                    cid = int(_ping_field(row, "cid", "cell", "cell_id", "cellid"))
+                    lac = int(_ping_field(row, "lac", "area", "tac"))
+                    mnc = int(_ping_field(row, "mnc", "net"))
+                except (TypeError, ValueError):
+                    continue
+                if train_no <= 0 or min(cid, lac, mnc) < 0:
                     continue
 
-                cell_key = (int(math.floor(lat / GRID_CELL_DEG)), int(math.floor(lon / GRID_CELL_DEG)))
-
-                if use_hdx:
-                    edge_bucket = track_grid.get(cell_key)
-                    if not edge_bucket:
-                        continue
-                    near_track = False
-                    for e_idx in edge_bucket:
-                        if distance_point_to_edge_km(lat, lon, hdx_track_edges[e_idx]) <= max_dist_km:
-                            near_track = True
-                            break
-                    if not near_track:
-                        continue
-                    track_hits += 1
-
-                seg_bucket = seg_grid.get(cell_key)
-                if not seg_bucket:
+                raw_timestamp = _ping_field(row, "reported_at", "created_at", "timestamp", "observed_at")
+                local_minute = _ping_local_minute(raw_timestamp)
+                minute_bucket = _ping_timestamp_minute_bucket(raw_timestamp)
+                if local_minute is None or minute_bucket is None:
                     continue
 
-                try:
-                    mnc = int(row[i_mnc])
-                    lac = int(row[i_lac])
-                    cid = int(row[i_cid])
-                except ValueError:
+                match = _match_ping_to_train_segment(
+                    local_minute,
+                    segments_by_train.get(train_no, ()),
+                    tolerance_minutes,
+                )
+                if match is None:
+                    rows_unmatched += 1
                     continue
 
-                best_d = snap_radius_km
-                best_seg: Optional[int] = None
-                best_off = 0.0
+                segment_id, offset_km = match
+                cell_key = (cid, lac, mnc)
+                observations[cell_key][(train_no, segment_id)].setdefault(minute_bucket, offset_km)
+                rows_usable += 1
+        except (OSError, EOFError, gzip.BadGzipFile, csv.Error, json.JSONDecodeError) as exc:
+            print(f"[crowd] WARNING: failed to parse {ping_path.name} ({type(exc).__name__}); skipping this export.")
 
-                for seg_idx in seg_bucket:
-                    seg_id, alat, alon, blat, blon, seg_len_km = segments[seg_idx]
-                    d, off_km = project_point_to_segment(lat, lon, alat, alon, blat, blon, seg_len_km)
-                    if d < best_d:
-                        best_d = d
-                        best_seg = seg_id
-                        best_off = off_km
-
-                if best_seg is not None:
-                    key = (cid, lac, mnc)
-                    prev = best_match.get(key)
-                    if prev is None or best_d < prev[0]:
-                        best_match[key] = (best_d, best_seg, best_off)
+    result = []
+    for cell_key, route_observations in observations.items():
+        qualified = [
+            (len(offsets), train_no, segment_id, offsets)
+            for (train_no, segment_id), offsets in route_observations.items()
+            if len(offsets) >= max(1, min_observations)
+        ]
+        if not qualified:
+            continue
+        qualified.sort(key=lambda item: item[0], reverse=True)
+        if len(qualified) > 1 and qualified[0][0] == qualified[1][0]:
+            continue
+        count, _, segment_id, offsets = qualified[0]
+        values = sorted(offsets.values())
+        middle = len(values) // 2
+        median_offset = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2.0
+        cid, lac, mnc = cell_key
+        result.append((cid, lac, mnc, segment_id, round(median_offset, 2)))
 
     print(
-        f"[towers] Scanned {scanned:,} rows ({india_rows:,} India MCC 404/405"
-        + (f", {track_hits:,} near HDX tracks" if use_hdx else "")
-        + f"); kept {len(best_match):,} towers snapped to schedule segments."
+        f"[crowd] Read {rows_seen:,} records; mapped {rows_usable:,}, unmatched {rows_unmatched:,}; "
+        f"admitted {len(result):,} cells with at least {max(1, min_observations)} distinct minute observations."
     )
-    return [
-        (cid, lac, mnc, seg_id, off_km)
-        for (cid, lac, mnc), (_, seg_id, off_km) in best_match.items()
-    ]
+    return result
 
 
 def write_manifest(
@@ -1212,16 +1571,17 @@ def discover_opencellid_inputs(
     explicit_paths: Sequence[Path],
     data_dir: Path = Path("data"),
 ) -> List[Path]:
-    """Use explicit OpenCelliD CSVs or discover MCC 404/405 exports in data/."""
-    candidates = list(explicit_paths)
-    if not candidates and data_dir.exists():
-        candidates = [p for p in data_dir.rglob("*") if p.is_file()]
+    """Use explicit OpenCelliD CSVs or discover MCC 404/405 country exports in data/."""
+    candidates = _expand_csv_paths(explicit_paths)
+    if not explicit_paths and data_dir.exists():
+        candidates = [
+            path for path in data_dir.rglob("*")
+            if path.is_file() and path.name.lower().endswith((".csv", ".csv.gz", ".gz"))
+        ]
 
     found: List[Path] = []
     for path in candidates:
         lower = path.name.lower()
-        if not path.is_file() or not lower.endswith((".csv", ".csv.gz", ".gz")):
-            continue
         has_india_mcc = re.search(r"(^|[^0-9])(404|405)([^0-9]|$)", lower) is not None
         if explicit_paths or has_india_mcc:
             found.append(path)
@@ -1245,6 +1605,32 @@ def main() -> int:
         nargs="+",
         default=[],
         help="One or more OpenCelliD India CSV or .csv.gz dumps (MCC 404 & 405)",
+    )
+    parser.add_argument(
+        "--public-towers",
+        type=Path,
+        nargs="+",
+        default=[],
+        help="Optional public cell CSVs/folders (including archived Mozilla Location Service exports); otherwise auto-discover compatible files under data/.",
+    )
+    parser.add_argument(
+        "--crowdsourced-pings",
+        type=Path,
+        nargs="+",
+        default=[],
+        help="Optional Supabase train_pings CSV/JSON export(s); repeat observations are mapped to schedule segments.",
+    )
+    parser.add_argument(
+        "--crowdsourced-min-observations",
+        type=int,
+        default=3,
+        help="Distinct timestamp-minute sightings required per cell and train segment (default: 3).",
+    )
+    parser.add_argument(
+        "--crowdsourced-time-window-minutes",
+        type=int,
+        default=90,
+        help="Maximum distance from a scheduled train segment time window for ping association (default: 90).",
     )
     parser.add_argument("--schedules", type=Path, help="Indian Railways schedules JSON/CSV(.gz)")
     parser.add_argument("--stations", type=Path, help="Optional separate stations CSV/GeoJSON")
@@ -1287,6 +1673,10 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     opencellid_inputs = discover_opencellid_inputs(args.opencellid)
+    public_tower_inputs = discover_public_tower_inputs(
+        args.public_towers,
+        excluded_paths=opencellid_inputs,
+    )
 
     hdx_inputs: List[Path] = list(args.hdx_railways)
     if args.osm_platforms and args.osm_platforms.exists():
@@ -1326,25 +1716,41 @@ def main() -> int:
                 f"{backfilled:,} station coordinates backfilled."
             )
 
+        geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
         if opencellid_inputs:
-            towers = filter_opencellid_towers(
-                opencellid_inputs,
-                stations,
-                schedules,
-                hdx_track_edges=hdx_track_edges,
-                max_dist_km=args.max_dist_km,
-            )
-            if not towers:
-                print(
-                    "[towers] WARNING: No OpenCelliD towers matched the rail corridor; "
-                    "writing an empty towers DB rather than mislabelling seed fingerprints."
+            geolocated_sources.append(
+                filter_geolocated_towers(
+                    opencellid_inputs,
+                    stations,
+                    schedules,
+                    hdx_track_edges=hdx_track_edges,
+                    max_dist_km=args.max_dist_km,
+                    source_label="OpenCelliD",
                 )
-        else:
+            )
+        if public_tower_inputs:
+            geolocated_sources.append(
+                filter_geolocated_towers(
+                    public_tower_inputs,
+                    stations,
+                    schedules,
+                    hdx_track_edges=hdx_track_edges,
+                    max_dist_km=args.max_dist_km,
+                    source_label="public/MLS fallback",
+                )
+            )
+        geolocated_towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
+        if geolocated_towers:
+            towers = geolocated_towers
+        elif not geolocated_sources:
             towers = seed_towers
             print(
-                "[towers] OpenCelliD MCC 404/405 CSVs not found in data/; "
-                "keeping bundled seed fingerprints. This is not nationwide coverage."
+                "[towers] No geolocated exports found; retaining bundled seed fingerprints. "
+                "This is demonstration coverage, not nationwide real-tower coverage."
             )
+        else:
+            towers = []
+            print("[towers] WARNING: geolocated sources were present but no towers matched the railway corridor.")
     else:
         if not args.schedules or not args.schedules.exists():
             print("ERROR: --schedules is required in --mode real", file=sys.stderr)
@@ -1352,20 +1758,46 @@ def main() -> int:
 
         stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations)
         hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
+        geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
         if opencellid_inputs:
-            towers = filter_opencellid_towers(
-                opencellid_inputs,
-                stations,
-                schedules,
-                hdx_track_edges=hdx_track_edges,
-                max_dist_km=args.max_dist_km,
+            geolocated_sources.append(
+                filter_geolocated_towers(
+                    opencellid_inputs,
+                    stations,
+                    schedules,
+                    hdx_track_edges=hdx_track_edges,
+                    max_dist_km=args.max_dist_km,
+                    source_label="OpenCelliD",
+                )
             )
-        else:
-            towers = []
-            print(
-                "[towers] OpenCelliD MCC 404/405 CSVs not found in data/; "
-                "towers.db will be empty. Add country exports to enable offline cell matching."
+        if public_tower_inputs:
+            geolocated_sources.append(
+                filter_geolocated_towers(
+                    public_tower_inputs,
+                    stations,
+                    schedules,
+                    hdx_track_edges=hdx_track_edges,
+                    max_dist_km=args.max_dist_km,
+                    source_label="public/MLS fallback",
+                )
             )
+        towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
+
+    if args.crowdsourced_pings:
+        crowdsourced_towers = filter_crowdsourced_pings(
+            args.crowdsourced_pings,
+            stations,
+            schedules,
+            min_observations=args.crowdsourced_min_observations,
+            tolerance_minutes=args.crowdsourced_time_window_minutes,
+        )
+        towers = merge_tower_records(towers, crowdsourced_towers)
+
+    if not towers:
+        raise RuntimeError(
+            "No usable cell towers were generated. Add MCC 404/405 OpenCelliD exports, "
+            "a compatible public/MLS CSV under data/, or a repeat-observation train_pings export."
+        )
 
     timetable_db = out_dir / "timetable.db"
     towers_db = out_dir / "towers.db"
