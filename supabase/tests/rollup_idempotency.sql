@@ -19,6 +19,14 @@ declare
   v_unprocessed_ping_id bigint;
   v_count_after_old_ping_rollup integer;
   v_cursor_after_old_ping_rollup bigint;
+  v_initial_lat double precision;
+  v_initial_lon double precision;
+  v_initial_coordinates_updated_at timestamptz;
+  v_initial_last_seen timestamptz;
+  v_after_lat double precision;
+  v_after_lon double precision;
+  v_after_coordinates_updated_at timestamptz;
+  v_after_last_seen timestamptz;
   v_recent_ping_count integer;
 begin
   if exists (
@@ -53,6 +61,23 @@ begin
     into v_cursor_after_first
   from public.train_ping_rollup_state
   where singleton is true;
+
+  select lat, lon, coordinates_updated_at, last_seen
+    into v_initial_lat, v_initial_lon,
+         v_initial_coordinates_updated_at, v_initial_last_seen
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_initial_lat is distinct from 12.9020::double precision
+     or v_initial_lon is distinct from 77.6020::double precision then
+    raise exception 'Initial latest-coordinate selection expected (12.9020, 77.6020), got (%, %).',
+      v_initial_lat, v_initial_lon;
+  end if;
+
+  if v_initial_coordinates_updated_at is null
+     or v_initial_coordinates_updated_at is distinct from v_initial_last_seen then
+    raise exception 'Initial coordinate timestamp should match the newest coordinate-bearing ping.';
+  end if;
 
   -- No new rows have been inserted. A second run must not change either
   -- sample_count or the high-water mark.
@@ -130,6 +155,26 @@ begin
   if v_count_after_old_ping_rollup is distinct from 4 then
     raise exception 'Delayed roll-up expected sample_count=4, got %.',
       v_count_after_old_ping_rollup;
+  end if;
+
+  select lat, lon, coordinates_updated_at, last_seen
+    into v_after_lat, v_after_lon,
+         v_after_coordinates_updated_at, v_after_last_seen
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_after_lat is distinct from v_initial_lat
+     or v_after_lon is distinct from v_initial_lon then
+    raise exception 'Delayed older ping regressed tower coordinates from (%, %) to (%, %).',
+      v_initial_lat, v_initial_lon, v_after_lat, v_after_lon;
+  end if;
+
+  if v_after_coordinates_updated_at is distinct from v_initial_coordinates_updated_at then
+    raise exception 'Delayed older ping regressed coordinates_updated_at.';
+  end if;
+
+  if v_after_last_seen is distinct from v_initial_last_seen then
+    raise exception 'Delayed older ping regressed last_seen.';
   end if;
 
   select last_processed_ping_id
