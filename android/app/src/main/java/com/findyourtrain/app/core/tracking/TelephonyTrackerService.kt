@@ -32,6 +32,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
+import com.findyourtrain.app.R
 import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.StationRoutePoint
@@ -635,7 +636,7 @@ class TelephonyTrackerService : Service() {
         )
 
         val notification = NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle("Approaching ${alarm.stationName} (${alarm.stationCode})")
             .setContentText(String.format("~%.1f km away (ETA ~%d min). Prepare to alight.", remainingKm, etaMin))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -670,7 +671,7 @@ class TelephonyTrackerService : Service() {
         )
 
         return NotificationCompat.Builder(this, TRACKING_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle("Find Your Train · Tracking $activeTrainNo")
             .setContentText(content)
             .setOngoing(true)
