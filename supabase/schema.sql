@@ -87,6 +87,17 @@ create table if not exists public.verified_towers (
   primary key (cid, lac, mnc)
 );
 
+-- Internal cursor only: no client grants or API policies are provided.
+create table if not exists public.train_ping_rollup_state (
+  singleton boolean primary key default true check (singleton is true),
+  last_processed_ping_id bigint not null default 0 check (last_processed_ping_id >= 0),
+  updated_at timestamptz not null default pg_catalog.now()
+);
+
+insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
+values (true, 0)
+on conflict (singleton) do nothing;
+
 -- 6. Pending community train correction submissions. These are never a
 -- public timetable source and cannot approve or publish themselves.
 create table if not exists public.community_train_submissions (
@@ -134,6 +145,7 @@ alter table public.platform_reports enable row level security;
 alter table public.platform_consensus enable row level security;
 alter table public.verified_towers enable row level security;
 alter table public.community_train_submissions enable row level security;
+alter table public.train_ping_rollup_state enable row level security;
 
 drop policy if exists train_pings_anon_insert on public.train_pings;
 create policy train_pings_anon_insert
@@ -167,7 +179,23 @@ create policy platform_consensus_anon_read
   on public.platform_consensus for select to anon
   using (true);
 
-drop policy if exists verified_towers_anon_read on public.verified_towers;
+do $drop_verified_tower_policies$
+declare
+  item record;
+begin
+  for item in
+    select policyname
+    from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename = 'verified_towers'
+  loop
+    execute pg_catalog.format(
+      'drop policy if exists %I on public.verified_towers',
+      item.policyname
+    );
+  end loop;
+end;
+$drop_verified_tower_policies$;
+
 create policy verified_towers_anon_read
   on public.verified_towers for select to anon
   using (true);
@@ -187,6 +215,7 @@ revoke all privileges on table public.platform_reports from public, anon, authen
 revoke all privileges on table public.platform_consensus from public, anon, authenticated;
 revoke all privileges on table public.verified_towers from public, anon, authenticated;
 revoke all privileges on table public.community_train_submissions from public, anon, authenticated;
+revoke all privileges on table public.train_ping_rollup_state from public, anon, authenticated;
 
 grant select (train_no, lat, lon, created_at), insert (train_no, cid, lac, mnc, lat, lon)
   on public.train_pings to anon;
@@ -363,27 +392,65 @@ language plpgsql
 security definer
 set search_path = ''
 as $rollup_and_prune_train_pings$
+declare
+  v_last_processed_ping_id bigint;
+  v_max_ping_id bigint;
 begin
-  insert into public.verified_towers (
-    cid, lac, mnc, lat, lon, sample_count, last_seen
-  )
-  select
-    tp.cid,
-    tp.lac,
-    tp.mnc,
-    pg_catalog.avg(tp.lat),
-    pg_catalog.avg(tp.lon),
-    pg_catalog.count(*)::integer,
-    pg_catalog.max(tp.created_at)
-  from public.train_pings as tp
-  group by tp.cid, tp.lac, tp.mnc
-  on conflict (cid, lac, mnc)
-  do update set
-    lat = coalesce(excluded.lat, public.verified_towers.lat),
-    lon = coalesce(excluded.lon, public.verified_towers.lon),
-    sample_count = public.verified_towers.sample_count + excluded.sample_count,
-    last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
+  -- Serialize roll-ups and briefly block inserts while choosing the upper
+  -- identity bound. This prevents an in-flight lower ID from being committed
+  -- after the cursor has advanced.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('fytt:train_pings:rollup', 0)
+  );
+  lock table public.train_pings in share mode;
 
+  insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
+  values (true, 0)
+  on conflict (singleton) do nothing;
+
+  select state.last_processed_ping_id
+    into v_last_processed_ping_id
+  from public.train_ping_rollup_state as state
+  where state.singleton is true
+  for update;
+
+  select coalesce(pg_catalog.max(tp.id), v_last_processed_ping_id)
+    into v_max_ping_id
+  from public.train_pings as tp;
+
+  -- Aggregate each identity once. Updating the tower table and advancing the
+  -- cursor are one transaction, so retries cannot inflate sample_count.
+  if v_max_ping_id > v_last_processed_ping_id then
+    insert into public.verified_towers (
+      cid, lac, mnc, lat, lon, sample_count, last_seen
+    )
+    select
+      tp.cid,
+      tp.lac,
+      tp.mnc,
+      pg_catalog.avg(tp.lat),
+      pg_catalog.avg(tp.lon),
+      pg_catalog.count(*)::integer,
+      pg_catalog.max(tp.created_at)
+    from public.train_pings as tp
+    where tp.id > v_last_processed_ping_id
+      and tp.id <= v_max_ping_id
+    group by tp.cid, tp.lac, tp.mnc
+    on conflict (cid, lac, mnc)
+    do update set
+      lat = coalesce(excluded.lat, public.verified_towers.lat),
+      lon = coalesce(excluded.lon, public.verified_towers.lon),
+      sample_count = public.verified_towers.sample_count + excluded.sample_count,
+      last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
+
+    update public.train_ping_rollup_state
+    set last_processed_ping_id = v_max_ping_id,
+        updated_at = pg_catalog.now()
+    where singleton is true;
+  end if;
+
+  -- Keep the legacy 14-day emergency prune. The scheduled 48-hour cleanup
+  -- normally removes rows sooner; recent rows are never deleted by roll-up.
   delete from public.train_pings
   where created_at < pg_catalog.now() - interval '14 days';
 end;

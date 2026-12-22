@@ -1,0 +1,92 @@
+-- Regression test for idempotent daily tower aggregation.
+-- Run against a disposable/local database after applying supabase/schema.sql
+-- or the upgrade migration. All test rows and cursor changes are rolled back.
+--
+-- Example:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rollup_idempotency.sql
+
+begin;
+
+do $rollup_idempotency_test$
+declare
+  v_cid bigint := 9223372036854770000;
+  v_lac integer := 2147483000;
+  v_mnc integer := 2147483000;
+  v_first_count integer;
+  v_second_count integer;
+  v_cursor_after_first bigint;
+  v_cursor_after_second bigint;
+  v_recent_ping_count integer;
+begin
+  if exists (
+    select 1
+    from public.verified_towers
+    where cid = v_cid and lac = v_lac and mnc = v_mnc
+  ) then
+    raise exception 'The reserved test cell key already exists; choose a different sentinel.';
+  end if;
+
+  insert into public.train_pings (
+    train_no, cid, lac, mnc, lat, lon, created_at
+  )
+  values
+    ('99999', v_cid, v_lac, v_mnc, 12.9000, 77.6000, pg_catalog.now()),
+    ('99999', v_cid, v_lac, v_mnc, 12.9010, 77.6010, pg_catalog.now()),
+    ('99999', v_cid, v_lac, v_mnc, 12.9020, 77.6020, pg_catalog.now());
+
+  -- First run aggregates the three new pings exactly once.
+  perform public.rollup_and_prune_train_pings();
+
+  select sample_count
+    into v_first_count
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  if v_first_count is distinct from 3 then
+    raise exception 'First roll-up expected sample_count=3, got %.', v_first_count;
+  end if;
+
+  select last_processed_ping_id
+    into v_cursor_after_first
+  from public.train_ping_rollup_state
+  where singleton is true;
+
+  -- No new rows have been inserted. A second run must not change either
+  -- sample_count or the high-water mark.
+  perform public.rollup_and_prune_train_pings();
+
+  select sample_count
+    into v_second_count
+  from public.verified_towers
+  where cid = v_cid and lac = v_lac and mnc = v_mnc;
+
+  select last_processed_ping_id
+    into v_cursor_after_second
+  from public.train_ping_rollup_state
+  where singleton is true;
+
+  if v_second_count is distinct from v_first_count then
+    raise exception 'Second roll-up changed sample_count: first %, second %.',
+      v_first_count, v_second_count;
+  end if;
+
+  if v_cursor_after_second is distinct from v_cursor_after_first then
+    raise exception 'Second roll-up advanced the cursor without new pings.';
+  end if;
+
+  -- The client needs six hours of raw coordinates for live position reads.
+  select pg_catalog.count(*)::integer
+    into v_recent_ping_count
+  from public.train_pings
+  where cid = v_cid
+    and lac = v_lac
+    and mnc = v_mnc
+    and created_at > pg_catalog.now() - interval '6 hours';
+
+  if v_recent_ping_count <> 3 then
+    raise exception 'Roll-up did not preserve the newest six-hour ping rows.';
+  end if;
+end;
+$rollup_idempotency_test$;
+
+rollback;

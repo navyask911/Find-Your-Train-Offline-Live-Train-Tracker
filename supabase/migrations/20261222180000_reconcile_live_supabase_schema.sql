@@ -21,6 +21,14 @@ begin
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'train_pings'
+      and column_name = 'id' and data_type = 'bigint' and is_identity = 'YES'
+  ) then
+    raise exception 'train_pings.id is not the audited bigint identity column; stop and inspect.';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'train_pings'
       and column_name = 'train_no' and data_type = 'text'
   ) or not exists (
     select 1 from information_schema.columns
@@ -136,6 +144,20 @@ create table if not exists public.platform_consensus (
   primary key (train_no, station_code)
 );
 
+-- Internal cursor only: no client grants or API policies are provided.
+create table if not exists public.train_ping_rollup_state (
+  singleton boolean primary key default true check (singleton is true),
+  last_processed_ping_id bigint not null default 0 check (last_processed_ping_id >= 0),
+  updated_at timestamptz not null default pg_catalog.now()
+);
+
+insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
+values (true, 0)
+on conflict (singleton) do nothing;
+
+alter table public.train_ping_rollup_state enable row level security;
+revoke all privileges on table public.train_ping_rollup_state from public, anon, authenticated;
+
 -- Pending user corrections are private to moderators and write-only for anon.
 create table if not exists public.community_train_submissions (
   id uuid primary key default gen_random_uuid(),
@@ -199,7 +221,9 @@ begin
         'manual_reports',
         'platform_reports',
         'platform_consensus',
-        'community_train_submissions'
+        'community_train_submissions',
+        'verified_towers',
+        'train_ping_rollup_state'
       )
   loop
     execute pg_catalog.format(
@@ -250,22 +274,11 @@ create policy community_train_submissions_anon_insert_pending
   for insert to anon
   with check (moderation_status = 'pending' and source_attested is true);
 
--- Preserve verified_towers read behaviour, but remove broad direct write rights.
--- The existing SELECT policy remains in place.
-do $tower_policy$
-begin
-  if not exists (
-    select 1 from pg_catalog.pg_policies
-    where schemaname = 'public'
-      and tablename = 'verified_towers'
-      and policyname = 'verified_towers_anon_read'
-  ) then
-    create policy verified_towers_anon_read
-      on public.verified_towers for select to anon
-      using (true);
-  end if;
-end;
-$tower_policy$;
+-- The reset loop removes every legacy verified_towers policy, including the
+-- prior "Allow anon read verified_towers" policy. Recreate exactly one.
+create policy verified_towers_anon_read
+  on public.verified_towers for select to anon
+  using (true);
 
 grant usage on schema public to anon;
 
@@ -451,27 +464,65 @@ language plpgsql
 security definer
 set search_path = ''
 as $rollup_and_prune_train_pings$
+declare
+  v_last_processed_ping_id bigint;
+  v_max_ping_id bigint;
 begin
-  insert into public.verified_towers (
-    cid, lac, mnc, lat, lon, sample_count, last_seen
-  )
-  select
-    tp.cid,
-    tp.lac,
-    tp.mnc,
-    pg_catalog.avg(tp.lat),
-    pg_catalog.avg(tp.lon),
-    pg_catalog.count(*)::integer,
-    pg_catalog.max(tp.created_at)
-  from public.train_pings as tp
-  group by tp.cid, tp.lac, tp.mnc
-  on conflict (cid, lac, mnc)
-  do update set
-    lat = coalesce(excluded.lat, public.verified_towers.lat),
-    lon = coalesce(excluded.lon, public.verified_towers.lon),
-    sample_count = public.verified_towers.sample_count + excluded.sample_count,
-    last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
+  -- Serialize roll-ups and briefly block inserts while choosing the upper
+  -- identity bound. This prevents an in-flight lower ID from being committed
+  -- after the cursor has advanced.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('fytt:train_pings:rollup', 0)
+  );
+  lock table public.train_pings in share mode;
 
+  insert into public.train_ping_rollup_state (singleton, last_processed_ping_id)
+  values (true, 0)
+  on conflict (singleton) do nothing;
+
+  select state.last_processed_ping_id
+    into v_last_processed_ping_id
+  from public.train_ping_rollup_state as state
+  where state.singleton is true
+  for update;
+
+  select coalesce(pg_catalog.max(tp.id), v_last_processed_ping_id)
+    into v_max_ping_id
+  from public.train_pings as tp;
+
+  -- Aggregate each identity once. Updating the tower table and advancing the
+  -- cursor are one transaction, so retries cannot inflate sample_count.
+  if v_max_ping_id > v_last_processed_ping_id then
+    insert into public.verified_towers (
+      cid, lac, mnc, lat, lon, sample_count, last_seen
+    )
+    select
+      tp.cid,
+      tp.lac,
+      tp.mnc,
+      pg_catalog.avg(tp.lat),
+      pg_catalog.avg(tp.lon),
+      pg_catalog.count(*)::integer,
+      pg_catalog.max(tp.created_at)
+    from public.train_pings as tp
+    where tp.id > v_last_processed_ping_id
+      and tp.id <= v_max_ping_id
+    group by tp.cid, tp.lac, tp.mnc
+    on conflict (cid, lac, mnc)
+    do update set
+      lat = coalesce(excluded.lat, public.verified_towers.lat),
+      lon = coalesce(excluded.lon, public.verified_towers.lon),
+      sample_count = public.verified_towers.sample_count + excluded.sample_count,
+      last_seen = greatest(public.verified_towers.last_seen, excluded.last_seen);
+
+    update public.train_ping_rollup_state
+    set last_processed_ping_id = v_max_ping_id,
+        updated_at = pg_catalog.now()
+    where singleton is true;
+  end if;
+
+  -- Keep the legacy 14-day emergency prune. The scheduled 48-hour cleanup
+  -- normally removes rows sooner; recent rows are never deleted by roll-up.
   delete from public.train_pings
   where created_at < pg_catalog.now() - interval '14 days';
 end;
