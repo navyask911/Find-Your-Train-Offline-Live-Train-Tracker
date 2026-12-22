@@ -48,7 +48,7 @@ class DatabaseUpdater(
         const val KEY_TOWERS_VER = "towers_version"
         const val BUNDLED_VERSION = 202612
         const val DEFAULT_MANIFEST_URL =
-            "https://<your-username>.github.io/find-your-train-data/manifest.json"
+            "https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker/manifest.json"
     }
 
     fun getLocalTimetableVersion(): Int = prefs.getInt(KEY_TIMETABLE_VER, BUNDLED_VERSION)

@@ -1,0 +1,57 @@
+# Third-Party Notices
+
+The app and its offline datasets use or may distribute the following third-party material. The app's MIT License does not replace or override these separate licenses.
+
+## OpenCelliD — cell-tower data
+
+Cell-tower data derived from OpenCelliD is licensed under **Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)**.
+
+Attribution: “Cell tower data from OpenCellID (https://opencellid.org), licensed under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).”
+
+- Source: https://opencellid.org/
+- License: https://creativecommons.org/licenses/by-sa/4.0/
+- Download guide and attribution requirements: https://docs.opencellid.org/docs/downloads/overview
+
+Modified exports should be identified as derived/filtered data and redistributed under the applicable share-alike terms.
+
+## OpenStreetMap and Humanitarian OpenStreetMap Team (HOT) via HDX
+
+Railway geometry and related station/platform features may be derived from OpenStreetMap contributions and HOT's India railways export distributed through the Humanitarian Data Exchange (HDX).
+
+- Dataset: https://data.humdata.org/dataset/hotosm_ind_railways
+- OpenStreetMap copyright and attribution: https://www.openstreetmap.org/copyright
+- Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/
+
+Attribution should identify OpenStreetMap contributors and HOT/HDX as the data-export source. OSM database-derived content is subject to ODbL obligations.
+
+## DataMeet — Indian Railways schedules and stations
+
+The optional DataMeet community railways dataset is declared **CC0** in its source repository.
+
+- Source: https://github.com/datameet/railways
+- License statement: https://github.com/datameet/railways
+
+It is a community-maintained snapshot. Its contents may be old or incomplete and should be independently validated before being relied upon for live travel decisions.
+
+## Android and Kotlin libraries
+
+The Android application uses open-source AndroidX/Jetpack components, including Jetpack Compose, Material 3, Room, AppCompat, AndroidX Core, Activity, Lifecycle, Navigation, SQLite, and WorkManager, plus Kotlin Coroutines. These projects are generally distributed under the **Apache License 2.0**.
+
+- AndroidX and Jetpack: https://developer.android.com/jetpack
+- Jetpack Compose: https://developer.android.com/compose
+- Room: https://developer.android.com/training/data-storage/room
+- Kotlin Coroutines: https://github.com/Kotlin/kotlinx.coroutines
+- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+Material Icons included with the AndroidX Compose Material libraries are distributed under their respective library license terms.
+
+## Web preview libraries
+
+The web preview uses React, React DOM, Vite, Tailwind CSS, and Lucide React. Their respective upstream licenses apply (including MIT for React/Vite/Tailwind and ISC for Lucide).
+
+- React: https://github.com/facebook/react
+- Vite: https://github.com/vitejs/vite
+- Tailwind CSS: https://github.com/tailwindlabs/tailwindcss
+- Lucide: https://github.com/lucide-icons/lucide
+
+Refer to package metadata and upstream repositories for the exact license text of the versions installed in a given build.

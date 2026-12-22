@@ -1,0 +1,139 @@
+name: Android Debug APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Test and assemble debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+    env:
+      OPENCELLID_API_TOKEN: ${{ secrets.OPENCELLID_API_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download community timetable snapshot
+        run: python scripts/download_schedule_data.py --output-dir data
+        continue-on-error: true
+
+      - name: Download HDX India railway GeoJSON
+        run: python scripts/download_hdx_railways.py --output-dir data/hdx
+        continue-on-error: true
+
+      - name: Download OpenCelliD India exports (optional)
+        if: env.OPENCELLID_API_TOKEN != ''
+        run: python scripts/download_opencellid.py --output-dir data
+        continue-on-error: true
+
+      - name: Build timetable and tower databases
+        shell: bash
+        run: |
+          mkdir -p dist/db
+          if [[ -s data/schedules.json && -s data/stations.json ]]; then
+            echo "Using DataMeet community timetable snapshot."
+            python scripts/build_databases.py \
+              --mode real \
+              --schedules data/schedules.json \
+              --stations data/stations.json \
+              --hdx-railways data/hdx \
+              --output-dir dist/db \
+              --copy-assets-dir android/app/src/main/assets \
+              --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
+              --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          else
+            echo "Schedule source unavailable; using bundled seed timetable."
+            python scripts/build_databases.py \
+              --mode seed \
+              --hdx-railways data/hdx \
+              --output-dir dist/db \
+              --copy-assets-dir android/app/src/main/assets \
+              --repo-url "https://github.com/${GITHUB_REPOSITORY}" \
+              --manifest-base-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          fi
+
+      - name: Verify generated databases and manifest
+        run: python scripts/verify_databases.py --db-dir dist/db
+
+      - name: Validate Android XML and 22 locales
+        run: python scripts/verify_android_resources.py
+
+      - name: Publish databases and manifest to GitHub Pages
+        id: pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+        continue-on-error: true
+
+      - name: Upload database bundle for GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/db
+
+      - name: Deploy database bundle and manifest to GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.pages.outcome == 'success'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Run unit tests and assemble APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew test assembleDebug --no-daemon --stacktrace
+
+      - name: Run bundled SQLite FTS5 instrumentation test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Upload app-debug.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload generated offline databases
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-database-bundle
+          path: |
+            dist/db/timetable.db
+            dist/db/timetable.db.gz
+            dist/db/towers.db
+            dist/db/towers.db.gz
+            dist/db/manifest.json
+          if-no-files-found: error
+          retention-days: 30
