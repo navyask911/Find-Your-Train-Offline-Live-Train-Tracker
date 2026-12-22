@@ -11,7 +11,7 @@ Find Your Train is designed to keep essential journey data available without req
 - **Offline train and station search:** typo-tolerant search backed by SQLite FTS5.
 - **Offline cell-tower tracking:** reads cellular identifiers through Android Telephony APIs and looks them up locally; a rolling handover buffer smooths movement estimates and dead-reckoning covers temporary tower gaps.
 - **Local PNR vault:** PNRs and recent searches are stored in a separate on-device Room database. They are not sent to the community backend or included in cell pings.
-- **Manual PNR enquiry:** saved PNR chips can fill the PNR input on the official Indian Railways enquiry page; the user completes the captcha and submits manually.
+- **Manual PNR enquiry:** tapping a saved PNR copies its 10-digit value to the Android clipboard and opens the official Indian Railways PNR enquiry page in the external browser. The rider pastes and submits manually. The app does not embed the page in a WebView or iframe, scrape its HTML, automate captcha entry, or append the PNR to the URL.
 - **Destination alarms and reminders:** on-device notifications and WorkManager reminders.
 - **Community platform confirmation:** optional, user-triggered reports can contribute to platform consensus.
 - **Database updates:** the app can retrieve a small version manifest and replace only the public timetable and tower databases. The personal database is never part of this updater.
@@ -31,7 +31,7 @@ The Android app keeps three distinct Room/SQLite databases:
 
 1. While tracking is enabled, Android provides the serving/observed cell metadata through `TelephonyManager`.
 2. The app queries the local `towers.db` by cellular identifiers. The lookup does not require GPS or a network geolocation API.
-3. Matched route segments feed the rolling five-cell tracker, which estimates direction, speed, and distance. A dead-reckoning estimate can bridge short periods without a new cell match.
+3. Matched route segments feed the rolling five-cell tracker, which estimates direction, speed, and distance. When GPS and Cell-ID fixes are unavailable or stale, the service checks recent explicitly shared crowdsourced coordinates, then estimates position from the offline DataMeet arrival/departure timetable using Asia/Kolkata (IST). The tracker distinguishes Live (GPS), Live (Cell Tower), Live (Crowdsourced), and Estimated (Timetable), and animates the train marker along the scheduled station route. Dead reckoning is used when no active timetable estimate is available.
 4. Sharing a live train ping is a separate opt-in. The default is off. When the rider enables it, the payload contains only train number and cell identifiers (CID/LAC and optional MNC), not a PNR or GPS coordinates.
 
 The offline matcher depends on the quality and geographic coverage of the cell-tower dataset. An empty or sample-sized tower database cannot provide nationwide live tracking.

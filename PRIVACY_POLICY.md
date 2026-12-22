@@ -16,7 +16,7 @@ Saved PNRs, labels, journey details, pinned state, and recent searches are store
 - Public timetable and cell-tower database updates replace only `timetable.db` and `towers.db`; they never replace or upload `user_data.db`.
 - Android application backup is disabled for this app so the operating system does not include the app database in Android Auto Backup.
 
-When a user chooses to open the official PNR enquiry page and submits the form, the PNR is provided to the external Indian Railways enquiry service. The user completes the captcha and submits manually. That external service is governed by its own privacy terms.
+When a user taps the saved-PNR enquiry action, the app copies the local 10-digit PNR to the Android clipboard and launches the official Indian Railways PNR enquiry URL with an ACTION_VIEW intent in the external browser. The PNR is not appended to the URL. The user pastes it into the external form, completes any captcha, and submits manually. The app does not embed the page in a WebView or iframe, inspect or scrape its HTML, or automate form submission. The external service is governed by its own privacy terms.
 
 ## 2. Offline cell-tower lookup
 
@@ -42,7 +42,7 @@ Community records are intended to be aggregated and time-limited by the backend 
 
 Network access may be used for:
 - downloading public timetable and cell-tower database updates;
-- loading the official PNR enquiry site after the user opens it;
+- launching the official PNR enquiry URL in the external browser after a user-initiated PNR check (the app does not proxy or embed the page);
 - sending explicitly opted-in live pings or user-triggered station/platform reports; and
 - ordinary web preview hosting.
 

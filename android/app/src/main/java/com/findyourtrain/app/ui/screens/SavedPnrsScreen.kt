@@ -86,6 +86,11 @@ fun SavedPnrsScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
+                Text(
+                    text = "PNR enquiry opens in your external browser. This app is not affiliated with Indian Railways, IRCTC, or CRIS.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Button(onClick = { showAddDialog = true }) {
                 Text("Add PNR")
@@ -162,6 +167,11 @@ fun SavedPnrsScreen(
                         ) {
                             Text("Check Status on Official Indian Railways Website")
                         }
+                        Text(
+                            text = "External utility link · Opens outside the app.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {

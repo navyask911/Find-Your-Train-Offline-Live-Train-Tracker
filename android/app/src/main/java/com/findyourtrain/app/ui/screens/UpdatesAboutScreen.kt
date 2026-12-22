@@ -40,9 +40,9 @@ private data class RoadmapPhase(val id: Int, val title: String, val detail: Stri
 
 private val PHASES = listOf(
     RoadmapPhase(1, "Phase 1 — Foundation & Offline Timetable", "GitHub repo, timetable.db (stations + FTS5 + schedules), offline search."),
-    RoadmapPhase(2, "Phase 2 — PNR Manager & Autofill", "user_data.db, 48h auto-archiving, PnrWebViewActivity with one-tap autofill."),
+    RoadmapPhase(2, "Phase 2 — PNR Manager & External Enquiry", "user_data.db, 48h auto-archiving, clipboard copy, external-browser hand-off; no embedded web content."),
     RoadmapPhase(3, "Phase 3 — Cell Tower Pipeline & Auto-Updater", "Python OpenCelliD + OSM filter -> towers.db.gz & manifest.json."),
-    RoadmapPhase(4, "Phase 4 — Offline Live Tracking & Alarms", "TelephonyTrackerService, 5-cell smoothing, dead-reckoning & Destination Alarm."),
+    RoadmapPhase(4, "Phase 4 — Offline Live Tracking & Alarms", "GPS / Cell-ID / opted-in crowdsourced fixes, IST DataMeet timetable fallback, animated station route, dead-reckoning & Destination Alarm."),
     RoadmapPhase(5, "Phase 5 — Crowdsourcing & Platform Verification", "Supabase Free opt-in pings, manual Arrived/Departed, 1-tap platform picker."),
     RoadmapPhase(6, "Phase 6 — Real-World Field Testing", "Test Cell ID handovers on Bengaluru local/express corridors."),
     RoadmapPhase(7, "Phase 7 — Monetization, Compliance & Launch", "AdMob + annual pass, Data Safety form, background location demo video.")
@@ -229,7 +229,7 @@ fun UpdatesAboutScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Data Safety: saved_pnrs are stored strictly on-device and declared as not collected. No IRCTC/NTES scraping or captcha automation is performed.",
+                        text = "Data Safety: saved_pnrs stay on-device and are not collected. PNR enquiry opens in the external browser only; no in-app WebView, iframe, scraping, or captcha automation. This app is not affiliated with Indian Railways, IRCTC, or CRIS.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
