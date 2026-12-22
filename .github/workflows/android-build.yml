@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test tower data cleaning helpers
-        run: python -m unittest discover -s scripts -p 'test_tower_data_cleaning.py' -v
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
 
       - name: Download complete DataMeet India timetable snapshot
         run: python scripts/download_schedule_data.py --output-dir data
@@ -111,7 +111,23 @@ jobs:
         run: python scripts/verify_databases.py --db-dir dist/db
 
       - name: Validate Android XML and 22 locales
+        id: validate_android_resources
         run: python scripts/verify_android_resources.py
+
+      - name: Persist verified full-India databases as Android assets
+        id: persist_real_assets
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/build/android-offline-release' && steps.verify_databases.outcome == 'success' && steps.validate_android_resources.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/app/src/main/assets/timetable.db android/app/src/main/assets/towers.db
+          if git diff --cached --quiet; then
+            echo "Bundled databases already match the verified real-data build."
+          else
+            git commit -m "Refresh Android assets with verified full-India databases [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Publish databases and manifest to GitHub Pages
         id: pages
@@ -228,19 +244,21 @@ jobs:
       # Keep the reusable CI release tag pointed at the exact commit whose assets passed validation.
       - name: Update CI release tag
         id: update_ci_release_tag
-        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' }}
+        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          RELEASE_SHA="$(git rev-parse HEAD)"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/ci-latest" >/dev/null 2>&1; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/ci-latest" \
-              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+              -f sha="$RELEASE_SHA" -F force=true >/dev/null
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f ref="refs/tags/ci-latest" -f sha="$GITHUB_SHA" >/dev/null
+              -f ref="refs/tags/ci-latest" -f sha="$RELEASE_SHA" >/dev/null
           fi
-          echo "CI release tag now points to $GITHUB_SHA."
+          echo "release_sha=$RELEASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "CI release tag now points to $RELEASE_SHA."
 
       - name: Publish or update CI GitHub Release
         id: publish_ci_release
@@ -248,14 +266,14 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ci-latest
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ github.ref_name }}
           name: Find Your Train — Latest CI Build
           body: |
             Automated prerelease generated after the required database verification,
             JVM unit tests, debug APK build, release AAB build, and artifact uploads passed.
 
             Source branch: ${{ github.ref_name }}
-            Commit: ${{ github.sha }}
+            Commit: ${{ steps.update_ci_release_tag.outputs.release_sha }}
 
             This is a CI prerelease, not a store-ready production release.
           prerelease: true

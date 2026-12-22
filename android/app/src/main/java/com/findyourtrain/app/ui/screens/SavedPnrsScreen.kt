@@ -198,9 +198,9 @@ fun SavedPnrsScreen(
     if (showAddDialog) {
         var pnrText by remember { mutableStateOf("") }
         var labelText by remember { mutableStateOf("") }
-        var trainText by remember { mutableStateOf("12609") }
-        var fromText by remember { mutableStateOf("SBC") }
-        var toText by remember { mutableStateOf("MYS") }
+        var trainText by remember { mutableStateOf("") }
+        var fromText by remember { mutableStateOf("") }
+        var toText by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
 
         AlertDialog(
@@ -265,8 +265,8 @@ fun SavedPnrsScreen(
                                     label = labelText.ifBlank { "Saved Trip" },
                                     trainNo = trainText.toIntOrNull(),
                                     journeyDate = journeyMs,
-                                    fromStation = fromText.ifBlank { "SBC" },
-                                    toStation = toText.ifBlank { "MYS" },
+                                    fromStation = fromText.trim().takeIf { it.isNotEmpty() },
+                                    toStation = toText.trim().takeIf { it.isNotEmpty() },
                                     lastStatus = "Not checked yet",
                                     lastCheckedAt = System.currentTimeMillis(),
                                     isPinned = false
@@ -276,7 +276,7 @@ fun SavedPnrsScreen(
                                 context = context,
                                 pnrNumber = pnrText,
                                 label = labelText.ifBlank { "Saved Trip" },
-                                route = "$fromText → $toText",
+                                route = listOf(fromText.trim(), toText.trim()).filter { it.isNotEmpty() }.joinToString(" → "),
                                 journeyDateMs = journeyMs
                             )
                         }

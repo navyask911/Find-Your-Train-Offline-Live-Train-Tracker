@@ -82,8 +82,8 @@ fun SearchScreen(
 ) {
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Between Stations, 1 = Train No/Name
-    var fromQuery by remember { mutableStateOf("SBC") }
-    var toQuery by remember { mutableStateOf("MYS") }
+    var fromQuery by remember { mutableStateOf("") }
+    var toQuery by remember { mutableStateOf("") }
     var trainQuery by remember { mutableStateOf("") }
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
@@ -112,7 +112,7 @@ fun SearchScreen(
         val from = fromQuery.trim().uppercase()
         val to = toQuery.trim().uppercase()
         if (from.isBlank() || to.isBlank() || from == to) {
-            errorMsg = "Enter two different station codes (e.g. SBC and MYS)."
+            errorMsg = "Enter two different station codes."
             return
         }
         errorMsg = null
@@ -374,7 +374,7 @@ fun SearchScreen(
                             value = trainQuery,
                             onValueChange = { performTrainSearch(it) },
                             label = { Text(stringResource(R.string.tab_train_no_full)) },
-                            placeholder = { Text("e.g. 12627 or Kaveri") },
+                            placeholder = { Text("Train number or name") },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()

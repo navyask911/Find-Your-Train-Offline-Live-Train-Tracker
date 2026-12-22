@@ -46,7 +46,7 @@ class DatabaseUpdater(
         const val PREFS_NAME = "db_versions"
         const val KEY_TIMETABLE_VER = "timetable_version"
         const val KEY_TOWERS_VER = "towers_version"
-        const val BUNDLED_VERSION = 202612
+        const val BUNDLED_VERSION = 202613
         const val DEFAULT_MANIFEST_URL =
             "https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker/manifest.json"
     }
@@ -68,6 +68,18 @@ class DatabaseUpdater(
         val copiedTowers = copyAssetIfMissing(TowersDatabase.DB_NAME)
         if (copiedTowers && !prefs.contains(KEY_TOWERS_VER)) {
             prefs.edit().putInt(KEY_TOWERS_VER, BUNDLED_VERSION).apply()
+        }
+
+        requireInstalledDatabase(TimetableDatabase.DB_NAME)
+        requireInstalledDatabase(TowersDatabase.DB_NAME)
+    }
+
+    private fun requireInstalledDatabase(dbName: String) {
+        val databaseFile = context.getDatabasePath(dbName)
+        if (!databaseFile.isFile || databaseFile.length() <= 0L) {
+            throw IllegalStateException(
+                "Verified real-data asset $dbName is missing. Install an app build from a successful full-India data pipeline run."
+            )
         }
     }
 

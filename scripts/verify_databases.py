@@ -6,6 +6,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -16,6 +17,10 @@ FULL_INDIA_MINIMUMS = {
     "trains": 1000,
     "schedules": 10000,
 }
+FORBIDDEN_ROW_MARKER = re.compile(
+    r"(?<![A-Za-z0-9])(?:demo|mock|seed|synthetic|sample|dummy|fake|placeholder)(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 
 
 def digest(path: Path) -> str:
@@ -62,6 +67,59 @@ def inspect_database(
         connection.close()
 
 
+
+def validate_manifest_provenance(manifest: dict) -> None:
+    provenance = manifest.get("data_provenance")
+    if not isinstance(provenance, dict):
+        raise RuntimeError("manifest.json is missing required data_provenance.")
+    for flag in ("demo_data", "seed_data", "synthetic_data"):
+        if provenance.get(flag) is not False:
+            raise RuntimeError(f"manifest data_provenance.{flag} must be explicitly false.")
+    for label in ("stations", "trains", "schedules", "railway_geometry", "cell_towers"):
+        source = provenance.get(label)
+        if not isinstance(source, str) or not source.strip():
+            raise RuntimeError(f"manifest data_provenance.{label} must identify a real source.")
+        if FORBIDDEN_ROW_MARKER.search(source):
+            raise RuntimeError(f"manifest source {label} contains a forbidden demo/seed marker.")
+    tower_source = manifest.get("cell_towers_source")
+    if not isinstance(tower_source, str) or not tower_source.strip():
+        raise RuntimeError("manifest cell_towers_source is missing.")
+    if FORBIDDEN_ROW_MARKER.search(tower_source):
+        raise RuntimeError("manifest cell_towers_source identifies demo/seed content.")
+    if tower_source != provenance["cell_towers"]:
+        raise RuntimeError("manifest tower source does not match provenance metadata.")
+    supported = ("kaggle", "opencellid", "public", "local", "mls", "crowdsourced")
+    if not any(item in tower_source.casefold() for item in supported):
+        raise RuntimeError("manifest tower source is not a recognized real data source.")
+
+
+def reject_tagged_rows(db_path: Path) -> None:
+    """Reject explicit demo/mock/seed/synthetic markers in application data text columns."""
+    connection = sqlite3.connect(str(db_path))
+    try:
+        for table in ("stations", "trains", "schedules", "coach_layouts", "platform_data", "cell_towers"):
+            exists = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+            ).fetchone()
+            if not exists:
+                continue
+            columns = connection.execute(f'PRAGMA table_info("{table}")').fetchall()
+            text_columns = [str(row[1]) for row in columns if "TEXT" in str(row[2]).upper()]
+            for column in text_columns:
+                cursor = connection.execute(f'SELECT rowid, "{column}" FROM "{table}"')
+                while True:
+                    rows = cursor.fetchmany(2000)
+                    if not rows:
+                        break
+                    for row_id, value in rows:
+                        if value is not None and FORBIDDEN_ROW_MARKER.search(str(value)):
+                            raise RuntimeError(
+                                f"{db_path.name}: forbidden data marker in {table}.{column} rowid={row_id}."
+                            )
+    finally:
+        connection.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db-dir", type=Path, default=Path("dist/db"))
@@ -82,6 +140,7 @@ def main() -> int:
             raise FileNotFoundError(f"Required generated output missing or empty: {required}")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    validate_manifest_provenance(manifest)
     for label, compressed in (("timetable", timetable_gz), ("towers", towers_gz)):
         compressed_sha = digest(compressed)
         if manifest.get(f"{label}_sha256") != compressed_sha:
@@ -106,6 +165,8 @@ def main() -> int:
             {"cell_towers"},
             ("cell_towers",),
         )
+        reject_tagged_rows(timetable_check)
+        reject_tagged_rows(towers_check)
 
     # Print explicit counts before applying scale checks, preserving the
     # actual values in the Actions log even when a threshold is missed.

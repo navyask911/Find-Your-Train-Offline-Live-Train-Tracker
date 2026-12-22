@@ -28,7 +28,7 @@ Only the first two databases are installed from assets and eligible for manifest
 
 The root scripts download the available HDX railway GeoJSON layer and the optional DataMeet community timetable/station snapshot, then write Room-compatible SQLite databases. The current HDX package does not expose a separate station-point GeoJSON; DataMeet station features supply station coordinates in real timetable mode. See [../scripts/README.md](../scripts/README.md).
 
-To replace the sample assets with locally generated data:
+To regenerate the bundled full-India real-source assets locally:
 
 ```bash
 python3 ../scripts/download_hdx_railways.py --output-dir ../data/hdx
@@ -36,7 +36,7 @@ python3 ../scripts/build_databases.py --hdx-railways ../data/hdx --output-dir ..
 python3 ../scripts/verify_databases.py --db-dir ../dist/db
 ```
 
-The default bundled data is demo-sized, not nationwide. HDX provides railway geometry, not a timetable. Full schedules require the DataMeet snapshot or another compatible schedule source. A useful nationwide tower database additionally requires OpenCelliD MCC 404/405 CSV exports.
+The app does not ship demo-sized or synthetic train, station, schedule, or cell-tower data. Bundled databases are generated only after full DataMeet timetable, HDX railway geometry and real MCC 404/405 tower data verification. Missing real sources cause CI to fail rather than insert demo rows.
 
 ## Update manifest
 

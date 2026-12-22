@@ -1,39 +1,14 @@
 #!/usr/bin/env python3
 """
-Find Your Train — Offline SQLite Database Pipeline (Python 3 stdlib only)
+Find Your Train — Real-Source-Only Offline SQLite Database Pipeline.
 
-Generates Room-compatible SQLite databases ready for bundling in Android assets/
-and zero-cost delta hosting on GitHub Releases + GitHub Pages:
-  - timetable.db / timetable.db.gz (stations + FTS5, trains, schedules, coach_layouts, platform_data)
-  - towers.db    / towers.db.gz    (cell_towers filtered within 2–3 km of railway tracks)
-  - manifest.json
+Generates databases from DataMeet stations.json, trains.json and schedules.json;
+HOT/OSM India railway linework via HDX; and real MCC 404/405 geolocated cell
+exports from KaggleHub, OpenCelliD or compatible local data/ CSV files.
+Eligible opt-in train_pings may supplement tower observations.
 
-Data sources supported in --mode real:
-  - OpenCelliD India CSV(.gz) dumps (MCC 404 / 405)
-  - Public Indian Railways JSON/CSV schedule datasets
-  - Humanitarian Data Exchange (HDX) India Railways (HOT OSM):
-    https://data.humdata.org/dataset/hotosm_ind_railways
-    Supports GeoJSON (.geojson/.json/.geojson.gz), zipped HDX archives (.zip),
-    GeoPackage (.gpkg), and basic ESRI Shapefile (.shp) geometry!
-  - Optional standalone OSM Overpass JSON/GeoJSON railway=platform dump.
-
-Example (seed):
-  python3 scripts/build_databases.py --mode seed \\
-    --seed-json scripts/seed_indian_railways.json \\
-    --out-dir scripts/out \\
-    --copy-assets-dir android/app/src/main/assets \\
-    --version 202612
-
-Example (real India data with HDX hotosm_ind_railways):
-  python3 scripts/build_databases.py --mode real \\
-    --opencellid data/404.csv.gz data/405.csv.gz \\
-    --schedules data/schedules.json \\
-    --stations data/stations.json \\
-    --hdx-railways data/hotosm_ind_railways_lines_geojson.zip data/hotosm_ind_railways_points_geojson.zip \\
-    --max-dist-km 2.5 \\
-    --repo-url https://github.com/<your-username>/<your-repo> \\
-    --version 202613 \\
-    --out-dir dist_db
+No demo, mock, seed or synthetic timetable or cell-tower fallback is supported.
+Missing required sources or no usable real towers cause the build to fail.
 """
 
 from __future__ import annotations
@@ -1987,11 +1962,17 @@ def write_manifest(
         "towers_sha256": towers_meta["sha256"],
         "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "cell_towers_source": cell_towers_source,
-        "cell_towers_note": (
-            "Bundled demonstration fingerprints only; not nationwide real-tower coverage."
-            if "bundled_seed_demo_fallback" in cell_towers_source
-            else "Coverage depends on the available geolocated and opt-in crowdsourced source exports."
-        ),
+        "cell_towers_note": "Only real geolocated MCC 404/405, compatible local/public CSV, or eligible opt-in crowd observations are accepted.",
+        "data_provenance": {
+            "stations": "DataMeet stations.json (CC0 community dataset)",
+            "trains": "DataMeet trains.json (CC0 community dataset)",
+            "schedules": "DataMeet schedules.json (CC0 community dataset)",
+            "railway_geometry": "HOT/OSM India railway linework via HDX (ODbL)",
+            "cell_towers": cell_towers_source,
+            "demo_data": False,
+            "seed_data": False,
+            "synthetic_data": False,
+        },
         "tower_data_quality": tower_quality_stats or {},
     }
     # Include the generated source row counts in the same manifest as the
@@ -2041,83 +2022,13 @@ def discover_opencellid_inputs(
     return sorted(set(found))
 
 
-def load_seed_tower_fallback(
-    seed_json_path: Path,
-    stations: Sequence[dict],
-    schedules: Sequence[dict],
-) -> List[Tuple[int, int, int, int, float]]:
-    """Load demo fingerprints and map them only onto valid segments of the same train."""
-    if not seed_json_path.is_file():
-        raise RuntimeError(f"Bundled tower fallback JSON is missing: {seed_json_path}")
-    seed_data = json.loads(seed_json_path.read_text(encoding="utf-8"))
-    raw_towers = seed_data.get("cell_towers", [])
-    if not isinstance(raw_towers, list) or not raw_towers:
-        raise RuntimeError("Bundled tower fallback JSON contains no cell_towers records.")
-
-    station_by_id = {int(station["id"]): station for station in stations}
-    stops_by_train: Dict[int, List[dict]] = defaultdict(list)
-    for stop in schedules:
-        stops_by_train[int(stop["train_no"])].append(stop)
-
-    segments_by_train: Dict[int, List[Tuple[int, int, float]]] = defaultdict(list)
-    for train_no, stops in stops_by_train.items():
-        stops.sort(key=lambda row: int(row["stop_seq"]))
-        for start, end in zip(stops, stops[1:]):
-            station_a = station_by_id.get(int(start["station_id"]))
-            station_b = station_by_id.get(int(end["station_id"]))
-            if not station_a or not station_b:
-                continue
-            alat, alon = float(station_a["lat"]), float(station_a["lon"])
-            blat, blon = float(station_b["lat"]), float(station_b["lon"])
-            if (alat == 0.0 and alon == 0.0) or (blat == 0.0 and blon == 0.0):
-                continue
-            distance_delta = float(end.get("distance_km", 0.0)) - float(start.get("distance_km", 0.0))
-            segment_length = max(0.5, distance_delta, haversine_km(alat, alon, blat, blon))
-            stop_seq = int(start["stop_seq"])
-            segments_by_train[train_no].append((stop_seq, train_no * 100 + stop_seq, segment_length))
-
-    fallback: List[Tuple[int, int, int, int, float]] = []
-    for row in raw_towers:
-        try:
-            cid = int(row["cid"])
-            lac = int(row["lac"])
-            mnc = int(row["mnc"])
-            old_segment_id = int(row["route_segment_id"])
-            offset_km = float(row["offset_km"])
-        except (KeyError, TypeError, ValueError):
-            continue
-
-        seed_train_no, seed_stop_seq = divmod(old_segment_id, 100)
-        candidates = segments_by_train.get(seed_train_no, [])
-        if not candidates:
-            continue
-        # Seed and DataMeet schedules may number stops differently. Keep the
-        # fingerprint on the same train and choose its nearest valid stop segment.
-        _, segment_id, segment_length = min(
-            candidates, key=lambda item: abs(item[0] - seed_stop_seq)
-        )
-        fallback.append(
-            (cid, lac, mnc, segment_id, min(max(0.0, offset_km), segment_length))
-        )
-
-    fallback = merge_tower_records(fallback)
-    if not fallback:
-        raise RuntimeError(
-            "No bundled demo tower fingerprints belong to a train with a valid segment in the downloaded timetable."
-        )
-    return fallback
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Build offline timetable.db(.gz), towers.db(.gz), and manifest.json for Find Your Train."
     )
-    parser.add_argument("--mode", choices=["seed", "real"], default="seed", help="Data source mode")
     parser.add_argument(
-        "--seed-json",
-        type=Path,
-        default=Path("scripts/seed_indian_railways.json"),
-        help="Path to exported seed JSON (used in --mode seed)",
+        "--mode", choices=["real"], default="real",
+        help="Only the full real-source build is supported; seed mode is disabled.",
     )
     parser.add_argument(
         "--opencellid",
@@ -2193,7 +2104,7 @@ def main() -> int:
         type=Path,
         help="Optional Android assets directory to copy uncompressed timetable.db & towers.db into",
     )
-    parser.add_argument("--version", type=int, default=202612, help="Integer version (e.g. YYYYMM)")
+    parser.add_argument("--version", type=int, default=202613, help="Integer version (e.g. YYYYMM)")
     parser.add_argument(
         "--repo-url",
         default="https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker",
@@ -2206,6 +2117,15 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    required_inputs = {
+        "DataMeet schedules.json": args.schedules,
+        "DataMeet stations.json": args.stations,
+        "DataMeet trains.json": args.trains,
+    }
+    for label, input_path in required_inputs.items():
+        if input_path is None or not input_path.is_file():
+            raise FileNotFoundError(f"{label} is required; no seed fallback exists.")
+
     out_dir: Path = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -2214,6 +2134,12 @@ def main() -> int:
         args.public_towers,
         excluded_paths=opencellid_inputs,
     )
+    if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+        tower_csv_source_label = "KaggleHub sachinxshrivastav/mobile-network-coverage-india"
+    elif opencellid_inputs:
+        tower_csv_source_label = "OpenCelliD/local MCC 404/405 CSV exports"
+    else:
+        tower_csv_source_label = "local India cell CSV exports"
     mcc_mnc_mapping = load_mcc_mnc_mapping(args.mcc_mnc_map)
     tower_quality_stats = {
         "mapping_file": str(args.mcc_mnc_map) if args.mcc_mnc_map.is_file() else None,
@@ -2228,6 +2154,7 @@ def main() -> int:
             "CDMA": "CDMA",
         },
         "sqlite_cell_key": "CID/LAC/MNC; MCC is used during source join and collision reporting",
+        "tower_csv_inputs": [str(path) for path in [*opencellid_inputs, *public_tower_inputs]],
         "sources": {},
     }
     if not mcc_mnc_mapping:
@@ -2241,130 +2168,54 @@ def main() -> int:
     if args.osm_platforms and args.osm_platforms.exists():
         hdx_inputs.append(args.osm_platforms)
 
-    if args.mode == "seed":
-        if not args.seed_json.exists():
-            print(f"ERROR: Seed JSON not found at {args.seed_json}", file=sys.stderr)
-            return 1
-        data = json.loads(args.seed_json.read_text(encoding="utf-8"))
-        stations = data["stations"]
-        trains = data["trains"]
-        schedules = data["schedules"]
-        coach_layouts = data.get("coach_layouts", [])
-        platform_data = data.get("platform_data", [])
-        seed_towers = [
-            (int(t["cid"]), int(t["lac"]), int(t["mnc"]), int(t["route_segment_id"]), float(t["offset_km"]))
-            for t in data["cell_towers"]
-        ]
+    if not args.schedules or not args.schedules.exists():
+        print("ERROR: --schedules is required in --mode real", file=sys.stderr)
+        return 1
 
-        hdx_track_edges: List[TrackEdge] = []
-        if hdx_inputs:
-            hdx_track_edges, hdx_platforms, backfilled = load_hdx_railways(
-                hdx_inputs, stations, schedules
+    stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations, args.trains)
+    hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
+    print(f"[hdx] Loaded {len(hdx_track_edges):,} railway polyline edges for the full-data build.")
+    if not hdx_track_edges:
+        raise RuntimeError("Real HDX railway linework is required for every build; no track edges were loaded.")
+    geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
+    if opencellid_inputs:
+        geolocated_sources.append(
+            filter_geolocated_towers(
+                opencellid_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+                source_label=tower_csv_source_label,
+                mcc_mnc_mapping=mcc_mnc_mapping,
+                quality_stats=tower_quality_stats,
             )
-            existing = {
-                (int(p["train_no"]), str(p["station_code"]).upper())
-                for p in platform_data
-            }
-            for platform in hdx_platforms:
-                key = (int(platform["train_no"]), str(platform["station_code"]).upper())
-                if key not in existing:
-                    platform_data.append(platform)
-                    existing.add(key)
-            print(
-                f"[hdx] Applied real rail geometry to the seed timetable; "
-                f"{backfilled:,} station coordinates backfilled."
+        )
+    if public_tower_inputs:
+        geolocated_sources.append(
+            filter_geolocated_towers(
+                public_tower_inputs,
+                stations,
+                schedules,
+                hdx_track_edges=hdx_track_edges,
+                max_dist_km=args.max_dist_km,
+                source_label="public/MLS fallback",
+                mcc_mnc_mapping=mcc_mnc_mapping,
+                quality_stats=tower_quality_stats,
             )
-
-        geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
-        if opencellid_inputs:
-            geolocated_sources.append(
-                filter_geolocated_towers(
-                    opencellid_inputs,
-                    stations,
-                    schedules,
-                    hdx_track_edges=hdx_track_edges,
-                    max_dist_km=args.max_dist_km,
-                    source_label="OpenCelliD",
-                    mcc_mnc_mapping=mcc_mnc_mapping,
-                    quality_stats=tower_quality_stats,
-                )
+        )
+    towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
+    if towers:
+        tower_sources = []
+        if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+            tower_sources.append(
+                "Kaggle community snapshot sachinxshrivastav/mobile-network-coverage-india"
             )
+        if any(not path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
+            tower_sources.append("OpenCelliD MCC exports")
         if public_tower_inputs:
-            geolocated_sources.append(
-                filter_geolocated_towers(
-                    public_tower_inputs,
-                    stations,
-                    schedules,
-                    hdx_track_edges=hdx_track_edges,
-                    max_dist_km=args.max_dist_km,
-                    source_label="public/MLS fallback",
-                    mcc_mnc_mapping=mcc_mnc_mapping,
-                    quality_stats=tower_quality_stats,
-                )
-            )
-        geolocated_towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
-        if geolocated_towers:
-            towers = geolocated_towers
-            cell_towers_source = "OpenCelliD/public-MLS"
-        elif not geolocated_sources:
-            towers = seed_towers
-            cell_towers_source = "bundled_seed_demo_fallback"
-            print(
-                "[towers] No geolocated exports found; retaining bundled seed fingerprints. "
-                "This is demonstration coverage, not nationwide real-tower coverage."
-            )
-        else:
-            towers = []
-            print("[towers] WARNING: geolocated sources were present but no towers matched the railway corridor.")
-    else:
-        if not args.schedules or not args.schedules.exists():
-            print("ERROR: --schedules is required in --mode real", file=sys.stderr)
-            return 1
-
-        stations, trains, schedules, coach_layouts = load_real_schedules(args.schedules, args.stations, args.trains)
-        hdx_track_edges, platform_data, _ = load_hdx_railways(hdx_inputs, stations, schedules)
-        print(f"[hdx] Loaded {len(hdx_track_edges):,} railway polyline edges for the full-data build.")
-        if args.require_hdx_tracks and not hdx_track_edges:
-            raise RuntimeError("HDX railway linework is required but no track polyline edges were loaded.")
-        geolocated_sources: List[List[Tuple[int, int, int, int, float]]] = []
-        if opencellid_inputs:
-            geolocated_sources.append(
-                filter_geolocated_towers(
-                    opencellid_inputs,
-                    stations,
-                    schedules,
-                    hdx_track_edges=hdx_track_edges,
-                    max_dist_km=args.max_dist_km,
-                    source_label="OpenCelliD",
-                    mcc_mnc_mapping=mcc_mnc_mapping,
-                    quality_stats=tower_quality_stats,
-                )
-            )
-        if public_tower_inputs:
-            geolocated_sources.append(
-                filter_geolocated_towers(
-                    public_tower_inputs,
-                    stations,
-                    schedules,
-                    hdx_track_edges=hdx_track_edges,
-                    max_dist_km=args.max_dist_km,
-                    source_label="public/MLS fallback",
-                    mcc_mnc_mapping=mcc_mnc_mapping,
-                    quality_stats=tower_quality_stats,
-                )
-            )
-        towers = merge_tower_records(*geolocated_sources) if geolocated_sources else []
-        if towers:
-            tower_sources = []
-            if any(path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
-                tower_sources.append(
-                    "Kaggle community snapshot sachinxshrivastav/mobile-network-coverage-india"
-                )
-            if any(not path.name.lower().startswith("kaggle_") for path in opencellid_inputs):
-                tower_sources.append("OpenCelliD MCC exports")
-            if public_tower_inputs:
-                tower_sources.append("public/MLS CSV exports")
-            cell_towers_source = " + ".join(tower_sources) or "geolocated tower CSV exports"
+            tower_sources.append("public/MLS CSV exports")
+        cell_towers_source = " + ".join(tower_sources) or "geolocated tower CSV exports"
 
     if args.crowdsourced_pings:
         crowdsourced_towers = filter_crowdsourced_pings(
@@ -2378,23 +2229,17 @@ def main() -> int:
             towers = merge_tower_records(towers, crowdsourced_towers)
             if cell_towers_source == "unknown":
                 cell_towers_source = "opt-in crowdsourced train_pings"
-            elif "bundled_seed_demo_fallback" not in cell_towers_source:
+            else:
                 cell_towers_source += " + opt-in crowdsourced train_pings"
-
-    if not towers and args.mode == "real":
-        towers = load_seed_tower_fallback(args.seed_json, stations, schedules)
-        cell_towers_source = "bundled_seed_demo_fallback"
-        print(
-            "[towers] WARNING: no usable OpenCelliD/public/MLS or crowdsourced tower data was available. "
-            f"Loaded {len(towers):,} bundled demonstration fingerprints mapped to valid DataMeet train segments. "
-            "This is demo-only coverage, not nationwide real-tower coverage."
-        )
 
     if not towers:
         raise RuntimeError(
-            "No usable cell towers were generated. Add MCC 404/405 OpenCelliD exports, "
-            "a compatible public/MLS CSV under data/, or a repeat-observation train_pings export."
+            "No real India cell towers were generated. Supply KaggleHub/OpenCelliD MCC 404/405 exports, "
+            "compatible real cell CSV files under data/, or eligible opt-in crowdsourced train_pings. "
+            "The build intentionally fails instead of inserting demo/seed fingerprints."
         )
+    if not cell_towers_source or cell_towers_source == "unknown":
+        raise RuntimeError("Cell tower rows have no recorded real source provenance; refusing to publish.")
 
     timetable_db = out_dir / "timetable.db"
     towers_db = out_dir / "towers.db"
