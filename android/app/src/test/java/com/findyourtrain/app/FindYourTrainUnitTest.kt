@@ -18,6 +18,24 @@ import org.junit.Test
 class FindYourTrainUnitTest {
 
     @Test
+    fun supabaseClient_acceptsPublishableKeyWithoutJwtAssumptions() {
+        val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
+            supabaseUrl = "https://example.supabase.co",
+            publishableKey = "sb_publishable_test"
+        )
+        assertTrue(client.isConfigured)
+    }
+
+    @Test
+    fun supabaseClient_staysOfflineWhenBuildConfigurationIsBlank() {
+        val client = com.findyourtrain.app.core.sync.SupabaseSyncClient(
+            supabaseUrl = "",
+            publishableKey = ""
+        )
+        assertFalse(client.isConfigured)
+    }
+
+    @Test
     fun rollingBuffer_capsAtFiveAndDetectsForwardDirection() {
         val tracker = RollingCellTracker(maxBufferSize = 5)
         val baseTime = 1_700_000_000_000L
