@@ -81,7 +81,6 @@ flowchart TB
     platforms --> rpc
     sync --> rpc
     manual -. explicit user submit only .-> pending
-    personal -. never uploaded .->|NO CLOUD PATH| personal
 ~~~
 
 ### 3.1 Data ownership
@@ -105,6 +104,8 @@ References:
 - [Storage bandwidth and egress](https://supabase.com/docs/guides/storage/serving/bandwidth)
 - [Storage CDN fundamentals](https://supabase.com/docs/guides/storage/cdn/fundamentals)
 - [Public Storage downloads](https://supabase.com/docs/guides/storage/serving/downloads)
+- [Storage upload limits — Free max 50 MB per file](https://supabase.com/docs/guides/storage/uploads/file-limits)
+- [Resumable Storage uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads)
 - [Smart CDN plan availability and cache behaviour](https://supabase.com/docs/guides/storage/cdn/smart-cdn)
 
 ### 4.1 Storage budget
@@ -162,7 +163,7 @@ Create one bucket in project \`iqkglamxzvjgjuntojgg\`:
 - **Public bucket:** enabled for read/download only.
 - **Client upload/update/delete:** disabled. No anonymous object-write policy.
 - **Allowed content types:** \`application/json\`, \`application/gzip\`, and \`application/octet-stream\` where the dashboard requires an allow-list.
-- **Maximum upload size:** set to 100 MiB per object, matching the database-pair publishing guard with a per-object check as well.
+- **Maximum upload size:** Free projects' global maximum individual upload is 50 MB. Set this bucket's limit to 50 MB or lower and enforce a per-object publisher check. Use resumable/TUS uploads for files larger than 6 MB.
 
 Exact folder layout:
 
