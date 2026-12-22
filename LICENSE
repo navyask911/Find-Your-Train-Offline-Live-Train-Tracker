@@ -1,30 +1,21 @@
-MIT License
+# All Rights Reserved — Proprietary Software
 
-Copyright (c) 2026 VibeSyncro Technologies Pvt Ltd
+© 2026 VibeSyncro Technologies Pvt Ltd. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software, its source code, user interface, visual design, branding, documentation, and compiled APK/AAB artifacts (collectively, the “Proprietary Software”) are proprietary property of VibeSyncro Technologies Pvt Ltd.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+**NOT open source. NOT free to reuse.** No right or license is granted to use, reproduce, copy, redistribute, modify, adapt, reverse-engineer, decompile, disassemble, repackage, sublicense, publish, or otherwise make the Proprietary Software available, in whole or in part, without prior written permission from VibeSyncro Technologies Pvt Ltd.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+All rights not expressly granted in a separate written agreement are reserved by VibeSyncro Technologies Pvt Ltd. Possession of a copy, repository checkout, APK, or AAB does not transfer ownership or grant permission to reuse or redistribute the Proprietary Software.
 
-## Third-party data and assets
+## Third-party data and components
 
-This MIT License applies to the app's original source code only. It does not
-relicense datasets, maps, icons, fonts, or other third-party materials.
-OpenCelliD data is licensed under CC BY-SA 4.0. OpenStreetMap / HOT data
-distributed through HDX is licensed under the Open Database License (ODbL).
-The DataMeet railways dataset is marked CC0 by its source repository.
-See THIRD_PARTY_NOTICES.md for attribution and library notices.
+Third-party datasets, maps, libraries, and other materials remain subject to their own applicable terms. In particular, OpenCelliD data is attributed under CC BY-SA 4.0, OpenStreetMap-derived data is subject to ODbL, and the DataMeet railways dataset is identified by its source as CC0. These notices do not grant rights to the Proprietary Software itself.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the applicable third-party attributions and notices.
+
+## Indian Railways and NTES disclaimer
+
+Find Your Train is not affiliated with, endorsed by, or an official app of Indian Railways, IRCTC, CRIS, or NTES.
+
+All timetables, routes, station details, PNR handoffs, and estimated train locations are provided "as is" for informational convenience only. Users rely on railway data at their own sole risk. Always verify departures, platforms, delays, cancellations, and PNR status on official Indian Railways/NTES channels.
