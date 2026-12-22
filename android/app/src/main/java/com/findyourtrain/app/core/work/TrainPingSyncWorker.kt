@@ -31,6 +31,10 @@ class TrainPingSyncWorker(
             val client = SupabaseSyncClient()
             if (!client.isConfigured) return Result.retry()
 
+            // This daily-rotating, random-salt token is rate-limit-only; it is
+            // neither a hardware ID nor part of the submitted batch payload.
+            val pingRateLimitToken = client.dailyPingRateLimitToken(applicationContext)
+
             // Bound each invocation; WorkManager reschedules remaining rows via retry.
             repeat(MAX_BATCHES_PER_RUN) {
                 if (PingSyncMode.fromKey(UserSettingsStore(applicationContext).load().pingSyncMode) ==
@@ -42,7 +46,7 @@ class TrainPingSyncWorker(
                 val rows = dao.oldestBatch(TrainPingBatchCodec.MAX_ROWS_PER_BATCH)
                 if (rows.isEmpty()) return Result.success()
                 val batch = TrainPingBatchCodec.encode(rows)
-                if (!client.sendTrainPingBatch(batch)) return Result.retry()
+                if (!client.sendTrainPingBatch(batch, pingRateLimitToken)) return Result.retry()
                 // Stable per-ping IDs make the same batch idempotent when a network
                 // failure happens after the server commits but before local deletion.
                 dao.deleteByIds(batch.rowIds)

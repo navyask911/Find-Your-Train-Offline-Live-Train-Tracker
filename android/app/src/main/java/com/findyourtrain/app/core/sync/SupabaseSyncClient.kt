@@ -36,6 +36,8 @@ data class PlatformReportSubmission(
     val count: Int
 )
 
+private val PING_RATE_LIMIT_TOKEN_PATTERN = Regex("^[a-fA-F0-9]{64}$")
+
 /**
  * Lightweight Supabase REST/RPC client for the single Find Your Train project.
  *
@@ -69,9 +71,13 @@ class SupabaseSyncClient(
      * WorkManager retries the bounded local outbox. There is deliberately no
      * direct PostgREST RPC fallback that could bypass server-side throttling.
      */
-    suspend fun sendTrainPingBatch(batch: EncodedTrainPingBatch): Boolean =
-        withContext(Dispatchers.IO) {
-            if (!isConfigured) return@withContext false
+    suspend fun sendTrainPingBatch(
+        batch: EncodedTrainPingBatch,
+        pingRateLimitToken: String
+    ): Boolean = withContext(Dispatchers.IO) {
+            if (!isConfigured || !PING_RATE_LIMIT_TOKEN_PATTERN.matches(pingRateLimitToken)) {
+                return@withContext false
+            }
             var connection: HttpURLConnection? = null
             try {
                 connection = (URL(supabaseUrl.trimEnd('/') + "/functions/v1/submit-train-pings-batch")
@@ -84,6 +90,7 @@ class SupabaseSyncClient(
                     setRequestProperty("Content-Encoding", "gzip")
                     setRequestProperty("Accept", "application/json")
                     setRequestProperty("apikey", publishableKey.trim())
+                    setRequestProperty("x-ping-rate-limit-token", pingRateLimitToken)
                     setRequestProperty("Prefer", "return=minimal")
                     setFixedLengthStreamingMode(batch.gzipBody.size)
                 }
@@ -164,6 +171,29 @@ class SupabaseSyncClient(
                 put(SupabaseApiContract.MANUAL_REPORT_STATUS_COLUMN, normalizedEvent)
             }
         )
+    }
+
+    /**
+     * Returns a daily-rotating, random-salt-derived token used only for the
+     * Edge Function's in-memory per-install rate window. It has a separate
+     * private salt from platform reporting, is not a hardware ID, and is not
+     * included in the RPC payload or stored server-side.
+     */
+    fun dailyPingRateLimitToken(context: Context): String {
+        val preferences = context.applicationContext.getSharedPreferences(
+            "train_ping_rate_limit_identity",
+            Context.MODE_PRIVATE
+        )
+        val localSalt = preferences.getString("salt", null) ?: run {
+            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            Base64.encodeToString(bytes, Base64.NO_WRAP).also { generated ->
+                preferences.edit().putString("salt", generated).apply()
+            }
+        }
+        val dailyInput = "$localSalt:${LocalDate.now(ZoneOffset.UTC)}:train-ping-rate-limit"
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(dailyInput.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 
     /**

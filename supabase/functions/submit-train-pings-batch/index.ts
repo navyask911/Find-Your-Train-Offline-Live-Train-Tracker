@@ -3,12 +3,18 @@ import { InMemorySlidingWindowLimiter } from "./rate_limit.ts";
 const MAX_COMPRESSED_BYTES = 1024 * 1024;
 const MAX_UNCOMPRESSED_BYTES = 4 * 1024 * 1024;
 const MAX_ROWS = 100;
-const RATE_LIMIT_REQUESTS = 20;
+const RATE_LIMIT_REQUESTS_PER_INSTALL = 12;
+const RATE_LIMIT_REQUESTS_PER_IP = 120;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_TRACKED_CLIENTS = 4096;
 
-const callerRateLimiter = new InMemorySlidingWindowLimiter(
-  RATE_LIMIT_REQUESTS,
+const installRateLimiter = new InMemorySlidingWindowLimiter(
+  RATE_LIMIT_REQUESTS_PER_INSTALL,
+  RATE_LIMIT_WINDOW_MS,
+  MAX_TRACKED_CLIENTS,
+);
+const ipRateLimiter = new InMemorySlidingWindowLimiter(
+  RATE_LIMIT_REQUESTS_PER_IP,
   RATE_LIMIT_WINDOW_MS,
   MAX_TRACKED_CLIENTS,
 );
@@ -53,17 +59,31 @@ function callerRateLimitKey(request: Request): string {
   return candidate.toLowerCase();
 }
 
-function rateLimitedResponse(retryAfterSeconds: number): Response {
+function checkCallerRateLimit(request: Request) {
+  const ipKey = callerRateLimitKey(request);
+  const ipDecision = ipRateLimiter.check(ipKey);
+  if (!ipDecision.allowed) return ipDecision;
+
+  const installToken = request.headers.get("x-ping-rate-limit-token")?.trim().toLowerCase() ?? "";
+  // Older clients without the daily per-install token still receive a
+  // conservative IP-scoped install window; an empty header cannot bypass it.
+  const installKey = /^[a-f0-9]{64}$/.test(installToken)
+    ? `install:${installToken}`
+    : `ip-fallback:${ipKey}`;
+  return installRateLimiter.check(installKey);
+}
+
+function rateLimitedResponse(decision: { limit: number; retryAfterSeconds: number }): Response {
   return new Response(JSON.stringify({
     error: "Too many ingestion requests. Retry after the indicated delay.",
-    retry_after_seconds: retryAfterSeconds,
+    retry_after_seconds: decision.retryAfterSeconds,
   }), {
     status: 429,
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
-      "Retry-After": String(retryAfterSeconds),
-      "X-RateLimit-Limit": String(RATE_LIMIT_REQUESTS),
+      "Retry-After": String(decision.retryAfterSeconds),
+      "X-RateLimit-Limit": String(decision.limit),
       "X-RateLimit-Remaining": "0",
     },
   });
@@ -76,9 +96,9 @@ Deno.serve(async (request: Request) => {
 
   // Apply before body reads/decompression so rejected callers cannot consume
   // the function's larger payload/CPU budget. State is per isolate and bounded.
-  const rateLimit = callerRateLimiter.check(callerRateLimitKey(request));
+  const rateLimit = checkCallerRateLimit(request);
   if (!rateLimit.allowed) {
-    return rateLimitedResponse(rateLimit.retryAfterSeconds);
+    return rateLimitedResponse(rateLimit);
   }
 
   if (request.headers.get("content-encoding")?.toLowerCase() !== "gzip") {
@@ -179,7 +199,8 @@ Deno.serve(async (request: Request) => {
       headers: {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
-        "X-RateLimit-Limit": String(RATE_LIMIT_REQUESTS),
+        "X-RateLimit-Install-Limit": String(RATE_LIMIT_REQUESTS_PER_INSTALL),
+        "X-RateLimit-IP-Limit": String(RATE_LIMIT_REQUESTS_PER_IP),
         "X-RateLimit-Remaining": String(rateLimit.remaining),
       },
     });
