@@ -196,6 +196,12 @@ Replace version and SHA directory values on every publish. Never overwrite an im
 
 For `.gz` files, use the object content type `application/gzip`. Treat the gzip file as the response payload and let the Android updater decompress it. Do not set an HTTP `Content-Encoding: gzip` that causes a client/network stack to transparently decompress the response before the app's gzip validation step.
 
+### 5.2 Free-plan per-object upload limit
+
+The Free project's global maximum individual file upload is 50 MB; a per-bucket limit cannot exceed that global cap. Measure the compressed timetable and tower outputs independently before upload. If both are at or below 50 MB, upload them as the single versioned objects shown above. Files larger than 6 MB should use resumable/TUS upload rather than a basic single-request upload.
+
+If either compressed database exceeds 50 MB, do not try to raise the Free-tier limit or bypass the guard. The publisher may split the already-compressed byte stream into ordered chunks no larger than 40 MB, stored under a sibling `parts/` directory (for example `parts/part-00000.bin`). The manifest must then carry the ordered part URLs, each part's size and SHA-256, and the full compressed file's size and SHA-256. The Android updater must reassemble the exact original gzip byte stream into a temporary file, verify the full size and full SHA-256, and only then decompress and validate SQLite. A partial, missing, reordered, or corrupted chunk must fail closed and preserve the previous database. If chunked download support has not been implemented and tested, stop publication rather than uploading an oversized object.
+
 Supabase CDN nodes can evict objects; a long cache duration is not a guarantee that every regional edge will always have a warm copy. On Free, do not rely on Pro-only Smart CDN automatic revalidation. Versioned paths plus a short-lived manifest are the safe cache-invalidation strategy.
 
 Public object URL pattern:
