@@ -33,7 +33,7 @@ The Android app keeps three separate app-private Room/SQLite databases:
 
 Saved PNRs and saved/active train selections remain on the device. This release does not send PNRs, train identity, GPS/cell pings, manual reports or platform reports to Supabase. The source still contains a Supabase helper with method definitions, but no current Android screen or service invokes its upload/read methods.
 
-**Legacy preference disclosure:** Settings still displays an **“Opt-in live status by default”** switch. In this release it stores a local preference only; it does not activate a Supabase request. No train identity, cell metadata, GPS fix or PNR is transmitted to Supabase by the current Android app.
+**Legacy preference disclosure:** For backward compatibility, the legacy `share_live_status_default` preference may still be stored locally in Android SharedPreferences. It is **not displayed in the Settings UI**, cannot be toggled by the user, and does not transmit any data to Supabase; Supabase upload/read paths are disabled in this release. No train identity, cell metadata, GPS fix or PNR is transmitted to Supabase by the current Android app.
 
 PNR and NTES actions open the official website in the external browser only. The app does not embed railway pages in a WebView or iframe, scrape their content or automate form submission. The Updates/NTES screen displays zero advertising.
 

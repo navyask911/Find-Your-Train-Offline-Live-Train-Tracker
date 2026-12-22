@@ -25,7 +25,7 @@ This policy describes the current Android release of Find Your Train. The app is
 
 ### Note about the remaining Settings preference
 
-The current Settings screen still displays a legacy **“Opt-in live status by default”** switch and a description referring to anonymized CID, LAC and train-number sharing. The switch currently saves only a local Boolean preference in Android SharedPreferences. No current screen or service reads that preference to invoke the Supabase methods, so the switch does **not** cause a live-status upload in this release. The Supabase helper definitions remain in the source but have no active Android call sites.
+For backward compatibility, the legacy `share_live_status_default` preference may still be stored locally in Android SharedPreferences. It is **not displayed in the Settings UI**, cannot be toggled by the user, and does not transmit any data to Supabase; Supabase upload/read paths are disabled in this release. The Supabase helper definitions remain in the source but have no active Android call sites.
 
 ## 3. Data We Do NOT Collect / Do NOT Send
 
