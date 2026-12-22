@@ -48,7 +48,7 @@ class TowerCleaningTests(unittest.TestCase):
         from array import array
         values = array("d", [0, 1, 2, 3, 4, 1000])
         self.assertAlmostEqual(pipeline._quantile(values, 0.01), 0.05)
-        self.assertAlmostEqual(pipeline._quantile(values, 0.99), 950.0)
+        self.assertAlmostEqual(pipeline._quantile(values, 0.99), 950.2)
 
     def test_loads_exact_mcc_mnc_mapping_schema(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -63,6 +63,27 @@ class TowerCleaningTests(unittest.TestCase):
         self.assertEqual(mapping[(404, 2)]["operator"], "Airtel")
         self.assertEqual(mapping[(404, 2)]["circle"], "Punjab")
         self.assertEqual(mapping[(405, 1)]["operator"], "Jio")
+
+    def test_parses_exact_kaggle_tower_columns_and_quality_fields(self):
+        header = [
+            "radio", "mcc", "net", "area", "cell", "unit", "long", "lat",
+            "range", "samples", "changeable", "created", "updated", "averageSignal",
+        ]
+        columns = pipeline._tower_csv_columns(header)
+        record = pipeline._parse_tower_record(
+            ["LTE", "404", "2", "123", "4567", "0", "77.59", "12.97",
+             "1200", "8", "0", "1600000000", "1700000000", "-95"],
+            columns,
+        )
+        self.assertIsNotNone(record)
+        self.assertEqual(record["mcc"], 404)
+        self.assertEqual(record["mnc"], 2)
+        self.assertEqual(record["lac"], 123)
+        self.assertEqual(record["cid"], 4567)
+        self.assertEqual(record["range_m"], 1200.0)
+        self.assertEqual(record["samples"], 8)
+        self.assertEqual(record["changeable"], 0)
+        self.assertEqual(record["radio"], "LTE")
 
     def test_kaggle_header_aliases_include_long_coordinate(self):
         columns = pipeline._tower_csv_columns(
