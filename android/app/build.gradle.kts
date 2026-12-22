@@ -36,6 +36,17 @@ val hasReleaseSigning = releaseKeystoreFile?.isFile == true &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
+// Never let release tasks silently emit an unsigned artifact. Debug and unit-test
+// tasks remain available without release credentials.
+val releaseArtifactRequested = gradle.startParameter.taskNames.any { taskName ->
+    taskName.substringAfterLast(":").lowercase() in setOf("assemblerelease", "bundlerelease")
+}
+if (releaseArtifactRequested && !hasReleaseSigning) {
+    throw org.gradle.api.GradleException(
+        "Release APK/AAB signing is required. Configure KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
+    )
+}
+
 android {
     namespace = "com.findyourtrain.app"
     compileSdk = 35

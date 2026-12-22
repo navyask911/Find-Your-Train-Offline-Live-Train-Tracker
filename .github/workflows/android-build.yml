@@ -1,4 +1,4 @@
-name: Android Debug APK and Release AAB
+name: Android Debug APK, Signed Release APK/AAB and Offline Data
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Test, assemble debug APK and release AAB
+    name: Test, assemble debug APK, signed release APK/AAB and data bundle
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -209,7 +209,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare optional release signing keystore
+      - name: Prepare required release signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -218,17 +218,35 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
-            echo "Release signing secrets are incomplete or not configured; bundleRelease will be unsigned."
-            exit 0
+            echo "::error::Signed release artifacts require KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD GitHub Actions secrets."
+            exit 1
           fi
           KEYSTORE_FILE="$RUNNER_TEMP/find-your-train-release.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
           test -s "$KEYSTORE_FILE"
           chmod 600 "$KEYSTORE_FILE"
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Release keystore validation failed. Check the configured keystore, store password and key alias."
+            exit 1
+          fi
           echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
-          echo "Optional Android release signing key prepared in runner temp storage."
+          echo "Release signing keystore and alias validated."
 
-      - name: Assemble release AAB
+      - name: Assemble signed release APK
+        id: assemble_release_apk
+        working-directory: android
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          KEYSTORE_PATH: ${{ runner.temp }}/find-your-train-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Assemble signed release AAB
         id: bundle_release
         working-directory: android
         env:
@@ -242,14 +260,14 @@ jobs:
           chmod +x ./gradlew
           ./gradlew bundleRelease --no-daemon --stacktrace
 
-      - name: Clean up optional release signing keystore
+      - name: Clean up release signing keystore
         if: ${{ always() }}
         run: rm -f "$RUNNER_TEMP/find-your-train-release.jks"
 
       # Preserve downloadable outputs even if the later emulator runtime is unavailable.
       - name: Upload app-debug.apk
         id: upload_debug_apk
-        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
@@ -259,7 +277,7 @@ jobs:
 
       - name: Upload app-release.aab
         id: upload_release_aab
-        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
@@ -267,9 +285,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload app-release.apk
+        id: upload_release_apk
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload generated offline databases
         id: upload_database_bundle
-        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
+        if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.assemble_release_apk.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: offline-database-bundle
@@ -285,7 +313,7 @@ jobs:
       # Keep the reusable CI release tag pointed at the exact commit whose assets passed validation.
       - name: Update CI release tag
         id: update_ci_release_tag
-        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
+        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' && (steps.persist_real_assets.outcome == 'success' || steps.persist_real_assets.outcome == 'skipped') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -311,7 +339,7 @@ jobs:
           name: Find Your Train — Latest CI Build
           body: |
             Automated prerelease generated after the required database verification,
-            JVM unit tests, debug APK build, release AAB build, and artifact uploads passed.
+            JVM unit tests, debug APK build, signed release APK/AAB builds, and artifact uploads passed.
 
             Source branch: ${{ github.ref_name }}
             Commit: ${{ steps.update_ci_release_tag.outputs.release_sha }}
@@ -323,6 +351,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/bundle/release/app-release.aab
             dist/db/timetable.db.gz
             dist/db/towers.db.gz
@@ -346,4 +375,3 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-        continue-on-error: true
