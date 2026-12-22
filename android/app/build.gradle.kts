@@ -22,6 +22,20 @@ val supabasePublishableKeyForBuild = providers.environmentVariable("SUPABASE_ANO
     .orElse(providers.gradleProperty("SUPABASE_ANON_KEY"))
     .getOrElse("")
 
+// Release signing is optional. CI decodes KEYSTORE_BASE64 into KEYSTORE_PATH;
+// when any signing input is missing, the release bundle is intentionally unsigned.
+val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
+val releaseKeystoreFile = releaseKeystorePath
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+val releaseStorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+val hasReleaseSigning = releaseKeystoreFile?.isFile == true &&
+    !releaseStorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
+
 android {
     namespace = "com.findyourtrain.app"
     compileSdk = 35
@@ -43,8 +57,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = releaseKeystoreFile!!
+                storePassword = releaseStorePassword!!
+                keyAlias = releaseKeyAlias!!
+                keyPassword = releaseKeyPassword!!
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
