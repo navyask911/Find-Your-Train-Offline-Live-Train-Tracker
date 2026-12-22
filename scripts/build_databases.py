@@ -1617,6 +1617,7 @@ def main() -> int:
         "--crowdsourced-pings",
         type=Path,
         nargs="+",
+        action="extend",
         default=[],
         help="Optional Supabase train_pings CSV/JSON export(s); repeat observations are mapped to schedule segments.",
     )
