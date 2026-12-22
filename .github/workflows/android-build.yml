@@ -368,10 +368,32 @@ jobs:
           # This opt-in explicitly enables the emulator's software TCG CPU backend.
           ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -wipe-data -memory 4096
           script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Capture emulator logcat on FTS5 failure
+        if: failure()
+        run: |
+          adb logcat -d -v threadtime > "${RUNNER_TEMP}/fts5-logcat.txt" || true
+          ls -la "${RUNNER_TEMP}/fts5-logcat.txt" || true
+
+      - name: Upload FTS5 logcat artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fts5-logcat
+          path: ${{ runner.temp }}/fts5-logcat.txt
+          if-no-files-found: warn
+
+      - name: Upload FTS5 test report artifact
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fts5-test-report
+          path: android/app/build/reports/androidTests/connected/debug/
+          if-no-files-found: warn
