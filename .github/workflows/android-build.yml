@@ -2,7 +2,7 @@ name: Android Debug APK and Release AAB
 
 on:
   push:
-    branches: [main]
+    branches: [main, build/android-offline-release]
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -15,8 +15,12 @@ permissions:
 
 jobs:
   build:
-    name: Test and assemble debug APK
+    name: Test, assemble debug APK and release AAB
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
     timeout-minutes: 60
     environment:
       name: github-pages
@@ -174,6 +178,7 @@ jobs:
 
       # Preserve downloadable outputs even if the later emulator runtime is unavailable.
       - name: Upload app-debug.apk
+        id: upload_debug_apk
         if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
@@ -183,6 +188,7 @@ jobs:
           retention-days: 30
 
       - name: Upload app-release.aab
+        id: upload_release_aab
         if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
@@ -192,6 +198,7 @@ jobs:
           retention-days: 30
 
       - name: Upload generated offline databases
+        id: upload_database_bundle
         if: ${{ always() && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
@@ -204,6 +211,50 @@ jobs:
             dist/db/manifest.json
           if-no-files-found: error
           retention-days: 30
+
+      # Keep the reusable CI release tag pointed at the exact commit whose assets passed validation.
+      - name: Update CI release tag
+        id: update_ci_release_tag
+        if: ${{ always() && github.event_name == 'push' && steps.verify_databases.outcome == 'success' && steps.jvm_tests.outcome == 'success' && steps.assemble_debug.outcome == 'success' && steps.bundle_release.outcome == 'success' && steps.upload_debug_apk.outcome == 'success' && steps.upload_release_aab.outcome == 'success' && steps.upload_database_bundle.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/ci-latest" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/ci-latest" \
+              -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/ci-latest" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          echo "CI release tag now points to $GITHUB_SHA."
+
+      - name: Publish or update CI GitHub Release
+        id: publish_ci_release
+        if: ${{ always() && steps.update_ci_release_tag.outcome == 'success' }}
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ci-latest
+          target_commitish: ${{ github.sha }}
+          name: Find Your Train — Latest CI Build
+          body: |
+            Automated prerelease generated after the required database verification,
+            JVM unit tests, debug APK build, release AAB build, and artifact uploads passed.
+
+            Source branch: ${{ github.ref_name }}
+            Commit: ${{ github.sha }}
+
+            This is a CI prerelease, not a store-ready production release.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+            dist/db/timetable.db.gz
+            dist/db/towers.db.gz
+            dist/db/manifest.json
 
       - name: Run bundled SQLite FTS5 instrumentation test
         uses: reactivecircus/android-emulator-runner@v2
