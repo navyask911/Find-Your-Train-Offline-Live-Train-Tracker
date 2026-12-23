@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">出発日</string>
     <string name="chart_prepared_departure_time">出発時刻</string>
     <string name="chart_prepared_fallback_label">保存した旅程</string>
+    <string name="live_track_no_train_selected">列車が選択されていません</string>
+    <string name="live_track_search_train">列車を検索</string>
 </resources>

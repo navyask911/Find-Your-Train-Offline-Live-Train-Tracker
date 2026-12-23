@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Tanggal keberangkatan</string>
     <string name="chart_prepared_departure_time">Waktu keberangkatan</string>
     <string name="chart_prepared_fallback_label">Perjalanan tersimpan</string>
+    <string name="live_track_no_train_selected">Belum ada kereta yang dipilih</string>
+    <string name="live_track_search_train">Cari kereta</string>
 </resources>
