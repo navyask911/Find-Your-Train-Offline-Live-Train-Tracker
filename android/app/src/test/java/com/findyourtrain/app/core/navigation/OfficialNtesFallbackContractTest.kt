@@ -27,12 +27,8 @@ class OfficialNtesFallbackContractTest {
 
         listOf(searchSource, browserSource).forEach { source ->
             assertFalse(
-                "Search and fallback sources must not import Android WebView.",
-                source.contains("android.webkit.WebView")
-            )
-            assertFalse(
-                "Search and fallback sources must not instantiate WebView.",
-                Regex("""\\bWebView\\s*\\(""").containsMatchIn(source)
+                "Search and fallback sources must not introduce WebView.",
+                source.contains("WebView")
             )
             assertFalse(
                 "Search and fallback sources must not introduce iframe markup.",
