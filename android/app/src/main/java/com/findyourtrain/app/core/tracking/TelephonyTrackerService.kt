@@ -326,6 +326,8 @@ class TelephonyTrackerService : Service() {
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
+                val wasTrackingSameTrain = _state.value.isTracking &&
+                    _state.value.trainNo == requestedTrainNo
                 if (activeAlarmSessionKey?.trainNo?.let { it != requestedTrainNo } == true) {
                     clearDestinationAlarmSession()
                 }
@@ -343,7 +345,12 @@ class TelephonyTrackerService : Service() {
                 )
                 _destinationAlarmArmedState.value = destinationAlarmStateHolder?.isArmed?.value == true
 
-                val restoreAlarmSession = intent.getBooleanExtra(EXTRA_RESTORE_ALARM_SESSION, false)
+                // If the process was recreated while this train's session was persisted,
+                // restore its last armed/disarmed choice even when the UI starts the service
+                // before Android delivers a null-intent sticky restart.
+                val hasPersistedSession = destinationAlarmPreferences.activeSessionForTrain(activeTrainNo) != null
+                val restoreAlarmSession = intent.getBooleanExtra(EXTRA_RESTORE_ALARM_SESSION, false) ||
+                    (!wasTrackingSameTrain && hasPersistedSession)
                 if (restoreAlarmSession) {
                     val restoredAlarm = if (destinationAlarmStateHolder?.isArmed?.value == true) {
                         destinationAlarmPreferences.readAlarmConfig(sessionKey)
