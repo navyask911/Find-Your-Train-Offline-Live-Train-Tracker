@@ -135,6 +135,7 @@ class TrainPingRepository(context: Context) {
     }
 
     suspend fun clearPending() = mutex.withLock { dao.clearOutbox() }
+    suspend fun stripPendingGpsCoordinates() = mutex.withLock { dao.stripGpsCoordinates() }
 
     private fun TrainPingObservationStateEntity.toAdmissionState() = PingAdmissionState(
         lastCid = lastCid,
