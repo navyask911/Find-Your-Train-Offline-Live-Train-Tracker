@@ -2616,7 +2616,7 @@ def main() -> int:
     parser.add_argument(
         "--copy-assets-dir",
         type=Path,
-        help="Optional Android assets directory to copy uncompressed timetable.db & towers.db into",
+        help="Optional Android assets directory to copy timetable.db, towers.db and rail_corridor.bin into.",
     )
     parser.add_argument("--version", type=int, default=202613, help="Integer version (e.g. YYYYMM)")
     parser.add_argument(
