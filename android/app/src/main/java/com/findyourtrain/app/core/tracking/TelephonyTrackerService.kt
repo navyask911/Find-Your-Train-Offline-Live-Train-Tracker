@@ -263,6 +263,7 @@ class TelephonyTrackerService : Service() {
                 PingSyncScheduler.cancelPending(applicationContext)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
+                return START_NOT_STICKY
             }
 
             ACTION_MANUAL_REPORT -> {
