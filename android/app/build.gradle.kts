@@ -10,6 +10,19 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Room 2.8.5 schema-bundle serializers require kotlinx.serialization 1.8.1+.
+// Keep the isolated KSP processor classpath aligned with Room's published runtime
+// instead of allowing an older transitive serializer API to win resolution.
+val roomSchemaSerializationVersion = "1.8.1"
+configurations.matching { it.name.startsWith("ksp") }.configureEach {
+    resolutionStrategy.force(
+        "org.jetbrains.kotlinx:kotlinx-serialization-core:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:$roomSchemaSerializationVersion"
+    )
+}
+
 // Supabase publishable keys are intended for client-side use. Never pass a
 // Supabase secret/service-role key through these BuildConfig fields.
 fun String.asBuildConfigLiteral(): String {
