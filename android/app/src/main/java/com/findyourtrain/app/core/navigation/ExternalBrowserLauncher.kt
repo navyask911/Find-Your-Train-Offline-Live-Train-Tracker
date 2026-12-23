@@ -8,11 +8,30 @@ import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 
 /**
- * Opens official railway pages in the external browser's Custom Tab.
- * The page is never hosted in an app WebView, scraped, or modified.
+ * Launches official railway pages outside the app.
  */
 object ExternalBrowserLauncher {
-    const val OFFICIAL_NTES_URL = "https://enquiry.indianrail.gov.in/mntes/"
+    const val OFFICIAL_NTES_URL = "https://enquiry.indianrail.gov.in/ntes/"
+
+    /**
+     * Opens the fixed NTES landing page in an external browser with ACTION_VIEW.
+     * Search text and personal identifiers are never appended to this URL.
+     */
+    fun openOfficialNtes(context: Context): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_NTES_URL)).apply {
+            if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        }
+    }
 
     fun open(context: Context, url: String): Boolean {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
