@@ -99,6 +99,8 @@ class TelephonyTrackerService : Service() {
     private var lastHandoffTower: TowerLocation? = null
     private var lastHandoffTowerAtMs: Long = 0L
     private var lastHandoffObservationAtMs: Long = 0L
+    private var lastHandoffTransitionSpeedKmh: Double? = null
+    private var lastHandoffTransitionAtMs: Long = 0L
     private val supabaseSyncClient = SupabaseSyncClient()
     private lateinit var verifiedTowerCacheDb: VerifiedTowerCacheDatabase
     private lateinit var pingRepository: TrainPingRepository
@@ -122,6 +124,7 @@ class TelephonyTrackerService : Service() {
     @Volatile private var shareLiveStatusEnabled: Boolean = false
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
+    private var lastGpsCorridorDistanceMeters: Double? = null
     private var lastGpsTimestampMs: Long = 0L
     @Volatile private var lastGpsSampleTimestampMs: Long = 0L
     @Volatile private var lastMatureTowerVerificationRequestedAtMs: Long = 0L
@@ -276,6 +279,7 @@ class TelephonyTrackerService : Service() {
                 matureTowerVerificationTimeoutJob = null
                 lastGpsLatitude = null
                 lastGpsLongitude = null
+                lastGpsCorridorDistanceMeters = null
                 lastCellMetadata = null
                 lastCellMetadataTimestampMs = 0L
                 resetHandoffTracking()
@@ -532,7 +536,9 @@ class TelephonyTrackerService : Service() {
                         latitude = null,
                         longitude = null,
                         verifiedSampleCount = null,
-                        driftVerification = false
+                        driftVerification = false,
+                        impliedSpeedKmh = impliedSpeedForPing(now),
+                        corridorDistanceMeters = null
                     )
                 }
                 return@launch
@@ -543,6 +549,7 @@ class TelephonyTrackerService : Service() {
             val acceptedLongitude = snap.longitude
             lastGpsLatitude = acceptedLatitude
             lastGpsLongitude = acceptedLongitude
+            lastGpsCorridorDistanceMeters = snap.distanceMeters
 
             val metadata = lastCellMetadata
             val cachedTower = metadata?.let {
@@ -580,7 +587,9 @@ class TelephonyTrackerService : Service() {
                     latitude = acceptedLatitude,
                     longitude = acceptedLongitude,
                     verifiedSampleCount = cachedTower?.sampleCount,
-                    driftVerification = divergesFromCache
+                    driftVerification = divergesFromCache,
+                    impliedSpeedKmh = impliedSpeedForPing(now),
+                    corridorDistanceMeters = snap.distanceMeters
                 )
             }
 
@@ -698,12 +707,18 @@ class TelephonyTrackerService : Service() {
         val previousTower = lastHandoffTower
         val usableCurrentTower = currentTower?.takeIf { it.hasValidCoordinates }
 
-        if (changedCell && previousTower != null && usableCurrentTower != null) {
-            handoffSpeedEstimator.recordTransition(
-                lastTower = previousTower,
-                currentTower = usableCurrentTower,
-                elapsedMs = observedAtMs - lastHandoffTowerAtMs
-            )
+        if (changedCell) {
+            val elapsedMs = observedAtMs - lastHandoffTowerAtMs
+            val rawSpeedKmh = if (previousTower != null && usableCurrentTower != null) {
+                handoffSpeedEstimator.computeSpeed(previousTower, usableCurrentTower, elapsedMs)
+            } else null
+            // The UI median is clamped for display; admission checks the raw transition
+            // so a >160 km/h spike cannot be hidden by that clamp.
+            lastHandoffTransitionSpeedKmh = rawSpeedKmh
+            lastHandoffTransitionAtMs = observedAtMs
+            if (rawSpeedKmh != null) {
+                handoffSpeedEstimator.recordTransition(previousTower!!, usableCurrentTower!!, elapsedMs)
+            }
         }
 
         lastHandoffCellId = cellId
@@ -719,6 +734,15 @@ class TelephonyTrackerService : Service() {
         }
     }
 
+    private fun impliedSpeedForPing(observedAtMs: Long): Double? {
+        val ageMs = observedAtMs - lastHandoffTransitionAtMs
+        return if (lastHandoffTransitionAtMs > 0L && ageMs in 0L..90_000L) {
+            lastHandoffTransitionSpeedKmh
+        } else {
+            handoffSpeedEstimator.smoothedSpeedKmh
+        }
+    }
+
     @Synchronized
     private fun resetHandoffTracking() {
         handoffSpeedEstimator.reset()
@@ -726,6 +750,8 @@ class TelephonyTrackerService : Service() {
         lastHandoffTower = null
         lastHandoffTowerAtMs = 0L
         lastHandoffObservationAtMs = 0L
+        lastHandoffTransitionSpeedKmh = null
+        lastHandoffTransitionAtMs = 0L
     }
 
     private fun handleCellInfoList(cells: List<CellInfo>) {
@@ -775,18 +801,21 @@ class TelephonyTrackerService : Service() {
             if (shouldSampleGps) registerLocationListener() else stopGpsSampling()
 
             if (shareLiveStatusEnabled) {
-                val metadataFresh = System.currentTimeMillis() - lastCellMetadataTimestampMs in 0L..90_000L
+                val pingObservedAtMs = System.currentTimeMillis()
+                val metadataFresh = pingObservedAtMs - lastCellMetadataTimestampMs in 0L..90_000L
                 if (metadataFresh) {
                     pingRepository.recordObservation(
                         trainNo = activeTrainNo,
                         cid = metadata.cid,
                         lac = metadata.lac,
                         mnc = metadata.mnc,
-                        observedAtMs = System.currentTimeMillis(),
+                        observedAtMs = pingObservedAtMs,
                         latitude = if (gpsIsFresh) lastGpsLatitude else null,
                         longitude = if (gpsIsFresh) lastGpsLongitude else null,
                         verifiedSampleCount = verifiedTower?.sampleCount,
-                        driftVerification = gpsDiverges
+                        driftVerification = gpsDiverges,
+                        impliedSpeedKmh = impliedSpeedForPing(pingObservedAtMs),
+                        corridorDistanceMeters = if (gpsIsFresh) lastGpsCorridorDistanceMeters else null
                     )
                 }
             }

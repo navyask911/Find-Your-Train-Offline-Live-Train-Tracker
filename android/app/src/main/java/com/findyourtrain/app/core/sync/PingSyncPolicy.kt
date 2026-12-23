@@ -219,3 +219,32 @@ object PingAdmissionPolicy {
         )
     }
 }
+
+
+/** Last local guard before a train ping can enter the durable upload outbox. */
+object TrainPingSanityPolicy {
+    const val MAX_SPEED_KMH = 160.0
+    const val MAX_CORRIDOR_DISTANCE_METERS = 200.0
+
+    fun rejectionReason(
+        impliedSpeedKmh: Double?,
+        latitude: Double?,
+        longitude: Double?,
+        corridorDistanceMeters: Double?
+    ): String? {
+        if (impliedSpeedKmh != null &&
+            (!impliedSpeedKmh.isFinite() || impliedSpeedKmh < 0.0 || impliedSpeedKmh > MAX_SPEED_KMH)
+        ) return "speed_out_of_range"
+
+        // A null/null pair is an intentional Cell-ID-only observation.
+        if (latitude == null && longitude == null) return null
+        if (latitude == null || longitude == null) return "invalid_coordinate_pair"
+        if (!latitude.isFinite() || !longitude.isFinite() ||
+            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        ) return "outside_route_corridor"
+        if (corridorDistanceMeters == null || !corridorDistanceMeters.isFinite() ||
+            corridorDistanceMeters < 0.0 || corridorDistanceMeters > MAX_CORRIDOR_DISTANCE_METERS
+        ) return "outside_route_corridor"
+        return null
+    }
+}

@@ -1,6 +1,7 @@
 package com.findyourtrain.app.core.sync
 
 import android.content.Context
+import android.util.Log
 import androidx.room.withTransaction
 import com.findyourtrain.app.core.util.UserSettingsStore
 import com.findyourtrain.app.core.work.PingSyncScheduler
@@ -47,11 +48,25 @@ class TrainPingRepository(context: Context) {
         latitude: Double?,
         longitude: Double?,
         verifiedSampleCount: Int?,
-        driftVerification: Boolean
+        driftVerification: Boolean,
+        impliedSpeedKmh: Double? = null,
+        corridorDistanceMeters: Double? = null
     ): Boolean = mutex.withLock {
         if (trainNo !in 1..99_999) return@withLock false
         val mode = PingSyncMode.fromKey(UserSettingsStore(appContext).load().pingSyncMode)
         if (mode == PingSyncMode.OFF) return@withLock false
+
+        val rejection = TrainPingSanityPolicy.rejectionReason(
+            impliedSpeedKmh = impliedSpeedKmh,
+            latitude = latitude,
+            longitude = longitude,
+            corridorDistanceMeters = corridorDistanceMeters
+        )
+        if (rejection != null) {
+            // Reject locally before updating admission state or inserting an outbox row.
+            Log.w(TAG, "Rejected train ping locally ($rejection); it was not enqueued.")
+            return@withLock false
+        }
 
         val trainNoText = trainNo.toString()
         // Admission state and its outbox row must commit together. Otherwise a
@@ -141,6 +156,7 @@ class TrainPingRepository(context: Context) {
     )
 
     companion object {
+        private const val TAG = "TrainPingRepository"
         const val NORMAL_BATCH_THRESHOLD = 20
         const val URGENT_BATCH_THRESHOLD = 500
         const val MAX_PENDING_ROWS = 500
