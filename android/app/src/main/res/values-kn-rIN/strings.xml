@@ -96,4 +96,8 @@
     <string name="station_board_loading">ನಿರ್ಗಮನಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="station_board_empty">ಮುಂದಿನ 6 ಗಂಟೆಗಳಲ್ಲಿ ಯಾವುದೇ ರೈಲು ನಿರ್ಗಮನವಿಲ್ಲ.</string>
     <string name="station_board_platform">ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ %1$s</string>
+    <string name="stop_halt_origin">ಆರಂಭಿಕ ನಿಲ್ದಾಣ</string>
+    <string name="stop_halt_terminus">ಕೊನೆಯ ನಿಲ್ದಾಣ</string>
+    <string name="stop_halt_pass_through">ನಿಲುಗಡೆಯಿಲ್ಲದೆ ಹಾದುಹೋಗುವುದು</string>
+    <string name="stop_halt_duration">%1$d ನಿಮಿಷಗಳ ನಿಲುಗಡೆ</string>
 </resources>

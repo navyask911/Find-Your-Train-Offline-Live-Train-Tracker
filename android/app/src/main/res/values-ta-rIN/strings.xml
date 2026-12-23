@@ -96,4 +96,8 @@
     <string name="station_board_loading">புறப்பாடுகள் ஏற்றப்படுகின்றன…</string>
     <string name="station_board_empty">அடுத்த 6 மணி நேரத்தில் புறப்பாடுகள் இல்லை.</string>
     <string name="station_board_platform">நடைமேடை %1$s</string>
+    <string name="stop_halt_origin">தொடக்க நிலையம்</string>
+    <string name="stop_halt_terminus">இறுதி நிலையம்</string>
+    <string name="stop_halt_pass_through">நிற்காமல் கடந்து செல்லும்</string>
+    <string name="stop_halt_duration">%1$d நிமிட நிறுத்தம்</string>
 </resources>

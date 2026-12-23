@@ -96,4 +96,8 @@
     <string name="station_board_loading">جارٍ تحميل المغادرات…</string>
     <string name="station_board_empty">لا توجد مغادرات خلال الساعات الست القادمة.</string>
     <string name="station_board_platform">الرصيف %1$s</string>
+    <string name="stop_halt_origin">محطة الانطلاق</string>
+    <string name="stop_halt_terminus">المحطة النهائية</string>
+    <string name="stop_halt_pass_through">مرور فقط</string>
+    <string name="stop_halt_duration">توقف %1$d دقيقة</string>
 </resources>

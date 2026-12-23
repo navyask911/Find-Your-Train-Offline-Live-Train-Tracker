@@ -96,4 +96,8 @@
     <string name="station_board_loading">Kalkışlar yükleniyor…</string>
     <string name="station_board_empty">Önümüzdeki 6 saat içinde kalkış yok.</string>
     <string name="station_board_platform">Peron %1$s</string>
+    <string name="stop_halt_origin">Başlangıç istasyonu</string>
+    <string name="stop_halt_terminus">Son istasyon</string>
+    <string name="stop_halt_pass_through">Durmadan geçiş</string>
+    <string name="stop_halt_duration">%1$d dk duraklama</string>
 </resources>

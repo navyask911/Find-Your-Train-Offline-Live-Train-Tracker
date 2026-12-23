@@ -96,4 +96,8 @@
     <string name="station_board_loading">బయలుదేరే సమయాలు లోడ్ అవుతున్నాయి…</string>
     <string name="station_board_empty">తదుపరి 6 గంటల్లో రైళ్లు లేవు.</string>
     <string name="station_board_platform">ప్లాట్‌ఫారమ్ %1$s</string>
+    <string name="stop_halt_origin">ప్రారంభ స్టేషన్</string>
+    <string name="stop_halt_terminus">చివరి స్టేషన్</string>
+    <string name="stop_halt_pass_through">ఆగకుండా వెళ్లడం</string>
+    <string name="stop_halt_duration">%1$d నిమిషాల ఆగింపు</string>
 </resources>

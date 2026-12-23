@@ -96,4 +96,8 @@
     <string name="station_board_loading">출발 정보를 불러오는 중…</string>
     <string name="station_board_empty">향후 6시간 내 출발 열차가 없습니다.</string>
     <string name="station_board_platform">승강장 %1$s</string>
+    <string name="stop_halt_origin">출발역</string>
+    <string name="stop_halt_terminus">종착역</string>
+    <string name="stop_halt_pass_through">무정차 통과</string>
+    <string name="stop_halt_duration">%1$d분 정차</string>
 </resources>

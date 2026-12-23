@@ -96,4 +96,8 @@
     <string name="station_board_loading">प्रस्थान लोड हो रहे हैं…</string>
     <string name="station_board_empty">अगले 6 घंटों में कोई ट्रेन रवाना नहीं होगी।</string>
     <string name="station_board_platform">प्लेटफ़ॉर्म %1$s</string>
+    <string name="stop_halt_origin">प्रारंभिक स्टेशन</string>
+    <string name="stop_halt_terminus">अंतिम स्टेशन</string>
+    <string name="stop_halt_pass_through">बिना रुके गुजरना</string>
+    <string name="stop_halt_duration">%1$d मिनट ठहराव</string>
 </resources>

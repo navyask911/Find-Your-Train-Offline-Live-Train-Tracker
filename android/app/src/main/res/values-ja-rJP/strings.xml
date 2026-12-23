@@ -96,4 +96,8 @@
     <string name="station_board_loading">発車情報を読み込み中…</string>
     <string name="station_board_empty">今後6時間以内に発車する列車はありません。</string>
     <string name="station_board_platform">番線 %1$s</string>
+    <string name="stop_halt_origin">始発駅</string>
+    <string name="stop_halt_terminus">終着駅</string>
+    <string name="stop_halt_pass_through">通過</string>
+    <string name="stop_halt_duration">%1$d分停車</string>
 </resources>

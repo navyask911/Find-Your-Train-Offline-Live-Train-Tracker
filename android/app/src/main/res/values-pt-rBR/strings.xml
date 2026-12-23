@@ -96,4 +96,8 @@
     <string name="station_board_loading">Carregando partidas…</string>
     <string name="station_board_empty">Não há partidas nas próximas 6 horas.</string>
     <string name="station_board_platform">Plataforma %1$s</string>
+    <string name="stop_halt_origin">Estação de origem</string>
+    <string name="stop_halt_terminus">Estação terminal</string>
+    <string name="stop_halt_pass_through">Passagem sem parada</string>
+    <string name="stop_halt_duration">Parada de %1$d min</string>
 </resources>

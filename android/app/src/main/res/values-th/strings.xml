@@ -96,4 +96,8 @@
     <string name="station_board_loading">กำลังโหลดขบวนรถ…</string>
     <string name="station_board_empty">ไม่มีขบวนรถออกใน 6 ชั่วโมงข้างหน้า</string>
     <string name="station_board_platform">ชานชาลา %1$s</string>
+    <string name="stop_halt_origin">สถานีต้นทาง</string>
+    <string name="stop_halt_terminus">สถานีปลายทาง</string>
+    <string name="stop_halt_pass_through">ผ่านโดยไม่จอด</string>
+    <string name="stop_halt_duration">จอด %1$d นาที</string>
 </resources>

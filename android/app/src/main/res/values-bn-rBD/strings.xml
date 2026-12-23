@@ -96,4 +96,8 @@
     <string name="station_board_loading">যাত্রার তথ্য লোড হচ্ছে…</string>
     <string name="station_board_empty">আগামী ৬ ঘণ্টায় কোনো ট্রেন ছাড়বে না।</string>
     <string name="station_board_platform">প্ল্যাটফর্ম %1$s</string>
+    <string name="stop_halt_origin">শুরুর স্টেশন</string>
+    <string name="stop_halt_terminus">শেষ স্টেশন</string>
+    <string name="stop_halt_pass_through">শুধু অতিক্রম</string>
+    <string name="stop_halt_duration">%1$d মিনিট বিরতি</string>
 </resources>

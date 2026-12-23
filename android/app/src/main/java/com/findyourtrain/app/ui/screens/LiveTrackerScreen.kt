@@ -83,6 +83,8 @@ import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.PlatformDataEntity
 import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.StopWithStationRow
+import com.findyourtrain.app.data.timetable.StopHaltCalculator
+import com.findyourtrain.app.data.timetable.StopHaltType
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
@@ -1116,6 +1118,22 @@ private fun LiveTrackerContent(
         // interpolated along the current station segment and auto-scrolls with the source.
         itemsIndexed(visibleStopIndices, key = { _, stopIndex -> stops[stopIndex].stopSeq }) { visibleIndex, stopIndex ->
             val stop = stops[stopIndex]
+            val halt = StopHaltCalculator.calculate(
+                arrivalTime = stop.arrivalMin.takeIf { it >= 0 }?.let(PlatformConsensus::formatMinutes),
+                departureTime = stop.departureMin.takeIf { it >= 0 }?.let(PlatformConsensus::formatMinutes),
+                isOrigin = stopIndex == 0,
+                isTerminus = stopIndex == stops.lastIndex
+            )
+            val haltLabel = when (halt?.type) {
+                StopHaltType.ORIGIN -> context.getString(R.string.stop_halt_origin)
+                StopHaltType.TERMINUS -> context.getString(R.string.stop_halt_terminus)
+                StopHaltType.PASS_THROUGH -> context.getString(R.string.stop_halt_pass_through)
+                StopHaltType.HALT -> context.getString(
+                    R.string.stop_halt_duration,
+                    halt?.durationMinutes ?: 0
+                )
+                null -> null
+            }
             val passed = stopIndex < currentSegmentStartIndex
             val current = stopIndex == currentSegmentStartIndex
             val trust = PlatformConsensus.evaluateBadge(
@@ -1209,6 +1227,27 @@ private fun LiveTrackerContent(
                             fontWeight = FontWeight.SemiBold,
                             color = if (passed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                         )
+                        if (haltLabel != null) {
+                            val haltColor = when (halt?.type) {
+                                StopHaltType.ORIGIN -> MaterialTheme.colorScheme.primaryContainer
+                                StopHaltType.TERMINUS -> MaterialTheme.colorScheme.tertiaryContainer
+                                StopHaltType.PASS_THROUGH -> MaterialTheme.colorScheme.surfaceVariant
+                                StopHaltType.HALT -> MaterialTheme.colorScheme.secondaryContainer
+                                null -> MaterialTheme.colorScheme.surfaceVariant
+                            }
+                            Surface(
+                                color = haltColor,
+                                shape = RoundedCornerShape(50.dp)
+                            ) {
+                                Text(
+                                    text = haltLabel,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                         Text(
                             text = "Day ${dayOffset + 1} – $dateLabel · ${stop.distanceKm.toInt()} km",
                             style = MaterialTheme.typography.labelSmall,
