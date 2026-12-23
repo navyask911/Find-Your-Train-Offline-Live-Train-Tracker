@@ -96,6 +96,8 @@ class TelephonyTrackerService : Service() {
     private val supabaseSyncClient = SupabaseSyncClient()
     private lateinit var verifiedTowerCacheDb: VerifiedTowerCacheDatabase
     private lateinit var pingRepository: TrainPingRepository
+    private lateinit var railGeometryAssetLoader: RailGeometryAssetLoader
+    private var railGeometryUnavailableLogged: Boolean = false
 
     private lateinit var telephonyManager: TelephonyManager
     private lateinit var towersDb: TowersDatabase
@@ -185,6 +187,7 @@ class TelephonyTrackerService : Service() {
         towersDb = TowersDatabase.getInstance(applicationContext)
         timetableDb = TimetableDatabase.getInstance(applicationContext)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        railGeometryAssetLoader = RailGeometryAssetLoader(applicationContext)
         verifiedTowerCacheDb = VerifiedTowerCacheDatabase.getInstance(applicationContext)
         pingRepository = TrainPingRepository(applicationContext)
         createNotificationChannels()
@@ -267,6 +270,7 @@ class TelephonyTrackerService : Service() {
                 matureTowerVerificationTimeoutJob = null
                 lastGpsLatitude = null
                 lastGpsLongitude = null
+                railGeometryUnavailableLogged = false
                 lastKnownKm = 0.0
 
                 val hasLocationPermission =
@@ -474,31 +478,78 @@ class TelephonyTrackerService : Service() {
 
     private fun handleGpsLocation(location: Location) {
         val now = System.currentTimeMillis()
-        // Record every GPS sample, including fixes that cannot be matched to a
-        // route, so the mature-tower verifier remains bounded rather than retrying.
+        // Count every sample for the bounded verifier, but do not trust or upload
+        // coordinates until real bundled HOT/OSM rail geometry accepts the fix.
         lastGpsSampleTimestampMs = now
         matureTowerVerificationTimeoutJob?.cancel()
         matureTowerVerificationTimeoutJob = null
-        lastGpsLatitude = location.latitude
-        lastGpsLongitude = location.longitude
+
         serviceScope.launch {
+            val snap = try {
+                railGeometryAssetLoader.matcherFor(location.latitude, location.longitude)
+                    ?.snapToNearestSegment(location.latitude, location.longitude)
+            } catch (exception: Exception) {
+                if (!railGeometryUnavailableLogged) {
+                    Log.e(TAG, "Bundled HOT/OSM rail geometry is unavailable; GPS coordinates are withheld.", exception)
+                    railGeometryUnavailableLogged = true
+                }
+                null
+            }
+
+            if (snap == null || snap.distanceMeters > RailMapMatcher.DEFAULT_CORRIDOR_METERS) {
+                if (!railGeometryUnavailableLogged) {
+                    val distance = snap?.distanceMeters
+                    Log.i(
+                        TAG,
+                        if (distance == null) {
+                            "Rejected GPS sample locally: no nearby bundled railway geometry is available."
+                        } else {
+                            "Rejected GPS sample locally: nearest railway segment is " + distance.toInt() + " m away."
+                        }
+                    )
+                    railGeometryUnavailableLogged = true
+                }
+
+                // Preserve consented Cell-ID-only observations. The rejected
+                // GPS fix contributes no latitude/longitude to the upload queue.
+                val rejectedMetadata = lastCellMetadata
+                if (shareLiveStatusEnabled && rejectedMetadata != null) {
+                    pingRepository.recordObservation(
+                        trainNo = activeTrainNo,
+                        cid = rejectedMetadata.cid,
+                        lac = rejectedMetadata.lac,
+                        mnc = rejectedMetadata.mnc,
+                        observedAtMs = now,
+                        latitude = null,
+                        longitude = null,
+                        verifiedSampleCount = null,
+                        driftVerification = false
+                    )
+                }
+                return@launch
+            }
+
+            railGeometryUnavailableLogged = false
+            val acceptedLatitude = snap.latitude
+            val acceptedLongitude = snap.longitude
+            lastGpsLatitude = acceptedLatitude
+            lastGpsLongitude = acceptedLongitude
+
             val metadata = lastCellMetadata
             val cachedTower = metadata?.let {
                 verifiedTowerCacheDb.dao().lookup(it.cid.toLong(), it.lac, it.mnc)
-            }
-            val routeTower = metadata?.let {
-                towersDb.dao().lookupTower(it.cid, it.lac, it.mnc)
             }
             val syncMode = PingSyncMode.fromKey(
                 com.findyourtrain.app.core.util.UserSettingsStore(applicationContext).load().pingSyncMode
             )
             val divergesFromCache = cachedTower != null &&
                 PingAdmissionPolicy.distanceMeters(
-                    location.latitude,
-                    location.longitude,
+                    acceptedLatitude,
+                    acceptedLongitude,
                     cachedTower.latitude,
                     cachedTower.longitude
                 ) > syncMode.policy().gpsDivergenceRadiusMeters
+
             // Mature towers use one bounded verification fix. Even when drift is
             // detected, stop continuous updates; the outbox records the drift and
             // the periodic checker schedules the next verification window.
@@ -507,8 +558,9 @@ class TelephonyTrackerService : Service() {
                     PingAdmissionPolicy.shouldSampleGps(cachedTower.sampleCount, syncMode)
             if (shouldKeepSampling) registerLocationListener() else stopGpsSampling()
 
-            // The ping queue receives only cell identity + an optional, filtered GPS
-            // observation. It has no access to user_data.db, PNR, or journey fields.
+            // Only corridor-accepted and snapped GPS coordinates can enter the
+            // live ping outbox. The repository still receives cell-only rows when
+            // GPS is rejected or absent; no PNR/journey data is exposed here.
             if (shareLiveStatusEnabled && metadata != null) {
                 pingRepository.recordObservation(
                     trainNo = activeTrainNo,
@@ -516,16 +568,16 @@ class TelephonyTrackerService : Service() {
                     lac = metadata.lac,
                     mnc = metadata.mnc,
                     observedAtMs = now,
-                    latitude = location.latitude,
-                    longitude = location.longitude,
+                    latitude = acceptedLatitude,
+                    longitude = acceptedLongitude,
                     verifiedSampleCount = cachedTower?.sampleCount,
                     driftVerification = divergesFromCache
                 )
             }
 
             val match = HybridLocationMatcher.snapToRoute(
-                latitude = location.latitude,
-                longitude = location.longitude,
+                latitude = acceptedLatitude,
+                longitude = acceptedLongitude,
                 route = routePoints
             )
             val validRouteStops = routePoints.filter {
@@ -535,16 +587,16 @@ class TelephonyTrackerService : Service() {
             }
             val nearestRouteStop = validRouteStops.minByOrNull { point ->
                 HybridLocationMatcher.distanceKm(
-                    location.latitude,
-                    location.longitude,
+                    acceptedLatitude,
+                    acceptedLongitude,
                     point.latitude,
                     point.longitude
                 )
             }
             val nearestStopDistance = nearestRouteStop?.let { point ->
                 HybridLocationMatcher.distanceKm(
-                    location.latitude,
-                    location.longitude,
+                    acceptedLatitude,
+                    acceptedLongitude,
                     point.latitude,
                     point.longitude
                 )
@@ -553,8 +605,8 @@ class TelephonyTrackerService : Service() {
                 ?: nearestRouteStop?.takeIf { (nearestStopDistance ?: Double.MAX_VALUE) <= 5.0 }?.distanceKm
                 ?: return@launch
 
-            lastGpsLatitude = location.latitude
-            lastGpsLongitude = location.longitude
+            lastGpsLatitude = acceptedLatitude
+            lastGpsLongitude = acceptedLongitude
             lastGpsTimestampMs = now
             lastLiveLocationTimestampMs = now
             lastKnownKm = resolvedKm.coerceIn(0.0, maxRouteKm)
