@@ -62,5 +62,5 @@
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Trenin İçinde misiniz?</string>
-    <string name="inside_train_desc">GPS'i yalnızca trende yolculuk ederken kullanın. Kapalıyken takip yalnızca baz istasyonlarıyla yapılır ve GPS koordinatları toplanmaz veya yüklenmez; açıkken de demiryolu koridoru ve hız kontrolleri uygulanır.</string>
+    <string name="inside_train_desc">GPS yalnızca tren yolculuğu sırasında kullanılır. Kapalıyken takip yalnızca baz istasyonlarıyla yapılır ve GPS koordinatları toplanmaz veya yüklenmez; açıkken de demiryolu koridoru ve hız kontrolleri uygulanır.</string>
 </resources>
