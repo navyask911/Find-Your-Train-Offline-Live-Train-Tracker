@@ -139,9 +139,11 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_initial_lat is distinct from 12.9015::double precision
-     or v_initial_lon is distinct from 77.6015::double precision then
-    raise exception 'Initial median-coordinate selection expected (12.9015, 77.6015), outlier suppressed; got (%, %).',
+  -- percentile_cont returns binary floating-point values; allow sub-micrometre
+  -- representation noise while still requiring the component-wise median.
+  if pg_catalog.abs(v_initial_lat - 12.9015::double precision) > 0.000001
+     or pg_catalog.abs(v_initial_lon - 77.6015::double precision) > 0.000001 then
+    raise exception 'Initial median-coordinate selection expected approximately (12.9015, 77.6015), outlier suppressed; got (%, %).',
       v_initial_lat, v_initial_lon;
   end if;
 
