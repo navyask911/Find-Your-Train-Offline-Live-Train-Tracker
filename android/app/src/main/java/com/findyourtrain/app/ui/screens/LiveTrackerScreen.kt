@@ -72,6 +72,7 @@ import com.findyourtrain.app.R
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.sync.selectPlatformConsensus
 import com.findyourtrain.app.core.tracking.AlarmMode
+import com.findyourtrain.app.core.tracking.ActiveTrainSelectionPreferences
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
@@ -596,6 +597,8 @@ private fun LiveTrackerContent(
     }
 
     fun startTrackingNow() {
+        // A stale permission callback or Compose effect must not start tracking after Clear.
+        if (ActiveTrainSelectionPreferences(context).readSelection()?.trainNo != trainNo) return
         val target = stops.lastOrNull()
         val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
         val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmedForTrain
