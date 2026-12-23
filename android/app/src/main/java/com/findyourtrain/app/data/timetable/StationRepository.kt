@@ -31,8 +31,10 @@ class StationRepository(private val dao: TimetableDao) {
                 }
                 ftsRows.forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
             }
+            val likePrefix = StationSearchTerms.stationLikeFallbackQuery(variant)
             val fallbackRows = try {
-                dao.searchStationsFallback(variant, limit * 2)
+                if (likePrefix == null) emptyList()
+                else dao.searchStationsFallback(likePrefix, limit * 2)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -127,6 +129,10 @@ object StationSearchTerms {
 
     /** Preserve a numeric train number verbatim for the DAO's bound LIKE query. */
     fun trainLikeQuery(query: String): String? =
+        sanitizeLikeQuery(query).takeIf { it.isNotBlank() }
+
+    /** Preserve short station codes for the DAO's indexed prefix-LIKE fallback. */
+    fun stationLikeFallbackQuery(query: String): String? =
         sanitizeLikeQuery(query).takeIf { it.isNotBlank() }
 
     /**

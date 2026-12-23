@@ -2,7 +2,6 @@ package com.findyourtrain.app.data.timetable
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -87,7 +86,7 @@ class StationSearchPipelineTest {
     fun fts5SanitizerNeutralizesOperatorsAndPunctuation() {
         val sanitized = StationSearchTerms.fts5PrefixQuery("""TK*"^():- OR (MYS-NEAR) AND NOT""")
 
-        assertEquals("tk* AND mys*".replace(" AND ", " AND "), sanitized)
+        assertEquals("tk* AND mys*", sanitized)
         assertFalse(sanitized.contains('"'))
         assertFalse(sanitized.contains('^'))
         assertFalse(sanitized.contains(':'))
@@ -101,7 +100,7 @@ class StationSearchPipelineTest {
     @Test
     fun numericTrainAndShortStationCodeRetainLikePrefixFallbackInputs() {
         assertEquals("12627", StationSearchTerms.trainLikeQuery(" 12627 "))
-        assertEquals("TK", StationSearchTerms.sanitizeLikeQuery("TK"))
+        assertEquals("TK", StationSearchTerms.stationLikeFallbackQuery("TK"))
         assertEquals(listOf("TK", "TUMKUR", "TUMAKURU"), StationSearchTerms.queryVariants("TK"))
         assertEquals("tk*", StationSearchTerms.fts5PrefixQuery("TK"))
     }

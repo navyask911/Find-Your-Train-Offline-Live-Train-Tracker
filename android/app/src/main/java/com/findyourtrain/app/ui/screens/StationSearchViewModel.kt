@@ -3,6 +3,8 @@ package com.findyourtrain.app.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.findyourtrain.app.data.timetable.LatestQuerySearchPipeline
+import com.findyourtrain.app.data.timetable.StationEntity
 import com.findyourtrain.app.data.timetable.StationRepository
 import com.findyourtrain.app.data.timetable.TimetableDao
 import com.findyourtrain.app.data.timetable.TrainEntity
@@ -25,7 +27,7 @@ class StationSearchViewModel(
     private val toQuery = MutableStateFlow("")
     private val _trainQuery = MutableStateFlow("")
     private val trainSearchRevision = MutableStateFlow(0)
-    private val fromSearchPipeline = LatestQuerySearchPipeline(emptyList<com.findyourtrain.app.data.timetable.StationEntity>()) {
+    private val fromSearchPipeline = LatestQuerySearchPipeline(emptyList<StationEntity>()) {
         repository.searchStations(it)
     }
     private val toSearchPipeline = LatestQuerySearchPipeline(emptyList<com.findyourtrain.app.data.timetable.StationEntity>()) {
