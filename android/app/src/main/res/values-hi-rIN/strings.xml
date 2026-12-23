@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">खोज कॉपी हो गई। इसे आधिकारिक NTES पृष्ठ पर पेस्ट करें।</string>
     <string name="search_ntes_clip_label">NTES खोज क्वेरी</string>
     <string name="search_ntes_browser_unavailable">आधिकारिक NTES पृष्ठ खोलने के लिए कोई ब्राउज़र उपलब्ध नहीं है।</string>
+    <string name="learned_towers_title">सीखे गए टावर</string>
+    <string name="learned_towers_count">इस डिवाइस पर संग्रहीत: %1$d</string>
+    <string name="learned_towers_last_learned">अंतिम बार सीखा: %1$s</string>
+    <string name="learned_towers_never">कभी नहीं</string>
+    <string name="auto_learn_towers_label">नए टावर अपने-आप सीखें</string>
+    <string name="auto_learn_towers_desc">“ट्रेन के अंदर?” चालू होने पर अनुपलब्ध सेल टावर स्थानीय रूप से सीखें। GPS निर्देशांक केवल रेल कॉरिडोर के भीतर ताज़ा और सटीक स्थान मिलने पर सहेजे जाते हैं।</string>
+    <string name="learned_towers_clear">मिटाएँ</string>
+    <string name="learned_towers_export">CSV निर्यात करें</string>
+    <string name="learned_towers_exported">सीखे गए टावर चुनी गई फ़ाइल में निर्यात किए गए।</string>
+    <string name="learned_towers_export_failed">सीखे गए टावर निर्यात नहीं हो सके।</string>
+    <string name="learned_towers_cleared">इस डिवाइस से सीखे गए टावर मिटा दिए गए।</string>
 </resources>

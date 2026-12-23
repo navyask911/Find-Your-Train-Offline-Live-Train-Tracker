@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">검색어를 복사했습니다. NTES 공식 페이지에 붙여넣으세요.</string>
     <string name="search_ntes_clip_label">NTES 검색어</string>
     <string name="search_ntes_browser_unavailable">NTES 공식 페이지를 열 브라우저 앱이 없습니다.</string>
+    <string name="learned_towers_title">학습된 기지국</string>
+    <string name="learned_towers_count">이 기기에 저장됨: %1$d</string>
+    <string name="learned_towers_last_learned">마지막 학습: %1$s</string>
+    <string name="learned_towers_never">없음</string>
+    <string name="auto_learn_towers_label">새 기지국 자동 학습</string>
+    <string name="auto_learn_towers_desc">‘열차 안에 있나요?’가 켜져 있으면 누락된 셀 기지국을 기기에서 학습합니다. GPS 좌표는 철도 구간 안의 최신·정확한 위치 정보가 있을 때만 저장됩니다.</string>
+    <string name="learned_towers_clear">지우기</string>
+    <string name="learned_towers_export">CSV 내보내기</string>
+    <string name="learned_towers_exported">학습된 기지국을 선택한 파일로 내보냈습니다.</string>
+    <string name="learned_towers_export_failed">학습된 기지국을 내보내지 못했습니다.</string>
+    <string name="learned_towers_cleared">이 기기에서 학습된 기지국을 삭제했습니다.</string>
 </resources>

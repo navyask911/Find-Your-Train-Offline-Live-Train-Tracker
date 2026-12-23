@@ -86,4 +86,15 @@
     <string name="search_ntes_query_copied">Search copied. Paste it on the official NTES page.</string>
     <string name="search_ntes_clip_label">NTES search query</string>
     <string name="search_ntes_browser_unavailable">No browser app is available to open the official NTES page.</string>
+    <string name="learned_towers_title">Learned Towers</string>
+    <string name="learned_towers_count">Stored on this device: %1$d</string>
+    <string name="learned_towers_last_learned">Last learned: %1$s</string>
+    <string name="learned_towers_never">Never</string>
+    <string name="auto_learn_towers_label">Auto-learn new towers</string>
+    <string name="auto_learn_towers_desc">When “Inside Train?” is ON, learn missing cell towers locally. GPS coordinates are saved only with a fresh, accurate fix within the rail corridor.</string>
+    <string name="learned_towers_clear">Clear</string>
+    <string name="learned_towers_export">Export CSV</string>
+    <string name="learned_towers_exported">Learned towers were exported to the selected file.</string>
+    <string name="learned_towers_export_failed">Could not export learned towers.</string>
+    <string name="learned_towers_cleared">Learned towers were cleared from this device.</string>
 </resources>

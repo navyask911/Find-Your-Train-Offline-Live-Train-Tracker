@@ -2,6 +2,7 @@ package com.findyourtrain.app.data.user
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "saved_pnrs")
@@ -32,4 +33,30 @@ data class SavedLiveTrainEntity(
     @ColumnInfo(name = "added_at") val addedAt: Long,
     @ColumnInfo(name = "last_opened_at") val lastOpenedAt: Long,
     @ColumnInfo(name = "is_completed") val isCompleted: Boolean = false
+)
+
+
+@Entity(
+    tableName = "learned_towers",
+    indices = [
+        Index(
+            value = ["cell_id", "lac", "mnc", "mcc"],
+            unique = true,
+            name = "idx_learned_towers_identity"
+        ),
+        Index(value = ["cell_id", "lac"], name = "idx_learned_towers_cell_lac")
+    ]
+)
+data class LearnedTowerEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "cell_id") val cellId: Long,
+    @ColumnInfo(name = "lac") val lac: Int,
+    @ColumnInfo(name = "mnc") val mnc: Int,
+    @ColumnInfo(name = "mcc") val mcc: Int,
+    @ColumnInfo(name = "lat") val latitude: Double?,
+    @ColumnInfo(name = "lon") val longitude: Double?,
+    @ColumnInfo(name = "accuracy_m") val accuracyMeters: Double?,
+    @ColumnInfo(name = "first_seen_ms") val firstSeenMs: Long,
+    @ColumnInfo(name = "last_seen_ms") val lastSeenMs: Long,
+    @ColumnInfo(name = "seen_count") val seenCount: Int = 1
 )

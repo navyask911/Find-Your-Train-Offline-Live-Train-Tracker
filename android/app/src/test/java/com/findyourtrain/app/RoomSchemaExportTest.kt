@@ -21,7 +21,7 @@ class RoomSchemaExportTest {
             DatabaseSource(
                 sourcePath = "src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt",
                 className = "com.findyourtrain.app.data.user.UserDataDatabase",
-                version = 2
+                version = 3
             )
         )
 
@@ -47,6 +47,22 @@ class RoomSchemaExportTest {
                 schemaFile.isFile && schemaFile.length() > 0L
             )
         }
+    }
+
+    @Test
+    fun userDataDatabaseAddsLearnedTowersWithNonDestructiveMigration() {
+        val sourceFile = File("src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt")
+        assertTrue("user_data.db source is missing.", sourceFile.isFile)
+        val source = sourceFile.readText()
+        assertTrue("user_data.db must migrate version 2 to 3.", source.contains("Migration(2, 3)"))
+        assertTrue(
+            "Both historical migrations must be registered.",
+            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3)")
+        )
+        assertTrue("user_data.db must retain saved PNRs and live trains.", source.contains("LearnedTowerEntity::class"))
+        assertTrue("user_data.db must not use a destructive migration fallback.",
+            !source.contains("fallbackToDestructiveMigration")
+        )
     }
 
     private data class DatabaseSource(

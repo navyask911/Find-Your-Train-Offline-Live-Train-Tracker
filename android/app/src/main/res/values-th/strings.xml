@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">คัดลอกคำค้นแล้ว วางในหน้า NTES อย่างเป็นทางการ</string>
     <string name="search_ntes_clip_label">คำค้นหา NTES</string>
     <string name="search_ntes_browser_unavailable">ไม่มีแอปเบราว์เซอร์สำหรับเปิดหน้า NTES อย่างเป็นทางการ</string>
+    <string name="learned_towers_title">เสาสัญญาณที่เรียนรู้</string>
+    <string name="learned_towers_count">จัดเก็บในอุปกรณ์นี้: %1$d</string>
+    <string name="learned_towers_last_learned">เรียนรู้ล่าสุด: %1$s</string>
+    <string name="learned_towers_never">ไม่เคย</string>
+    <string name="auto_learn_towers_label">เรียนรู้เสาสัญญาณใหม่อัตโนมัติ</string>
+    <string name="auto_learn_towers_desc">เมื่อเปิด “อยู่บนรถไฟ?” ให้เรียนรู้เสาสัญญาณที่ไม่อยู่ในฐานข้อมูลภายในเครื่อง พิกัด GPS จะบันทึกเฉพาะเมื่อมีตำแหน่งที่ใหม่และแม่นยำภายในแนวทางรถไฟเท่านั้น</string>
+    <string name="learned_towers_clear">ล้าง</string>
+    <string name="learned_towers_export">ส่งออก CSV</string>
+    <string name="learned_towers_exported">ส่งออกเสาสัญญาณที่เรียนรู้ไปยังไฟล์ที่เลือกแล้ว</string>
+    <string name="learned_towers_export_failed">ไม่สามารถส่งออกเสาสัญญาณที่เรียนรู้ได้</string>
+    <string name="learned_towers_cleared">ล้างเสาสัญญาณที่เรียนรู้ออกจากอุปกรณ์นี้แล้ว</string>
 </resources>

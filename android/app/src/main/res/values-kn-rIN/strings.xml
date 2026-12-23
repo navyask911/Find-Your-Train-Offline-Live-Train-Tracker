@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">ಹುಡುಕಾಟವನ್ನು ನಕಲಿಸಲಾಗಿದೆ. ಅಧಿಕೃತ NTES ಪುಟದಲ್ಲಿ ಅಂಟಿಸಿ.</string>
     <string name="search_ntes_clip_label">NTES ಹುಡುಕಾಟ</string>
     <string name="search_ntes_browser_unavailable">ಅಧಿಕೃತ NTES ಪುಟ ತೆರೆಯಲು ಬ್ರೌಸರ್ ಲಭ್ಯವಿಲ್ಲ.</string>
+    <string name="learned_towers_title">ಕಲಿತ ಟವರ್‌ಗಳು</string>
+    <string name="learned_towers_count">ಈ ಸಾಧನದಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗಿದೆ: %1$d</string>
+    <string name="learned_towers_last_learned">ಕೊನೆಯದಾಗಿ ಕಲಿತದ್ದು: %1$s</string>
+    <string name="learned_towers_never">ಎಂದಿಗೂ ಇಲ್ಲ</string>
+    <string name="auto_learn_towers_label">ಹೊಸ ಟವರ್‌ಗಳನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಕಲಿಯಿರಿ</string>
+    <string name="auto_learn_towers_desc">“ರೈಲಿನ ಒಳಗಿದ್ದೀರಾ?” ಆನ್ ಆಗಿರುವಾಗ ಕಾಣದ ಸೆಲ್ ಟವರ್‌ಗಳನ್ನು ಸ್ಥಳೀಯವಾಗಿ ಕಲಿಯಿರಿ. ರೈಲು ಮಾರ್ಗದ ವ್ಯಾಪ್ತಿಯಲ್ಲಿನ ತಾಜಾ ಮತ್ತು ನಿಖರ ಸ್ಥಳದೊಂದಿಗೆ ಮಾತ್ರ GPS ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="learned_towers_clear">ಅಳಿಸಿ</string>
+    <string name="learned_towers_export">CSV ರಫ್ತು ಮಾಡಿ</string>
+    <string name="learned_towers_exported">ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ ಫೈಲ್‌ಗೆ ರಫ್ತು ಮಾಡಲಾಗಿದೆ.</string>
+    <string name="learned_towers_export_failed">ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
+    <string name="learned_towers_cleared">ಈ ಸಾಧನದಿಂದ ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ.</string>
 </resources>

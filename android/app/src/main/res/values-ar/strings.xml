@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">تم نسخ البحث. الصقه في صفحة NTES الرسمية.</string>
     <string name="search_ntes_clip_label">استعلام بحث NTES</string>
     <string name="search_ntes_browser_unavailable">لا يتوفر متصفح لفتح صفحة NTES الرسمية.</string>
+    <string name="learned_towers_title">الأبراج المتعلّمة</string>
+    <string name="learned_towers_count">المحفوظ على هذا الجهاز: %1$d</string>
+    <string name="learned_towers_last_learned">آخر تعلّم: %1$s</string>
+    <string name="learned_towers_never">مطلقًا</string>
+    <string name="auto_learn_towers_label">تعلّم الأبراج الجديدة تلقائيًا</string>
+    <string name="auto_learn_towers_desc">عند تفعيل «داخل القطار؟»، تعلّم أبراج الخلايا غير الموجودة محليًا. لا تُحفظ إحداثيات GPS إلا مع موقع حديث ودقيق ضمن ممر السكك الحديدية.</string>
+    <string name="learned_towers_clear">مسح</string>
+    <string name="learned_towers_export">تصدير CSV</string>
+    <string name="learned_towers_exported">تم تصدير الأبراج المتعلّمة إلى الملف المحدد.</string>
+    <string name="learned_towers_export_failed">تعذّر تصدير الأبراج المتعلّمة.</string>
+    <string name="learned_towers_cleared">تم مسح الأبراج المتعلّمة من هذا الجهاز.</string>
 </resources>

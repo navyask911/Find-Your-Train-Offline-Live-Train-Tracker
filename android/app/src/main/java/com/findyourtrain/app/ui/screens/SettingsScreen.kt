@@ -1,5 +1,12 @@
 package com.findyourtrain.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.withContext
+import com.findyourtrain.app.data.user.UserDataDatabase
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -83,6 +90,63 @@ fun SettingsDialog(
     var feedback by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val learnedTowerDao = remember(context) { UserDataDatabase.getInstance(context).dao() }
+    var learnedTowerCount by remember { mutableStateOf(0) }
+    var lastLearnedTowerAt by remember { mutableStateOf<Long?>(null) }
+    var learnedTowerFeedback by remember { mutableStateOf<String?>(null) }
+
+    fun refreshLearnedTowerSummary() {
+        scope.launch {
+            val summary = withContext(Dispatchers.IO) {
+                learnedTowerDao.getLearnedTowerCount() to learnedTowerDao.getLastLearnedTowerTimestamp()
+            }
+            learnedTowerCount = summary.first
+            lastLearnedTowerAt = summary.second
+        }
+    }
+
+    LaunchedEffect(Unit) { refreshLearnedTowerSummary() }
+
+    val learnedTowerExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val exported = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val rows = learnedTowerDao.getAllLearnedTowers()
+                        val output = context.contentResolver.openOutputStream(uri)
+                            ?: error("Could not open the selected export destination.")
+                        output.bufferedWriter(Charsets.UTF_8).use { writer ->
+                            writer.appendLine("id,cell_id,lac,mnc,mcc,lat,lon,accuracy_m,first_seen_ms,last_seen_ms,seen_count")
+                            rows.forEach { tower ->
+                                writer.appendLine(
+                                    listOf(
+                                        tower.id,
+                                        tower.cellId,
+                                        tower.lac,
+                                        tower.mnc,
+                                        tower.mcc,
+                                        tower.latitude?.toString().orEmpty(),
+                                        tower.longitude?.toString().orEmpty(),
+                                        tower.accuracyMeters?.toString().orEmpty(),
+                                        tower.firstSeenMs,
+                                        tower.lastSeenMs,
+                                        tower.seenCount
+                                    ).joinToString(",")
+                                )
+                            }
+                        }
+                    }.isSuccess
+                }
+                learnedTowerFeedback = if (exported) {
+                    context.getString(R.string.learned_towers_exported)
+                } else {
+                    context.getString(R.string.learned_towers_export_failed)
+                }
+            }
+        }
+    }
 
     val selectedLocale = LocaleHelper.SUPPORTED_LOCALES
         .firstOrNull { it.code == settings.localeCode }
@@ -243,8 +307,95 @@ fun SettingsDialog(
                         Switch(
                             checked = settings.insideTrainEnabled,
                             onCheckedChange = { enabled ->
-                                onSettingsChange(settings.copy(insideTrainEnabled = enabled))
+                                onSettingsChange(settings.copy(insideTrainEnabled = enabled, autoLearnTowers = enabled))
                             }
+                        )
+                    }
+                }
+
+                // Learned cell towers stay exclusively in user_data.db on this device.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.learned_towers_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.learned_towers_count, learnedTowerCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.learned_towers_last_learned,
+                            lastLearnedTowerAt?.let {
+                                DateFormat.getDateTimeInstance().format(Date(it))
+                            } ?: stringResource(R.string.learned_towers_never)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.auto_learn_towers_label),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.auto_learn_towers_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = settings.autoLearnTowers && settings.insideTrainEnabled,
+                            enabled = settings.insideTrainEnabled,
+                            onCheckedChange = { enabled ->
+                                onSettingsChange(settings.copy(autoLearnTowers = enabled))
+                            }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch(Dispatchers.IO) {
+                                    learnedTowerDao.clearLearnedTowers()
+                                    withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                        learnedTowerFeedback = context.getString(R.string.learned_towers_cleared)
+                                        refreshLearnedTowerSummary()
+                                    }
+                                }
+                            },
+                            enabled = learnedTowerCount > 0,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                            Spacer(modifier = Modifier.padding(2.dp))
+                            Text(stringResource(R.string.learned_towers_clear), maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { learnedTowerExportLauncher.launch("learned_towers.csv") },
+                            enabled = learnedTowerCount > 0,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(stringResource(R.string.learned_towers_export), maxLines = 1)
+                        }
+                    }
+                    learnedTowerFeedback?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SignalGreen
                         )
                     }
                 }

@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Zoekopdracht gekopieerd. Plak deze op de officiële NTES-pagina.</string>
     <string name="search_ntes_clip_label">NTES-zoekopdracht</string>
     <string name="search_ntes_browser_unavailable">Er is geen browser beschikbaar om de officiële NTES-pagina te openen.</string>
+    <string name="learned_towers_title">Geleerde zendmasten</string>
+    <string name="learned_towers_count">Op dit apparaat opgeslagen: %1$d</string>
+    <string name="learned_towers_last_learned">Laatst geleerd: %1$s</string>
+    <string name="learned_towers_never">Nooit</string>
+    <string name="auto_learn_towers_label">Nieuwe zendmasten automatisch leren</string>
+    <string name="auto_learn_towers_desc">Leer ontbrekende zendmasten lokaal wanneer ‘In de trein?’ AAN staat. GPS-coördinaten worden alleen opgeslagen met een recente, nauwkeurige locatie binnen de spoorcorridor.</string>
+    <string name="learned_towers_clear">Wissen</string>
+    <string name="learned_towers_export">CSV exporteren</string>
+    <string name="learned_towers_exported">Geleerde zendmasten zijn naar het geselecteerde bestand geëxporteerd.</string>
+    <string name="learned_towers_export_failed">Geleerde zendmasten konden niet worden geëxporteerd.</string>
+    <string name="learned_towers_cleared">Geleerde zendmasten zijn van dit apparaat gewist.</string>
 </resources>
