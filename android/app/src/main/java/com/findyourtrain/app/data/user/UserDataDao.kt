@@ -38,6 +38,9 @@ interface UserDataDao {
     @Query("SELECT pnr_number FROM saved_pnrs")
     suspend fun getAllPnrNumbers(): List<String>
 
+    @Query("SELECT * FROM saved_pnrs WHERE pnr_number = :pnrNumber LIMIT 1")
+    suspend fun getPnr(pnrNumber: String): SavedPnrEntity?
+
     @Query("UPDATE saved_pnrs SET is_pinned = :pinned WHERE pnr_number = :pnrNumber")
     suspend fun setPinned(pnrNumber: String, pinned: Boolean)
 
