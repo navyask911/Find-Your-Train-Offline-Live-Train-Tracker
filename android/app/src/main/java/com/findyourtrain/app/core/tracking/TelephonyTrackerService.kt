@@ -590,7 +590,13 @@ class TelephonyTrackerService : Service() {
             }
 
             withContext(Dispatchers.Main.immediate) {
-                if (ActiveTrainSelectionPreferences(applicationContext).readSelection()?.trainNo != selectedTrainNo) {
+                val currentSelection = ActiveTrainSelectionPreferences(applicationContext).readSelection()?.trainNo
+                if (currentSelection != selectedTrainNo) {
+                    // A newer explicitly selected train may already own this service and its alarm session.
+                    val currentlyTrackingTrain = _state.value.trainNo.takeIf { _state.value.isTracking }
+                    if (currentSelection != null && currentlyTrackingTrain == currentSelection) {
+                        return@withContext
+                    }
                     clearDestinationAlarmSession()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf(startId)
