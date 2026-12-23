@@ -3,8 +3,19 @@
 © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved
 
 **Repository:** `navyask911/Find-Your-Train-Offline-Live-Train-Tracker`  
-**Target Supabase project:** `iqkglamxzvjgjuntojgg`  
-**Status:** Architecture proposal only. No bucket, SQL migration, Android implementation, or workflow change is included in this commit.
+**Branch / PR:** `fix/supabase-live-schema-reconciliation` — [PR #3](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/pull/3), **Draft — do not merge**  
+**Initial PR code baseline before the TDR documentation work:** `c68e979a631e7021e791f3fe1bdcdae18ff2c1dc`  
+**TDR addition commit:** `f2e65425fe6b6fe262a79a144a8a9f480e6f3f68` (parent: `c68e979a631e7021e791f3fe1bdcdae18ff2c1dc`)  
+**Egress arithmetic correction commit:** `748be4235e5feea0384b2a5c639a07feb62dc50a` (parent: `f2e65425fe6b6fe262a79a144a8a9f480e6f3f68`)  
+**SupaAgent TDR review baseline:** `748be4235e5feea0384b2a5c639a07feb62dc50a`  
+**Main base:** `6b473c4b703443da699b87018230107d19480229`  
+**Target Supabase project:** `findyourtrain's Project` — project ref `iqkglamxzvjgjuntojgg`  
+**Project region / PostgreSQL:** `ap-south-1` / `17.12`  
+**Storage manifest URL:** `https://iqkglamxzvjgjuntojgg.supabase.co/storage/v1/object/public/fytt-public-assets/manifests/manifest.json`  
+**Owner / License:** `© 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved` — Proprietary; NOT open source.  
+**Build gate:** `.github/workflows/android-build.yml` is `workflow_dispatch` only. Do not dispatch it or build an APK, AAB, or debug APK.
+
+**Status:** Architecture and repository integration plan. SupaAgent completed a read-only live-project audit on 2026-12-22. Hosted database, Storage and Cron mutations remain pending explicit approval. The project identity above is the only Supabase target for this repository; do not access VibeSync Supabase.
 
 This plan preserves the proprietary software license, the offline-first Android model, the personal-data boundary around `user_data.db`, and the ad-free NTES screen.
 
@@ -606,3 +617,227 @@ The Supabase connector currently returns a permission-denied response for direct
 
 **Document status:** proposal for review. No Storage bucket was created, no SQL was executed, no Android source was changed, and no APK/AAB/debug APK build was run.
 
+
+
+## 13. Verified hosted-project audit — 22 December 2026
+
+SupaAgent reported a direct, read-only catalog audit of the exact project ref `iqkglamxzvjgjuntojgg` on 2026-12-22. This section supersedes earlier assumptions in this proposal about whether the bucket exists and whether the live schema matches this file.
+
+### 13.1 Project and current state
+
+| Item | SupaAgent's inspected result |
+|---|---|
+| Project | `findyourtrain's Project` |
+| Project ref | `iqkglamxzvjgjuntojgg` |
+| Region | Mumbai (`ap-south-1`) |
+| PostgreSQL | 17.12 |
+| Health | `ACTIVE_HEALTHY` |
+| Tables | `train_pings`, `manual_reports`, `platform_reports`, `verified_towers` |
+| Rows | All four tables were reported as 0 rows |
+| Missing tables | `platform_consensus`, `community_train_submissions` |
+| Storage | `fytt-public-assets` exists, public, 0 objects |
+| Bucket restrictions | Bucket-specific size and MIME restrictions are unset |
+| Cron | Existing active weekly `weekly-rollup-train-pings` at 03:00 UTC Sunday; no run history reported |
+| Daily cleanup | Missing |
+| `pg_cron` | Version 1.6.4 reported installed |
+| Migration history | Empty according to the migration-history query |
+| Repository main | `6b473c4b703443da699b87018230107d19480229` |
+
+An empty migration history does not prove that the database has never been changed manually through the Dashboard.
+
+### 13.2 Live table contracts
+
+The audited hosted tables use `train_no TEXT` and `created_at TIMESTAMPTZ`, not the integer/`reported_at` structure in the original draft schema.
+
+| Live table | Audited columns relevant to app integration |
+|---|---|
+| `train_pings` | `id bigint identity`, `train_no text`, `cid bigint`, `lac integer`, `mnc integer`, nullable `lat/lon double precision`, `created_at timestamptz` |
+| `manual_reports` | `id bigint identity`, `train_no text`, nullable `station_code text`, required `status_note text`, nullable `delay_min integer`, `created_at timestamptz` |
+| `platform_reports` | `id bigint identity`, `train_no text`, `station_code text`, `platform_no text`, `created_at timestamptz`; no `reporter_hash` column yet |
+| `verified_towers` | `cid bigint`, `lac integer`, `mnc integer`, nullable `lat/lon`, `sample_count integer`, `last_seen timestamptz`; composite key `(cid,lac,mnc)` |
+
+The repository integration therefore preserves these live identifiers and types:
+
+- Send train numbers as strings to PostgREST and RPC arguments.
+- Query `train_pings.created_at` and expose it to Kotlin as the client model's `reportedAtMs`.
+- Send manual arrival/departure labels using the existing required `status_note` field. Do not send the missing `event_type` column.
+- Add the server-only `reporter_hash` column to `platform_reports` during the approved migration; never give the Android role raw table access.
+- Create `platform_consensus` using text train numbers to match the existing related tables.
+
+### 13.3 Audited security problems and approved target model
+
+SupaAgent reported RLS enabled but not forced on all four application tables. It also found broad `anon` and `authenticated` table privileges, permissive anonymous SELECT policies on `platform_reports`, and two SECURITY DEFINER functions with overly broad execute ACLs. `rollup_and_prune_train_pings()` also has no explicit search path.
+
+Target policy model for the repository migration:
+
+- `train_pings`: anon insert for explicitly opted-in pings; recent position reads limited to coordinate-bearing rows and the fields required by the client.
+- `manual_reports`: anon insert only for validated `ARRIVED` / `DEPARTED` `status_note` values.
+- `platform_reports`: no direct anon/authenticated SELECT or INSERT. All client interaction goes through narrowly scoped SECURITY DEFINER RPCs.
+- `platform_consensus`: anon read-only access to the aggregate consensus fields.
+- `verified_towers`: preserve public read use, remove broad direct write privileges.
+- `community_train_submissions`: anon may insert only the allow-listed route fields; no public SELECT/UPDATE/DELETE or client-controlled moderation fields.
+
+SECURITY DEFINER functions must use `SET search_path = ''`, schema-qualified relations, revoked PUBLIC execution, and explicit execute grants only where the app requires the RPC.
+
+### 13.4 RPC contract for the Android client
+
+The repository migration defines:
+
+```text
+public.submit_platform_report(
+  p_train_no text,
+  p_station_code text,
+  p_platform_no text,
+  p_reporter_hash text
+) returns jsonb
+
+public.get_recent_platform_reports(
+  p_train_no text,
+  p_station_code text
+) returns table (
+  platform_no text,
+  report_count integer,
+  last_reported_at timestamptz
+)
+```
+
+The aggregate read function uses `platform_reports.created_at` and returns no reporter hash. The raw report table has no direct app grants. The daily reporter token is a random-salt-derived, rotating token, not an Android hardware identifier.
+
+### 13.5 Cleanup and Storage target
+
+The repository migration adds `public.cleanup_old_pings()` with the intended windows:
+
+- `train_pings`: older than 48 hours.
+- `manual_reports`: older than 48 hours.
+- `platform_reports`: older than 30 days.
+
+It transitions the existing `weekly-rollup-train-pings` job from Sunday-only to daily at 03:00 UTC, then schedules the separately named `fytt-cleanup-old-pings` job at 03:15 UTC. This sequencing aggregates cell observations before raw rows older than 48 hours are removed. The migration checks the audited job name, command, active state and expected old schedule; unexpected drift aborts instead of overwriting an unrelated job.
+
+**Idempotency correction (SupaAgent review):** `rollup_and_prune_train_pings()` now uses the private `train_ping_rollup_state` high-water mark on the live `train_pings.id` identity. It briefly takes a SHARE lock while choosing the upper ID, aggregates only IDs above the committed cursor, and advances the cursor in the same transaction as the `verified_towers` upsert. A retry with no new ping IDs therefore leaves `sample_count` unchanged. Raw pings are not deleted by this cursor; the newest six-hour position window remains queryable and the separate 48-hour cleanup retains its agreed contract. The internal cursor table has RLS enabled and no client grants.
+
+The duplicate-policy correction drops all existing `verified_towers` policies before creating the single canonical anon SELECT policy.
+
+**Cursor-aware 48-hour cleanup (SupaAgent review):** `cleanup_old_pings()` reads the committed `train_ping_rollup_state.last_processed_ping_id` and deletes an old `train_pings` row only when its `id` is at or below that cursor. Rows older than 48 hours but still above the cursor are retained for a later successful roll-up; if the singleton cursor row is unexpectedly absent, train-ping deletion fails closed while independent manual/platform report retention continues. This closes the delayed/missed-roll-up data-loss case in both SQL files.
+
+**Tower coordinate semantics (SupaAgent review):** `verified_towers.sample_count` counts every rolled-up ping, whether or not GPS coordinates are present. `lat/lon` represent the latest coordinate-bearing ping in event-time order (`created_at DESC, id DESC`), not an average of the most recently processed ID batch. The new `coordinates_updated_at` column records the timestamp for that coordinate pair separately from `last_seen`, which tracks the newest ping even when it has no GPS. A roll-up updates coordinates only when its candidate coordinate timestamp is at least as new as the stored coordinate timestamp. The migration backfills this new timestamp from the existing `last_seen` for rows that already have a complete coordinate pair; this is deliberately conservative because the old schema did not retain the coordinate-specific timestamp. The new timestamp is not added to the anon column-level SELECT grant.
+
+The rollback-only regression script `supabase/tests/rollup_idempotency.sql` now covers idempotence, cursor-aware retention and timestamp-safe coordinates: it checks a second no-new-data roll-up leaves `sample_count` unchanged, verifies recent six-hour pings remain, inserts a 72-hour-old ping above the cursor, confirms cleanup retains it, rolls it up without changing the newer stored coordinates or their timestamp, and then confirms cleanup can safely delete it. All fixture, aggregate and cursor changes are rolled back.
+
+The existing public bucket `fytt-public-assets` is empty. The target restrictions remain a maximum 50 MiB per file (subject to the actual project-wide limit) and the JSON/gzip/octet-stream MIME allow-list. Public downloads remain enabled; anonymous writes, updates, deletes and object listing remain disabled.
+
+No static assets or manifest may be uploaded until the publishing pipeline has generated the actual gzip files, measured their sizes, calculated SHA-256 over the exact uploaded bytes, and verified public downloads. The Android updater now supports a versioned Supabase Storage v2 manifest but keeps the GitHub Release fallback while the Storage bucket has no objects.
+
+### 13.6 Approval and execution status
+
+SupaAgent's report stated that its work was read-only and that no SQL, RLS, function, Cron or Storage changes had been applied. The repository migration in this branch is a reviewed draft only. Do not apply it to the hosted project until the user approves the hosted SQL and SupaAgent confirms the final project state.
+
+The Android app still uses the existing build variable names `SUPABASE_URL` and `SUPABASE_ANON_KEY`; the value supplied in the latter must be the client-safe `sb_publishable_` key. No service-role or Supabase secret key belongs in BuildConfig, the Android APK/AAB, or repository files.
+
+## 14. Technical Design Record (TDR)
+
+**Record status:** Implemented in the PR source tree; deployment and runtime validation remain separate approval gates. This record distinguishes Android/SQL/Edge Function code now present in the branch from objects that have not been published or applied to the hosted project.
+
+### 14.0 Repository and target traceability
+
+- **Repository:** navyask911/Find-Your-Train-Offline-Live-Train-Tracker
+- **Branch / PR:** fix/supabase-live-schema-reconciliation — [PR #3](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/pull/3), Draft; do not merge without separate approval.
+- **Implementation baseline inspected:** 650c610b1c9c4464fbd3ca18ad7a781477d6de55; **main base:** 6b473c4b703443da699b87018230107d19480229.
+- **Target Supabase project only:** findyourtrain's Project — ref iqkglamxzvjgjuntojgg, region ap-south-1, PostgreSQL 17.12. VibeSync is explicitly out of scope.
+- **Storage manifest:** https://iqkglamxzvjgjuntojgg.supabase.co/storage/v1/object/public/fytt-public-assets/manifests/manifest.json
+- **Owner / license:** © 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved. Proprietary; not open source.
+- **Build gate:** .github/workflows/android-build.yml remains workflow_dispatch only. This work does not dispatch or run any APK/AAB/debug APK build.
+
+### 14.1 Context and problem
+
+Rail journeys frequently cross weak, congested, or intermittent mobile-network coverage. Uploads must survive offline periods, reconnects, process restarts, and retries without holding up local tracking. One HTTP request per cell observation also adds avoidable request overhead and egress, while redundant observations increase Postgres writes and retained rows against Supabase quota limits.
+
+The privacy boundary is strict: PNRs, saved live trains, recent searches, station selections, and personal journey records remain private device data. A network outage or backend quota must not make local tracking, offline timetable data, or the user's personal records unavailable.
+
+### 14.2 Decision and implementation status
+
+The decision is a **local-first cell-tower cache, client-side admission filter, bounded durable outbox, compact gzip WorkManager batches, and retry-safe server RPC**. Implementation status in this PR is:
+
+**Implemented in the Android source**
+
+1. **Local-first lookup.** TelephonyTrackerService resolves (cid, lac, mnc) against the bundled route-offset towers.db and the independent verified_towers_cache.db before any upload is queued. If the bundled map has no route entry, cached verified coordinates are snapped to the local timetable route. No network call precedes this local lookup.
+2. **Verified tower snapshot cache.** VerifiedTowersSnapshotUpdater reads a versioned, gzip-compressed snapshot into a separate Room database indexed by (cid, lac, mnc), retaining lat, lon, sample_count, and last_seen. It sends If-None-Match, honours response Cache-Control max-age, validates size and SHA-256, and has allow-listed Supabase Storage, GitHub Release, and GitHub Pages locations. This cache is independent from the bundled towers.db and user_data.db.
+3. **Conditional low-power GPS and bounded mature-tower verification.** The foreground service requests low-power GPS updates continuously only when a tower is absent from the verified cache or below the configured confidence threshold. A mature tower receives one verification attempt at most every 15 minutes in Balanced mode and every 30 minutes in Conservative/Off; each attempt waits at most two minutes for a GPS fix, then stops the listener and waits until the next interval if no fix arrives. The listener also stops after a successful fix, including when drift is detected. Balanced uses a 1,000 m drift radius; Conservative uses 1,500 m. A drift fix is admitted immediately as a priority coordinate observation, while hourly/trip caps still apply. Off disables uploads but does not disable device GPS needed for local tracking.
+4. **User-configurable ping limits.** Settings provide Conservative, Balanced, and Off. Conservative applies a 15-minute minimum interval, at most 4 pings/hour and 60/trip, a 500 m movement threshold, and confidence threshold 8. Balanced applies a 5-minute minimum interval, at most 12 pings/hour and 180/trip, a 300 m movement threshold, and confidence threshold 5. Off queues no cloud pings and clears the pending outbox.
+5. **Cell deduplication and movement gating.** A separate local observation-state record tracks the last accepted (cid, lac, mnc), seen_count, last_seen_epoch, last admitted coordinates, hourly count, and trip count. Repeated observations for the last accepted cell update local counters without creating a row. GPS-only observations require movement beyond the mode threshold, a cell change, low cache confidence, or a drift verification. A rate-limited new cell does not replace the last accepted cell identity.
+6. **Known-tower GPS suppression.** Coordinates are quantized to 4 decimal places (E4, approximately 11 m latitude resolution) before queueing. When a tower is sufficiently verified, routine GPS coordinates are omitted; coordinates are sent only while confidence is low or drift verification is required.
+7. **Durable local outbox and WorkManager.** train_ping_outbox.db is independent from both towers.db and user_data.db. It contains only train number, cell identifiers, event time, optional quantized coordinates, and a random per-observation retry ID. The queue is capped at 500 rows and seven days. The dedicated TrainPingSyncWorker drains batches of up to 100 rows with exponential backoff. Normal flushes are scheduled once 20 rows are queued and prefer unmetered connectivity; trip-end and 500-row-cap flushes accept a connected network.
+8. **Compact batch / gzip codec.** The v1 payload groups rows by (train_no, mnc, lac), sends group metadata once, and uses compact t, c, and p arrays. Coordinates use an absolute E4 pair followed by signed integer deltas; a null coordinate resets the delta base. The serialized request body is gzip-compressed. A stable batch ID is derived from random per-ping IDs, not a stable device identifier, so retries can be deduplicated without creating a cross-trip device identity.
+9. **Foreground and worker limits share one policy.** The foreground service only admits opt-in observations to the same local repository used by the worker. Admission-state updates and the corresponding outbox insert commit in one Room transaction, so a process death cannot suppress a ping that was never durably queued. Missing/invalid MNC is rejected before it enters the outbox; no nullable MNC is sent.
+10. **No personal-data queue.** The sync repository only receives (train_no, cid, lac, mnc, timestamp, optional GPS) as explicitly opted-in crowd observations. It cannot read user_data.db.
+
+**Implemented as repository backend source; not yet deployed**
+
+1. public.submit_train_pings_batch(jsonb) is added to both the upgrade migration and supabase/schema.sql. It uses SECURITY DEFINER, SET search_path = '', validates batch/group arrays, train number, non-null MNC, CID/LAC, timestamps, coordinate deltas, and geographic ranges, then inserts into train_pings. train_no remains text; created_at remains timestamptz.
+2. Private public.train_ping_batch_receipts records accepted batch IDs for 30 days. The table has RLS enabled and no PUBLIC, anon, or authenticated table grants. `submit_train_pings_batch(jsonb)` is executable only by `service_role`; PUBLIC, anon, and authenticated are revoked. The obsolete anon INSERT policy and direct client table INSERT grants on `train_pings` are removed. Duplicate batch IDs return a duplicate result without inserting the rows again.
+3. `supabase/functions/submit-train-pings-batch/index.ts` is the only client ingestion route. It bounds compressed and expanded bytes, validates the compact envelope, decompresses it, and calls the batch RPC with the server-side `SUPABASE_SERVICE_ROLE_KEY` available inside the Edge Function runtime. The key is never sent to Android or stored in the repository. The Android client has no direct-RPC fallback; an unavailable or throttled function returns failure so WorkManager retries the bounded local outbox.
+4. The existing train_ping_rollup_state high-water mark, latest-coordinate timestamp semantics, cursor-aware 48-hour cleanup, six-hour raw live-position window, and single canonical verified_towers SELECT policy remain intact. The roll-up cursor and batch receipts are private; raw platform_reports remains RPC-only.
+
+**Publication and rollout gates still pending**
+
+- No verified-tower snapshot file has been generated from the hosted project or uploaded to Supabase Storage, GitHub Releases, or GitHub Pages. supabase/scripts/export_verified_towers_snapshot.sql and scripts/package_verified_towers_snapshot.sh define a read-only packaging path; the generated manifest fields must be added to the published manifest and the compressed object must be published before clients can populate this cache.
+- The Edge Function code and supabase/config.toml are versioned only. The function has not been deployed; the hosting-provided `SUPABASE_SERVICE_ROLE_KEY` must be available to its runtime at deployment.
+- **Caller-level ingestion throttling is implemented in source, but is best-effort per Edge Function isolate.** The SQL contract revokes `submit_train_pings_batch(jsonb)` from PUBLIC, anon, and authenticated, grants it only to `service_role`, removes the anon `train_pings` INSERT policy and explicitly revokes its column-level INSERT privileges from client roles. Android sends gzip batches only to the Edge Function; it has no PostgREST RPC fallback. The Edge Function applies a 12-request / 60-second sliding window keyed by a caller-supplied install token and a 120-request / 60-second sliding window per proxy-derived IP before reading or decompressing a request, and returns HTTP 429 with `Retry-After`. The install token is generated by the normal app from a separate random app-private salt, rotates daily, and is used only in the in-memory limiter; it is not a hardware identifier, is not part of the batch payload, and is not stored server-side. **The token is unauthenticated caller input, not a trusted installation identity or quota: a modified client can rotate tokens and evade the per-install bucket.** Each in-memory map is bounded at 4,096 entries. This uses no Redis/Upstash or other paid dependency and does not log or persist client IPs or install tokens. **These maps are local to a runtime isolate and reset when an isolate is replaced; parallel isolates do not share counters. This is a soft abuse throttle, not a globally consistent quota or a substitute for a shared/database-enforced limiter under a determined distributed attacker.** Supabase's existing 48-hour raw-ping cleanup and 30-day receipt cleanup remain retention controls, not rate limits. Configure monitoring for ingest rate, 429 volume, receipt growth, raw-row growth and quota headroom before broad rollout.
+- The SQL migration has not been applied to hosted Supabase. Until it is applied, the Edge Function's server-side call to `submit_train_pings_batch(jsonb)` will fail; Android sends only Edge Function requests, and WorkManager retains the bounded local outbox and retries.
+- No Android build, unit-test execution, hosted SQL execution, or live network test is claimed by this documentation update.
+
+### 14.3 Compliance and data boundaries
+
+- Preserve the live schema contracts: train_pings.mnc NOT NULL, train_pings.train_no as text, and train_pings.created_at as timestamptz. A device without MNC is rejected and does not enqueue a cloud ping.
+- No PNR, passenger identity, selected origin/destination, saved journey, or recent-search data is included in the outbox or RPC. user_data.db (saved_pnrs, saved_live_trains, recent_searches) remains 100% local and is never read by the sync worker.
+- Keep raw platform_reports isolated behind narrowly scoped RPCs. No Android/client role receives raw table access or reporter_hash; the aggregate read contract exposes only platform_no, report_count, and last_reported_at.
+- No scraping, WebView, iframe, DOM extraction, browser automation, or automated NTES/Indian Railways data collection. Official NTES remains an external user-opened destination.
+- NTES screens and their missing-train fallback remain completely ad-free.
+- The only Supabase project in scope is findyourtrain's Project (iqkglamxzvjgjuntojgg). No VibeSync access or hosted mutation is implied by this record.
+- All local queues, outbox retries, and snapshot metadata are held in app-private storage. The random per-ping ID is only a retry token; it is not a hardware identifier and is not reused as a stable user/device ID.
+
+### 14.4 Consequences and scale estimates
+
+These are planning estimates, not measurements from live production. They model the configured ping modes against a simple two-hour rail-travel baseline and do not assume every movement threshold is crossed.
+
+**Raw ping write assumptions**
+
+- “Users” means installed app instances.
+- 10% of installations are assumed to contribute cell pings on a given day.
+- The comparison baseline is one ping/minute for a two-hour trip: 120 rows per active contributor-day.
+- Balanced allows at most 12 pings/hour, or 24 rows in a two-hour trip (80% fewer rows than the baseline).
+- Conservative allows at most 4 pings/hour, or 8 rows in a two-hour trip (93.3% fewer rows than the baseline).
+- These are cap-based upper estimates for one two-hour trip per contributor-day. Actual accepted pings should be lower when cell deduplication, movement gating, verified-tower GPS suppression, or Off mode rejects observations.
+- 48-hour rows assume a steady daily contributor rate and cleanup at the 48-hour boundary. The table covers train_pings only, not report traffic, indexes, receipts, or verified_towers aggregates.
+
+| Installed users | Active contributors/day (10%) | Naïve 1-min writes/day | Balanced writes/day (max) | Conservative writes/day (max) | Naïve 48h raw rows | Balanced 48h raw rows (max) | Conservative 48h raw rows (max) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 1,000 | 120,000 | 24,000 | 8,000 | 240,000 | 48,000 | 16,000 |
+| 100,000 | 10,000 | 1,200,000 | 240,000 | 80,000 | 2,400,000 | 480,000 | 160,000 |
+| 1,000,000 | 100,000 | 12,000,000 | 2,400,000 | 800,000 | 24,000,000 | 4,800,000 | 1,600,000 |
+
+Balanced's configured time/hour caps model an 80% reduction; Conservative models about 93.3%. Compression reduces request bytes and request overhead but does not itself reduce the number of inserted raw rows. Client-side admission and user limits are the raw-write controls. These estimates do not prove that a Supabase Free project can sustain the projected volumes; measure real contributors, row/index size, queue backlog, Cron duration, and quota counters before any broad rollout.
+
+**Storage egress assumptions**
+
+- The bundle pair planning size remains 80 MiB and the verified-tower snapshot target is 1 MiB. They are planning caps/targets, not measured published object sizes.
+- Assume 1% of installs download the 1 MiB snapshot once per day and 1% receive one 80 MiB database-bundle refresh per 30-day month.
+- The table reports aggregate bytes served to clients. Actual cached/uncached billing split, CDN behaviour, geography, refresh cadence, and published object sizes remain unknown.
+- The verified-tower object is not yet published; these numbers remain an estimate until the snapshot is built and delivered.
+
+| Installed users | Snapshot egress/month | DB bundle egress/month | Estimated total Storage egress/month |
+|---:|---:|---:|---:|
+| 10,000 | 2.93 GiB | 7.81 GiB | **10.74 GiB** |
+| 100,000 | 29.30 GiB | 78.13 GiB | **107.42 GiB** |
+| 1,000,000 | 292.97 GiB | 781.25 GiB | **1,074.22 GiB (about 1.05 TiB)** |
+
+The snapshot and bundle assumptions scale linearly with the 1% cohorts. If every installation fetches snapshots daily or receives each DB release, actual egress will be substantially higher. Validate actual gzip sizes and CDN/cache counters with a staged rollout, and pause or reduce refreshes before quotas are exhausted.
+
+**Operational consequences**
+
+- Cell deduplication, per-mode rate limits, and movement gates are the primary controls for raw Postgres row volume. Delta encoding and gzip reduce transport bytes; WorkManager reduces request overhead and provides durable retry behaviour.
+- The SQL batch receipt prevents a lost response from causing duplicate insertion when a worker retries the same batch. Receipt rows expire after 30 days; the Android outbox is bounded at 500 observations/seven days.
+- Roll-up remains idempotent and the 48-hour cleanup deletes only rows at or below the committed high-water cursor. Delayed/unprocessed rows remain until a successful roll-up. The six-hour raw live-position window is preserved.
+- Before deployment, review the RPC grants, Edge Function's public endpoint rate/abuse controls, actual published snapshot manifest/object, staged queue/backoff behaviour, and the target project's quota headroom. SQL test scripts are rollback-only but have not been executed.
+- Never solve quota pressure by uploading personal records, exposing raw platform reporters, scraping official sites, adding ads to NTES, or shortening the live-position window without a separate product/data decision.
+
+The Android workflow remains workflow_dispatch only. No workflow dispatch, APK/AAB/debug APK build, release-signing change, app-version change, or repository-visibility change is part of this integration.

@@ -1,0 +1,57 @@
+package com.findyourtrain.app
+
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RoomSchemaExportTest {
+    @Test
+    fun eachLocalDatabaseExportsItsCurrentVersionSchema() {
+        val databases = listOf(
+            DatabaseSource(
+                sourcePath = "src/main/java/com/findyourtrain/app/data/towers/cache/VerifiedTowerCacheDatabase.kt",
+                className = "com.findyourtrain.app.data.towers.cache.VerifiedTowerCacheDatabase",
+                version = 1
+            ),
+            DatabaseSource(
+                sourcePath = "src/main/java/com/findyourtrain/app/data/pings/TrainPingDatabase.kt",
+                className = "com.findyourtrain.app.data.pings.TrainPingDatabase",
+                version = 1
+            ),
+            DatabaseSource(
+                sourcePath = "src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt",
+                className = "com.findyourtrain.app.data.user.UserDataDatabase",
+                version = 2
+            )
+        )
+
+        databases.forEach { database ->
+            val sourceFile = File(database.sourcePath)
+            assertTrue("Database source is missing: ${sourceFile.path}", sourceFile.isFile)
+
+            val source = sourceFile.readText()
+            val annotationStart = source.indexOf("@Database(")
+            val classDeclaration = source.indexOf("abstract class", startIndex = annotationStart)
+            assertTrue("${database.className} must declare @Database.", annotationStart >= 0)
+            assertTrue("${database.className} must declare its Room database class.", classDeclaration > annotationStart)
+
+            val annotation = source.substring(annotationStart, classDeclaration)
+            assertTrue(
+                "${database.className} must enable Room schema export.",
+                annotation.contains("exportSchema = true")
+            )
+
+            val schemaFile = File("schemas/${database.className}/${database.version}.json")
+            assertTrue(
+                "${database.className} schema is missing: ${schemaFile.path}",
+                schemaFile.isFile && schemaFile.length() > 0L
+            )
+        }
+    }
+
+    private data class DatabaseSource(
+        val sourcePath: String,
+        val className: String,
+        val version: Int
+    )
+}

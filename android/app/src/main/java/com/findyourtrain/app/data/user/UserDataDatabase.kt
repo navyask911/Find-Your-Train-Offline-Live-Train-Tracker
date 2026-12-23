@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SavedLiveTrainEntity::class
     ],
     version = 2,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class UserDataDatabase : RoomDatabase() {
     abstract fun dao(): UserDataDao

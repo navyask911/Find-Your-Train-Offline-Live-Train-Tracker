@@ -8,7 +8,8 @@ data class UserSettingsData(
     val localeCode: String = "en-US",
     val defaultAlarmMode: String = "DISTANCE", // "DISTANCE" or "TIME"
     val defaultAlarmThreshold: Int = 10,
-    val shareLiveStatusDefault: Boolean = false
+    val shareLiveStatusDefault: Boolean = false,
+    val pingSyncMode: String = "BALANCED"
 )
 
 /**
@@ -24,7 +25,8 @@ class UserSettingsStore(context: Context) {
             localeCode = prefs.getString(KEY_LOCALE, "en-US") ?: "en-US",
             defaultAlarmMode = prefs.getString(KEY_ALARM_MODE, "DISTANCE") ?: "DISTANCE",
             defaultAlarmThreshold = prefs.getInt(KEY_ALARM_THRESHOLD, 10),
-            shareLiveStatusDefault = prefs.getBoolean(KEY_SHARE_DEFAULT, false)
+            shareLiveStatusDefault = prefs.getBoolean(KEY_SHARE_DEFAULT, false),
+            pingSyncMode = prefs.getString(KEY_PING_SYNC_MODE, "BALANCED") ?: "BALANCED"
         )
     }
 
@@ -35,6 +37,7 @@ class UserSettingsStore(context: Context) {
             .putString(KEY_ALARM_MODE, settings.defaultAlarmMode)
             .putInt(KEY_ALARM_THRESHOLD, settings.defaultAlarmThreshold)
             .putBoolean(KEY_SHARE_DEFAULT, settings.shareLiveStatusDefault)
+            .putString(KEY_PING_SYNC_MODE, settings.pingSyncMode)
             .apply()
     }
 
@@ -45,5 +48,6 @@ class UserSettingsStore(context: Context) {
         private const val KEY_ALARM_MODE = "default_alarm_mode"
         private const val KEY_ALARM_THRESHOLD = "default_alarm_threshold"
         private const val KEY_SHARE_DEFAULT = "share_live_status_default"
+        private const val KEY_PING_SYNC_MODE = "ping_sync_mode"
     }
 }

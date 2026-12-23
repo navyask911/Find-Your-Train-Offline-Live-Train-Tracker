@@ -5,6 +5,24 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Export versioned Room database schemas into the source-controlled schema directory.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Room 2.8.5 schema-bundle serializers require kotlinx.serialization 1.8.1+.
+// Keep the isolated KSP processor classpath aligned with Room's published runtime
+// instead of allowing an older transitive serializer API to win resolution.
+val roomSchemaSerializationVersion = "1.8.1"
+configurations.matching { it.name.startsWith("ksp") }.configureEach {
+    resolutionStrategy.force(
+        "org.jetbrains.kotlinx:kotlinx-serialization-core:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json:$roomSchemaSerializationVersion",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:$roomSchemaSerializationVersion"
+    )
+}
+
 // Supabase publishable keys are intended for client-side use. Never pass a
 // Supabase secret/service-role key through these BuildConfig fields.
 fun String.asBuildConfigLiteral(): String {
@@ -117,7 +135,7 @@ android {
 dependencies {
     // Core Android & Lifecycle
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.browser:browser:1.10.0")
+    implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
@@ -150,6 +168,7 @@ dependencies {
 
     // Testing
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core-ktx:1.6.1")
