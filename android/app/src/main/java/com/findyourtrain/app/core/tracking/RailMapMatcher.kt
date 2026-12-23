@@ -1,9 +1,7 @@
 package com.findyourtrain.app.core.tracking
 
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.sin
 
 /**
  * A single adjacent-point edge from a real railway polyline.
