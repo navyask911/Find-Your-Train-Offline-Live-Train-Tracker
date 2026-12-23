@@ -755,6 +755,11 @@ class TelephonyTrackerService : Service() {
             )
             val gpsIsFresh = lastGpsTimestampMs > 0L &&
                 System.currentTimeMillis() - lastGpsTimestampMs in 0L..60_000L
+            if (!gpsIsFresh && handoffSpeedEstimator.smoothedSpeedKmh != null) {
+                // Speed remains useful for local display even when this cell
+                // has no route-offset match. Do not synthesize a GPS position.
+                updateState(isDeadReckoning = false, locationSource = "CELL-ID")
+            }
             val gpsDiverges = gpsIsFresh && verifiedTower != null &&
                 PingAdmissionPolicy.distanceMeters(
                     lastGpsLatitude ?: verifiedTower.latitude,
