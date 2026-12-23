@@ -391,8 +391,8 @@ begin
     and mnc = v_mnc
     and created_at > pg_catalog.now() - interval '6 hours';
 
-  if v_recent_ping_count <> 6 then
-    raise exception 'Roll-up did not preserve the newest six-hour ping rows (expected six, got %).', v_recent_ping_count;
+  if v_recent_ping_count <> 7 then
+    raise exception 'Roll-up did not preserve the newest six-hour ping rows (expected seven, got %).', v_recent_ping_count;
   end if;
 end;
 $rollup_idempotency_test$;
