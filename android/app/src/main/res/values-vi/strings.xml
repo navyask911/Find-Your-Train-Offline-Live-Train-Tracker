@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Chuyến đi đã lưu</string>
     <string name="live_track_no_train_selected">Chưa chọn tàu</string>
     <string name="live_track_search_train">Tìm tàu</string>
+    <string name="search_ntes_not_found_title">Không tìm thấy kết quả ngoại tuyến</string>
+    <string name="search_ntes_not_found_message">Không có kết quả khớp ngoại tuyến. Hãy xem trang tra cứu NTES chính thức.</string>
+    <string name="search_ntes_button">Tìm trên NTES chính thức</string>
+    <string name="search_ntes_query_copied">Đã sao chép nội dung tìm kiếm. Hãy dán vào trang NTES chính thức.</string>
+    <string name="search_ntes_clip_label">Truy vấn tìm kiếm NTES</string>
+    <string name="search_ntes_browser_unavailable">Không có ứng dụng trình duyệt để mở trang NTES chính thức.</string>
 </resources>

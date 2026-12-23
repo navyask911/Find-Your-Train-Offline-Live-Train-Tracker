@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">已保存的行程</string>
     <string name="live_track_no_train_selected">未选择列车</string>
     <string name="live_track_search_train">搜索列车</string>
+    <string name="search_ntes_not_found_title">未找到离线结果</string>
+    <string name="search_ntes_not_found_message">离线未找到匹配项。请查看 NTES 官方查询页面。</string>
+    <string name="search_ntes_button">在 NTES 官方网站搜索</string>
+    <string name="search_ntes_query_copied">已复制搜索内容。请粘贴到 NTES 官方页面。</string>
+    <string name="search_ntes_clip_label">NTES 搜索内容</string>
+    <string name="search_ntes_browser_unavailable">没有可用于打开 NTES 官方页面的浏览器应用</string>
 </resources>

@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Opgeslagen reis</string>
     <string name="live_track_no_train_selected">Geen trein geselecteerd</string>
     <string name="live_track_search_train">Zoek een trein</string>
+    <string name="search_ntes_not_found_title">Geen offline resultaten gevonden</string>
+    <string name="search_ntes_not_found_message">Offline is geen overeenkomst gevonden. Bekijk de officiële NTES-informatiepagina.</string>
+    <string name="search_ntes_button">Zoeken op officiële NTES</string>
+    <string name="search_ntes_query_copied">Zoekopdracht gekopieerd. Plak deze op de officiële NTES-pagina.</string>
+    <string name="search_ntes_clip_label">NTES-zoekopdracht</string>
+    <string name="search_ntes_browser_unavailable">Er is geen browser beschikbaar om de officiële NTES-pagina te openen.</string>
 </resources>

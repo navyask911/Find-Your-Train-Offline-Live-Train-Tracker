@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">저장된 여정</string>
     <string name="live_track_no_train_selected">선택된 열차가 없습니다</string>
     <string name="live_track_search_train">열차 검색</string>
+    <string name="search_ntes_not_found_title">오프라인 검색 결과가 없습니다</string>
+    <string name="search_ntes_not_found_message">오프라인에서 일치하는 항목을 찾지 못했습니다. NTES 공식 조회 페이지를 확인하세요.</string>
+    <string name="search_ntes_button">공식 NTES에서 검색</string>
+    <string name="search_ntes_query_copied">검색어를 복사했습니다. NTES 공식 페이지에 붙여넣으세요.</string>
+    <string name="search_ntes_clip_label">NTES 검색어</string>
+    <string name="search_ntes_browser_unavailable">NTES 공식 페이지를 열 브라우저 앱이 없습니다.</string>
 </resources>

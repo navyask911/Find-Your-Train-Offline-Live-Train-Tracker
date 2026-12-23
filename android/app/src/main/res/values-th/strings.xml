@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">การเดินทางที่บันทึกไว้</string>
     <string name="live_track_no_train_selected">ยังไม่ได้เลือกรถไฟ</string>
     <string name="live_track_search_train">ค้นหารถไฟ</string>
+    <string name="search_ntes_not_found_title">ไม่พบผลการค้นหาแบบออฟไลน์</string>
+    <string name="search_ntes_not_found_message">ไม่พบรายการที่ตรงกันแบบออฟไลน์ โปรดตรวจสอบหน้าสอบถามข้อมูล NTES อย่างเป็นทางการ</string>
+    <string name="search_ntes_button">ค้นหาบน NTES อย่างเป็นทางการ</string>
+    <string name="search_ntes_query_copied">คัดลอกคำค้นแล้ว วางในหน้า NTES อย่างเป็นทางการ</string>
+    <string name="search_ntes_clip_label">คำค้นหา NTES</string>
+    <string name="search_ntes_browser_unavailable">ไม่มีแอปเบราว์เซอร์สำหรับเปิดหน้า NTES อย่างเป็นทางการ</string>
 </resources>
