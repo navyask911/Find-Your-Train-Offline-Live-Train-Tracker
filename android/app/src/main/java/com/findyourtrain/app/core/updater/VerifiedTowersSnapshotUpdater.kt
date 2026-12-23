@@ -214,7 +214,8 @@ class VerifiedTowersSnapshotUpdater(context: Context) {
         }
     }
 
-    private fun parseSnapshot(compressed: ByteArray): List<VerifiedTowerCacheEntity>? = try {
+    private fun parseSnapshot(compressed: ByteArray): List<VerifiedTowerCacheEntity>? {
+        return try {
         val json = GZIPInputStream(compressed.inputStream()).use { gzip ->
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(32 * 1024)
@@ -260,8 +261,9 @@ class VerifiedTowersSnapshotUpdater(context: Context) {
                 )
             }
         }
-    } catch (_: Exception) {
-        null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun parseLastSeen(row: JSONObject): Long {
