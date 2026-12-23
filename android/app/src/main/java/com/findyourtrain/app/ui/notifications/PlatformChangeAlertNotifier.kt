@@ -41,7 +41,9 @@ internal object PlatformChangeAlertNotifier {
 
         val notificationManager = NotificationManagerCompat.from(appContext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            notificationManager.createNotificationChannel(
+            val systemManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE)
+                as? android.app.NotificationManager
+            systemManager?.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
                     CHANNEL_NAME,
