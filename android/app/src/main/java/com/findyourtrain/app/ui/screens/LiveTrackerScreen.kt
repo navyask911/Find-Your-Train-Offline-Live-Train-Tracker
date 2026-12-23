@@ -220,6 +220,8 @@ fun LiveTrackerScreen(
     var communityRoutePosition by remember(trainNo) { mutableStateOf<CommunityRoutePosition?>(null) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
     val destinationAlarmArmed by TelephonyTrackerService.destinationAlarmArmedState.collectAsState()
+    val destinationAlarmArmedForTrain = trackingState.isTracking &&
+        trackingState.trainNo == trainNo && destinationAlarmArmed
 
     LaunchedEffect(trainNo, trackingState.trainNo, trackingState.isTracking, trackingState.isLiveStatusSharing) {
         shareLiveStatus = trackingState.isTracking &&
@@ -558,7 +560,7 @@ fun LiveTrackerScreen(
     fun startTrackingNow() {
         val target = stops.lastOrNull()
         val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
-        val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmed
+        val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmedForTrain
         val alarm = if (shouldArmDestinationAlarm) target?.let {
             DestinationAlarmConfig(
                 trainNo = trainNo,
@@ -926,7 +928,7 @@ fun LiveTrackerScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = if (destinationAlarmArmed) {
+                                text = if (destinationAlarmArmedForTrain) {
                                     "Armed for ${stops.lastOrNull()?.stationName ?: "destination"}"
                                 } else {
                                     "Disarmed"
@@ -936,7 +938,7 @@ fun LiveTrackerScreen(
                             )
                         }
                         Switch(
-                            checked = destinationAlarmArmed,
+                            checked = destinationAlarmArmedForTrain,
                             enabled = stops.isNotEmpty(),
                             onCheckedChange = { armed ->
                                 if (armed) {
