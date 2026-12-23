@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">ส่งออกเสาสัญญาณที่เรียนรู้ไปยังไฟล์ที่เลือกแล้ว</string>
     <string name="learned_towers_export_failed">ไม่สามารถส่งออกเสาสัญญาณที่เรียนรู้ได้</string>
     <string name="learned_towers_cleared">ล้างเสาสัญญาณที่เรียนรู้ออกจากอุปกรณ์นี้แล้ว</string>
+    <string name="station_board_action">ขบวนรถออกถัดไป</string>
+    <string name="station_board_title">ขบวนรถออกจาก %1$s</string>
+    <string name="station_board_loading">กำลังโหลดขบวนรถ…</string>
+    <string name="station_board_empty">ไม่มีขบวนรถออกใน 6 ชั่วโมงข้างหน้า</string>
+    <string name="station_board_platform">ชานชาลา %1$s</string>
 </resources>

@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Le torri apprese sono state esportate nel file selezionato.</string>
     <string name="learned_towers_export_failed">Impossibile esportare le torri apprese.</string>
     <string name="learned_towers_cleared">Le torri apprese sono state cancellate da questo dispositivo.</string>
+    <string name="station_board_action">Prossime partenze</string>
+    <string name="station_board_title">Partenze da %1$s</string>
+    <string name="station_board_loading">Caricamento delle partenze…</string>
+    <string name="station_board_empty">Nessuna partenza nelle prossime 6 ore.</string>
+    <string name="station_board_platform">Binario %1$s</string>
 </resources>

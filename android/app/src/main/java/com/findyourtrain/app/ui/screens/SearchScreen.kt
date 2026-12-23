@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import java.io.File
+import java.time.LocalTime
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -90,6 +92,9 @@ import com.findyourtrain.app.data.timetable.RouteMatchRow
 import com.findyourtrain.app.data.timetable.StationEntity
 import com.findyourtrain.app.data.timetable.StationRepository
 import com.findyourtrain.app.data.timetable.StationSearchTerms
+import com.findyourtrain.app.data.timetable.StationBoardBuilder
+import com.findyourtrain.app.data.timetable.StationBoardRow
+import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TrainEntity
 import com.findyourtrain.app.data.user.RecentSearchEntity
@@ -143,8 +148,15 @@ fun SearchScreen(
     var routeSearchLoading by remember { mutableStateOf(false) }
     var lookupErrorMessage by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var selectedBoardStation by remember { mutableStateOf<StationEntity?>(null) }
+    var showStationBoard by remember { mutableStateOf(false) }
+    var stationBoardLoading by remember { mutableStateOf(false) }
+    var stationBoardRows by remember { mutableStateOf<List<StationBoardRow>>(emptyList()) }
 
     val context = LocalContext.current
+    val timetablePatchOverlay = remember(context) {
+        TimetablePatchOverlay.load(File(context.filesDir, TimetablePatchOverlay.FILE_NAME))
+    }
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
 
     LaunchedEffect(fromQuery) {
@@ -187,6 +199,28 @@ fun SearchScreen(
                 R.string.search_ntes_browser_unavailable,
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    fun openStationBoard(station: StationEntity) {
+        selectedBoardStation = station
+        showStationBoard = true
+        stationBoardLoading = true
+        stationBoardRows = emptyList()
+        scope.launch {
+            val departures = try {
+                timetableDb.dao().getStationDepartures(station.code)
+                    .map(timetablePatchOverlay::applyToStationDeparture)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
+            stationBoardRows = StationBoardBuilder.build(
+                departures = departures,
+                now = LocalTime.now()
+            )
+            stationBoardLoading = false
         }
     }
 
@@ -461,6 +495,7 @@ fun SearchScreen(
                             value = fromQuery,
                             onValueChange = {
                                 fromQuery = it
+                                selectedBoardStation = null
                                 hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(it)
                                 errorMsg = null
@@ -476,6 +511,7 @@ fun SearchScreen(
                         )
                         if (fromFocused && fromQuery.trim().length >= 2 && fromSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(fromSuggestions) { station ->
+                                selectedBoardStation = station
                                 fromQuery = station.code
                                 hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(station.code)
@@ -504,6 +540,7 @@ fun SearchScreen(
                             value = toQuery,
                             onValueChange = {
                                 toQuery = it
+                                selectedBoardStation = null
                                 hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateToQuery(it)
                                 errorMsg = null
@@ -519,6 +556,7 @@ fun SearchScreen(
                         )
                         if (toFocused && toQuery.trim().length >= 2 && toSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(toSuggestions) { station ->
+                                selectedBoardStation = station
                                 toQuery = station.code
                                 hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateToQuery(station.code)
@@ -544,8 +582,20 @@ fun SearchScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        selectedBoardStation?.let { station ->
+                            OutlinedButton(
+                                onClick = {
+                                    hideKeyboard()
+                                    openStationBoard(station)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.station_board_action))
+                            }
+                        }
                         if (nearbyStations.isNotEmpty()) {
                             NearbyStationList(nearbyStations) { nearby ->
+                                selectedBoardStation = nearby.station
                                 fromQuery = nearby.station.code
                                 hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(nearby.station.code)
@@ -846,6 +896,83 @@ fun SearchScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (showStationBoard) {
+        AlertDialog(
+            onDismissRequest = { showStationBoard = false },
+            title = {
+                Text(
+                    stringResource(
+                        R.string.station_board_title,
+                        selectedBoardStation?.name.orEmpty()
+                    )
+                )
+            },
+            text = {
+                when {
+                    stationBoardLoading -> {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(stringResource(R.string.station_board_loading))
+                        }
+                    }
+                    stationBoardRows.isEmpty() -> {
+                        Text(
+                            stringResource(R.string.station_board_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.height(360.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(
+                                stationBoardRows,
+                                key = { "${it.trainNo}:${it.stopSeq}" }
+                            ) { departure ->
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = "${departure.trainNo.toString().padStart(5, '0')} · ${departure.trainName}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    val platform = departure.platformNo
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: departure.platformHint?.takeIf { it.isNotBlank() }
+                                    Text(
+                                        text = if (platform == null) {
+                                            departure.departureTime.toString()
+                                        } else {
+                                            "${departure.departureTime} · ${stringResource(R.string.station_board_platform, platform)}"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                HorizontalDivider()
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStationBoard = false }) {
+                    Text(stringResource(R.string.done))
+                }
+            }
+        )
     }
 
     if (showLocationDisclosure) {

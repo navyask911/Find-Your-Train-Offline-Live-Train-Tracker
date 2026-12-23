@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Gelernte Funkzellen wurden in die ausgewählte Datei exportiert.</string>
     <string name="learned_towers_export_failed">Gelernte Funkzellen konnten nicht exportiert werden.</string>
     <string name="learned_towers_cleared">Gelernte Funkzellen wurden von diesem Gerät gelöscht.</string>
+    <string name="station_board_action">Nächste Abfahrten</string>
+    <string name="station_board_title">Abfahrten ab %1$s</string>
+    <string name="station_board_loading">Abfahrten werden geladen…</string>
+    <string name="station_board_empty">In den nächsten 6 Stunden gibt es keine Abfahrten.</string>
+    <string name="station_board_platform">Bahnsteig %1$s</string>
 </resources>

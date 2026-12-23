@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Đã xuất các trạm phát đã học sang tệp được chọn.</string>
     <string name="learned_towers_export_failed">Không thể xuất các trạm phát đã học.</string>
     <string name="learned_towers_cleared">Đã xóa các trạm phát đã học khỏi thiết bị này.</string>
+    <string name="station_board_action">Các chuyến khởi hành tiếp theo</string>
+    <string name="station_board_title">Chuyến khởi hành từ %1$s</string>
+    <string name="station_board_loading">Đang tải chuyến khởi hành…</string>
+    <string name="station_board_empty">Không có chuyến khởi hành trong 6 giờ tới.</string>
+    <string name="station_board_platform">Sân ga %1$s</string>
 </resources>

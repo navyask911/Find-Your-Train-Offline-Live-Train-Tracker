@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ ಫೈಲ್‌ಗೆ ರಫ್ತು ಮಾಡಲಾಗಿದೆ.</string>
     <string name="learned_towers_export_failed">ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.</string>
     <string name="learned_towers_cleared">ಈ ಸಾಧನದಿಂದ ಕಲಿತ ಟವರ್‌ಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ.</string>
+    <string name="station_board_action">ಮುಂದಿನ ನಿರ್ಗಮನಗಳು</string>
+    <string name="station_board_title">%1$s ನಿಂದ ನಿರ್ಗಮನಗಳು</string>
+    <string name="station_board_loading">ನಿರ್ಗಮನಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="station_board_empty">ಮುಂದಿನ 6 ಗಂಟೆಗಳಲ್ಲಿ ಯಾವುದೇ ರೈಲು ನಿರ್ಗಮನವಿಲ್ಲ.</string>
+    <string name="station_board_platform">ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ %1$s</string>
 </resources>

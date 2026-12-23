@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">학습된 기지국을 선택한 파일로 내보냈습니다.</string>
     <string name="learned_towers_export_failed">학습된 기지국을 내보내지 못했습니다.</string>
     <string name="learned_towers_cleared">이 기기에서 학습된 기지국을 삭제했습니다.</string>
+    <string name="station_board_action">다음 출발</string>
+    <string name="station_board_title">%1$s 출발 열차</string>
+    <string name="station_board_loading">출발 정보를 불러오는 중…</string>
+    <string name="station_board_empty">향후 6시간 내 출발 열차가 없습니다.</string>
+    <string name="station_board_platform">승강장 %1$s</string>
 </resources>

@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Öğrenilen baz istasyonları seçilen dosyaya aktarıldı.</string>
     <string name="learned_towers_export_failed">Öğrenilen baz istasyonları dışa aktarılamadı.</string>
     <string name="learned_towers_cleared">Öğrenilen baz istasyonları bu cihazdan silindi.</string>
+    <string name="station_board_action">Sonraki kalkışlar</string>
+    <string name="station_board_title">%1$s istasyonundan kalkışlar</string>
+    <string name="station_board_loading">Kalkışlar yükleniyor…</string>
+    <string name="station_board_empty">Önümüzdeki 6 saat içinde kalkış yok.</string>
+    <string name="station_board_platform">Peron %1$s</string>
 </resources>
