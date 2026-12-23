@@ -1,0 +1,80 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "46ece73007345ea5b19cfbfe01c90777",
+    "entities": [
+      {
+        "tableName": "verified_tower_cache",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`cid` INTEGER NOT NULL, `lac` INTEGER NOT NULL, `mnc` INTEGER NOT NULL, `lat` REAL NOT NULL, `lon` REAL NOT NULL, `sample_count` INTEGER NOT NULL, `last_seen_epoch` INTEGER NOT NULL, PRIMARY KEY(`cid`, `lac`, `mnc`))",
+        "fields": [
+          {
+            "fieldPath": "cid",
+            "columnName": "cid",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lac",
+            "columnName": "lac",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mnc",
+            "columnName": "mnc",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "latitude",
+            "columnName": "lat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "longitude",
+            "columnName": "lon",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sampleCount",
+            "columnName": "sample_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenEpoch",
+            "columnName": "last_seen_epoch",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "cid",
+            "lac",
+            "mnc"
+          ]
+        },
+        "indices": [
+          {
+            "name": "idx_verified_tower_seen",
+            "unique": false,
+            "columnNames": [
+              "last_seen_epoch"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `idx_verified_tower_seen` ON `${TABLE_NAME}` (`last_seen_epoch`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '46ece73007345ea5b19cfbfe01c90777')"
+    ]
+  }
+}
