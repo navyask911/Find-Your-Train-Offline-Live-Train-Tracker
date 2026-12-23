@@ -318,8 +318,8 @@ begin
         'm', v_mnc,
         'l', v_lac,
         't', pg_catalog.jsonb_build_array(
-          (extract(epoch from (v_gps_missing_seen_at + interval '60 seconds')) * 1000)::bigint,
-          (extract(epoch from (v_gps_missing_seen_at + interval '61 seconds')) * 1000)::bigint
+          (extract(epoch from (v_gps_missing_seen_at + interval '1 second')) * 1000)::bigint,
+          (extract(epoch from (v_gps_missing_seen_at + interval '2 seconds')) * 1000)::bigint
         ),
         'c', pg_catalog.jsonb_build_array(v_cid, v_cid),
         'p', pg_catalog.jsonb_build_array(
