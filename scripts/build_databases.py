@@ -2737,7 +2737,7 @@ def main() -> int:
             source_metadata=source_metadata,
         )
         manifest_path = out_dir / "rail_corridor_manifest.json"
-        manifest_path.write_text(json.dumps(asset_metadata, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        manifest_path.write_text(json.dumps(asset_metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         if args.copy_assets_dir:
             args.copy_assets_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(asset_path, args.copy_assets_dir / "rail_corridor.bin")
