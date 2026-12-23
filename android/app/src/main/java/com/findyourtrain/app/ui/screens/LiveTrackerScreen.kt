@@ -251,74 +251,80 @@ fun LiveTrackerScreen(
         showLoadError: Boolean
     ) {
         platformConsensusMutex.withLock {
-            val reports = try {
-                syncClient.fetchRecentPlatformReports(trainNo, requestedTarget.stationCode)
+            try {
+                val reports = syncClient.fetchRecentPlatformReports(
+                    trainNo,
+                    requestedTarget.stationCode
+                )
+                if (reports == null) {
+                    if (showLoadError) {
+                        platformPickerMessage = "Community platform counts could not be loaded. Try again when online."
+                    }
+                    return@withLock
+                }
+
+                val consensus = selectPlatformConsensus(reports)
+                if (consensus != null) {
+                    // Read the latest local platform before comparing; a Compose
+                    // effect may hold a target captured before another refresh.
+                    val currentStops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                    val currentTarget = currentStops.firstOrNull {
+                        it.stationCode.equals(requestedTarget.stationCode, ignoreCase = true)
+                    } ?: requestedTarget
+                    val expectedPlatform = currentTarget.platformNo
+                        ?.takeIf { it.isNotBlank() }
+                        ?: currentTarget.platformHint
+
+                    if (PlatformChangeAlertNotifier.canNotify(context)) {
+                        val alert = platformChangeAlertPolicy.evaluate(
+                            trainNo = trainNo,
+                            stationCode = currentTarget.stationCode,
+                            expectedPlatform = expectedPlatform,
+                            consensusPlatform = consensus.platformNo
+                        )
+                        if (alert != null) {
+                            platformChangeAlertPreferences.edit()
+                                .putStringSet(
+                                    PLATFORM_CHANGE_ALERT_KEYS,
+                                    platformChangeAlertPolicy.snapshotAlertedKeys()
+                                )
+                                .apply()
+                            PlatformChangeAlertNotifier.notify(
+                                context = context,
+                                alert = alert,
+                                stationName = currentTarget.stationName,
+                                reportCount = consensus.reportCount
+                            )
+                        }
+                    }
+
+                    // Keep the existing local cache refresh behavior after the
+                    // comparison/alert, so later reads use the current consensus.
+                    timetableDb.dao().upsertPlatformData(
+                        PlatformDataEntity(
+                            trainNo = trainNo,
+                            stationCode = currentTarget.stationCode,
+                            platformNo = consensus.platformNo,
+                            source = "USER_CONFIRMED",
+                            confidenceCount = consensus.reportCount,
+                            lastVerifiedAt = consensus.lastReportedAtMs
+                        )
+                    )
+                    stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                }
+
+                val stationPrefix = "$trainNo:${requestedTarget.stationCode}:"
+                pendingReports = pendingReports.filterKeys { !it.startsWith(stationPrefix) } +
+                    reports.associate { report ->
+                        "$stationPrefix${report.platformNo}" to report.reportCount
+                    }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                null
-            }
-
-            if (reports == null) {
                 if (showLoadError) {
                     platformPickerMessage = "Community platform counts could not be loaded. Try again when online."
                 }
-                return@withLock
             }
-
-            val consensus = selectPlatformConsensus(reports)
-            if (consensus != null) {
-                // Read the latest local platform before comparing; the target
-                // passed by a Compose effect may predate another local refresh.
-                val currentStops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
-                val currentTarget = currentStops.firstOrNull {
-                    it.stationCode.equals(requestedTarget.stationCode, ignoreCase = true)
-                } ?: requestedTarget
-                val expectedPlatform = currentTarget.platformNo ?: currentTarget.platformHint
-
-                if (PlatformChangeAlertNotifier.canNotify(context)) {
-                    val alert = platformChangeAlertPolicy.evaluate(
-                        trainNo = trainNo,
-                        stationCode = currentTarget.stationCode,
-                        expectedPlatform = expectedPlatform,
-                        consensusPlatform = consensus.platformNo
-                    )
-                    if (alert != null) {
-                        platformChangeAlertPreferences.edit()
-                            .putStringSet(
-                                PLATFORM_CHANGE_ALERT_KEYS,
-                                platformChangeAlertPolicy.snapshotAlertedKeys()
-                            )
-                            .apply()
-                        PlatformChangeAlertNotifier.notify(
-                            context = context,
-                            alert = alert,
-                            stationName = currentTarget.stationName,
-                            reportCount = consensus.reportCount
-                        )
-                    }
-                }
-
-                // Preserve the existing local cache refresh behavior after the
-                // comparison/alert, so subsequent reads use the new saved value.
-                timetableDb.dao().upsertPlatformData(
-                    PlatformDataEntity(
-                        trainNo = trainNo,
-                        stationCode = currentTarget.stationCode,
-                        platformNo = consensus.platformNo,
-                        source = "USER_CONFIRMED",
-                        confidenceCount = consensus.reportCount,
-                        lastVerifiedAt = consensus.lastReportedAtMs
-                    )
-                )
-                stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
-            }
-
-            val stationPrefix = "$trainNo:${requestedTarget.stationCode}:"
-            pendingReports = pendingReports.filterKeys { !it.startsWith(stationPrefix) } +
-                reports.associate { report ->
-                    "$stationPrefix${report.platformNo}" to report.reportCount
-                }
         }
     }
 
