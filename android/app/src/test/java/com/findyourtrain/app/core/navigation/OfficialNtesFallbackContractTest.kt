@@ -41,7 +41,7 @@ class OfficialNtesFallbackContractTest {
                 "android/app/src/main/res/$folder/strings.xml"
             )
             val source = resourceFile.readText()
-            assertFalse("$folder must use native UTF-8 text, not literal Unicode escapes.", source.contains("\\\\u"))
+            assertFalse("$"+"{folder} must use native UTF-8 text, not literal Unicode escapes.", source.contains(92.toChar().toString() + "u"))
 
             val document = DocumentBuilderFactory.newInstance()
                 .newDocumentBuilder()
