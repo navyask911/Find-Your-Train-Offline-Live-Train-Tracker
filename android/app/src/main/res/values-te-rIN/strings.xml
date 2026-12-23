@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d నిమిషాల ఆగింపు</string>
     <string name="journey_progress_summary">%1$d%% పూర్తయింది · %2$d/%3$d స్టాప్‌లు · రోజు %4$d</string>
     <string name="journey_progress_distance">మార్గ దూరం: %1$.1f కి.మీ.</string>
+    <string name="tracking_diagnostics_title">ట్రాకింగ్ డయాగ్నోస్టిక్స్</string>
+    <string name="tracking_diagnostics_desc">చదవడానికి మాత్రమే ఉన్న స్థానిక సారాంశం. డయాగ్నోస్టిక్ సమాచారం అప్‌లోడ్ చేయబడదు.</string>
+    <string name="tracking_diagnostics_match_source">క్రియాశీల సరిపోలిక మూలం: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“రైలు లోపల?” GPS గేట్: %1$s</string>
+    <string name="tracking_diagnostics_on">ఆన్</string>
+    <string name="tracking_diagnostics_off">ఆఫ్</string>
+    <string name="tracking_diagnostics_speed">స్మూత్ చేసిన హ్యాండ్ఆఫ్ వేగం: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f కి.మీ/గం</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">చివరి కారిడార్ తనిఖీ: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">స్థానికంగా నేర్చుకున్న టవర్లు: %1$d</string>
+    <string name="tracking_diagnostics_copy">సారాంశాన్ని కాపీ చేయండి</string>
+    <string name="tracking_diagnostics_copied">సారాంశం కాపీ చేయబడింది.</string>
+    <string name="tracking_diagnostics_copy_failed">సారాంశాన్ని కాపీ చేయలేకపోయాం.</string>
 </resources>

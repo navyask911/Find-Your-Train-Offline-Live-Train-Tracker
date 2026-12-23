@@ -81,6 +81,8 @@ data class LiveTrackingState(
     val isLiveStatusSharing: Boolean = false,
     val hasCheckedLocalCellCache: Boolean = false,
     val smoothedHandoffSpeedKmh: Double? = null,
+    val activeMatchSource: TrackingMatchSource = TrackingMatchSource.NONE,
+    val lastCorridorCheckStatus: TrackingCorridorStatus = TrackingCorridorStatus.UNCHECKED,
     val currentDelayMinutes: Int? = null,
     val etaPredictions: List<StationEtaPrediction> = emptyList(),
     val etaCalculatedAtMs: Long = 0L,
@@ -796,7 +798,17 @@ class TelephonyTrackerService : Service() {
                 null
             }
 
-            if (snap == null || snap.distanceMeters > RailMapMatcher.DEFAULT_CORRIDOR_METERS) {
+            _state.value = _state.value.copy(
+                lastCorridorCheckStatus = when {
+                    snap == null || !snap.distanceMeters.isFinite() -> TrackingCorridorStatus.UNCHECKED
+                    snap.distanceMeters <= RailMapMatcher.DEFAULT_CORRIDOR_METERS -> TrackingCorridorStatus.INSIDE_CORRIDOR
+                    else -> TrackingCorridorStatus.OUTSIDE_CORRIDOR
+                }
+            )
+
+            if (snap == null || !snap.distanceMeters.isFinite() ||
+                snap.distanceMeters > RailMapMatcher.DEFAULT_CORRIDOR_METERS
+            ) {
                 if (!railGeometryUnavailableLogged) {
                     val distance = snap?.distanceMeters
                     Log.i(
@@ -926,7 +938,8 @@ class TelephonyTrackerService : Service() {
                 isDeadReckoning = false,
                 overrideKm = lastKnownKm,
                 locationSource = "GPS",
-                nearestStationCode = match?.nearestStationCode ?: nearestRouteStop?.stationCode
+                nearestStationCode = match?.nearestStationCode ?: nearestRouteStop?.stationCode,
+                activeMatchSource = TrackingMatchSource.GPS_INSIDE_TRAIN
             )
             evaluateAlarm(lastKnownKm, avgSegmentSpeedKmh)
         }
@@ -1120,6 +1133,13 @@ class TelephonyTrackerService : Service() {
             val gpsIsFresh = InsideTrainGate.isGpsAllowed(insideTrainEnabled) &&
                 lastGpsTimestampMs > 0L &&
                 System.currentTimeMillis() - lastGpsTimestampMs in 0L..60_000L
+            val activeMatchSource = when {
+                gpsIsFresh -> TrackingMatchSource.GPS_INSIDE_TRAIN
+                learnedTower != null && routeTower == null -> TrackingMatchSource.LOCAL_LEARNED
+                routeTower != null -> TrackingMatchSource.TOWERS_DB
+                else -> TrackingMatchSource.NONE
+            }
+            _state.value = _state.value.copy(activeMatchSource = activeMatchSource)
             if (!gpsIsFresh && handoffSpeedEstimator.smoothedSpeedKmh != null) {
                 // Speed remains useful for local display even when this cell
                 // has no route-offset match. Do not synthesize a GPS position.
@@ -1226,7 +1246,8 @@ class TelephonyTrackerService : Service() {
                     else -> "CELL-ID"
                 },
                 nearestStationCode = if (gpsIsFresh) _state.value.nearestStationCode
-                    else cachedRouteMatch?.nearestStationCode
+                    else cachedRouteMatch?.nearestStationCode,
+                activeMatchSource = activeMatchSource
             )
             evaluateAlarm(resolvedKm, displaySpeedKmh)
 
@@ -1361,7 +1382,8 @@ class TelephonyTrackerService : Service() {
         isDeadReckoning: Boolean,
         overrideKm: Double? = null,
         locationSource: String = if (isDeadReckoning) "DEAD-RECKONING" else _state.value.locationSource,
-        nearestStationCode: String? = _state.value.nearestStationCode
+        nearestStationCode: String? = _state.value.nearestStationCode,
+        activeMatchSource: TrackingMatchSource = _state.value.activeMatchSource
     ) {
         val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
         val currentKm = (overrideKm ?: lastKnownKm).takeIf { it.isFinite() } ?: 0.0
@@ -1431,6 +1453,8 @@ class TelephonyTrackerService : Service() {
             isLiveStatusSharing = shareLiveStatusEnabled,
             hasCheckedLocalCellCache = _state.value.hasCheckedLocalCellCache,
             smoothedHandoffSpeedKmh = smoothedHandoffSpeedKmh,
+            activeMatchSource = activeMatchSource,
+            lastCorridorCheckStatus = _state.value.lastCorridorCheckStatus,
             currentDelayMinutes = currentDelayMinutes,
             etaPredictions = etaPredictions,
             etaCalculatedAtMs = etaCalculatedAtMs

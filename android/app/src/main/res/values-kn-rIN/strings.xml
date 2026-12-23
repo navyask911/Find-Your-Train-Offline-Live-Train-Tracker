@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d ನಿಮಿಷಗಳ ನಿಲುಗಡೆ</string>
     <string name="journey_progress_summary">%1$d%% ಪೂರ್ಣ · %2$d/%3$d ನಿಲ್ದಾಣಗಳು · ದಿನ %4$d</string>
     <string name="journey_progress_distance">ಮಾರ್ಗದ ದೂರ: %1$.1f ಕಿಮೀ</string>
+    <string name="tracking_diagnostics_title">ಟ್ರ್ಯಾಕಿಂಗ್ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ಸ್</string>
+    <string name="tracking_diagnostics_desc">ಓದಲು ಮಾತ್ರದ ಸ್ಥಳೀಯ ಸಾರಾಂಶ. ಯಾವುದೇ ಡಯಾಗ್ನೋಸ್ಟಿಕ್ ಡೇಟಾವನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡುವುದಿಲ್ಲ.</string>
+    <string name="tracking_diagnostics_match_source">ಸಕ್ರಿಯ ಹೊಂದಾಣಿಕೆ ಮೂಲ: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“ರೈಲಿನ ಒಳಗೇ?” GPS ಗೇಟ್: %1$s</string>
+    <string name="tracking_diagnostics_on">ಆನ್</string>
+    <string name="tracking_diagnostics_off">ಆಫ್</string>
+    <string name="tracking_diagnostics_speed">ಮೃದುಗೊಳಿಸಿದ ಹ್ಯಾಂಡ್ಆಫ್ ವೇಗ: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f ಕಿಮೀ/ಗಂ</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">ಕೊನೆಯ ಕಾರಿಡಾರ್ ಪರಿಶೀಲನೆ: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">ಸ್ಥಳೀಯವಾಗಿ ಕಲಿತ ಟವರ್‌ಗಳು: %1$d</string>
+    <string name="tracking_diagnostics_copy">ಸಾರಾಂಶ ನಕಲಿಸಿ</string>
+    <string name="tracking_diagnostics_copied">ಸಾರಾಂಶ ನಕಲಿಸಲಾಗಿದೆ.</string>
+    <string name="tracking_diagnostics_copy_failed">ಸಾರಾಂಶವನ್ನು ನಕಲಿಸಲಾಗಲಿಲ್ಲ.</string>
 </resources>

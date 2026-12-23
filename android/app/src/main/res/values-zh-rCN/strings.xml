@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">停站 %1$d 分钟</string>
     <string name="journey_progress_summary">已完成 %1$d%% · %2$d/%3$d 站 · 第 %4$d 天</string>
     <string name="journey_progress_distance">线路总距离：%1$.1f 公里</string>
+    <string name="tracking_diagnostics_title">跟踪诊断</string>
+    <string name="tracking_diagnostics_desc">只读本地摘要。不会上传诊断数据。</string>
+    <string name="tracking_diagnostics_match_source">当前匹配来源：%1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“在列车内？”GPS 开关：%1$s</string>
+    <string name="tracking_diagnostics_on">开启</string>
+    <string name="tracking_diagnostics_off">关闭</string>
+    <string name="tracking_diagnostics_speed">平滑后的切换速度：%1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">最近一次走廊检查：%1$s</string>
+    <string name="tracking_diagnostics_learned_count">本地学习的基站数量：%1$d</string>
+    <string name="tracking_diagnostics_copy">复制摘要</string>
+    <string name="tracking_diagnostics_copied">摘要已复制。</string>
+    <string name="tracking_diagnostics_copy_failed">无法复制摘要。</string>
 </resources>

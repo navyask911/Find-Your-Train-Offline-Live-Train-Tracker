@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d മിനിറ്റ് നിർത്തൽ</string>
     <string name="journey_progress_summary">%1$d%% പൂർത്തിയായി · %2$d/%3$d സ്റ്റോപ്പുകൾ · ദിവസം %4$d</string>
     <string name="journey_progress_distance">റൂട്ടിന്റെ ദൂരം: %1$.1f കി.മീ.</string>
+    <string name="tracking_diagnostics_title">ട്രാക്കിംഗ് ഡയഗ്നോസ്റ്റിക്സ്</string>
+    <string name="tracking_diagnostics_desc">വായിക്കാൻ മാത്രം കഴിയുന്ന പ്രാദേശിക സംഗ്രഹം. ഡയഗ്നോസ്റ്റിക് വിവരങ്ങൾ അപ്‌ലോഡ് ചെയ്യില്ല.</string>
+    <string name="tracking_diagnostics_match_source">സജീവ പൊരുത്ത ഉറവിടം: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“ട്രെയിനിനുള്ളിലാണോ?” GPS ഗേറ്റ്: %1$s</string>
+    <string name="tracking_diagnostics_on">ഓൺ</string>
+    <string name="tracking_diagnostics_off">ഓഫ്</string>
+    <string name="tracking_diagnostics_speed">സ്മൂത്ത് ചെയ്ത ഹാൻഡ്ഓഫ് വേഗം: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f കിമീ/മണിക്കൂർ</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">അവസാന കോറിഡോർ പരിശോധന: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">പ്രാദേശികമായി പഠിച്ച ടവറുകൾ: %1$d</string>
+    <string name="tracking_diagnostics_copy">സംഗ്രഹം പകർത്തുക</string>
+    <string name="tracking_diagnostics_copied">സംഗ്രഹം പകർത്തി.</string>
+    <string name="tracking_diagnostics_copy_failed">സംഗ്രഹം പകർത്താനായില്ല.</string>
 </resources>

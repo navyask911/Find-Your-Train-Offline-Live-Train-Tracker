@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d dk duraklama</string>
     <string name="journey_progress_summary">%1$d%% tamamlandı · %2$d/%3$d durak · Gün %4$d</string>
     <string name="journey_progress_distance">Rota mesafesi: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">İzleme Tanılaması</string>
+    <string name="tracking_diagnostics_desc">Salt okunur yerel özet. Tanılama verileri yüklenmez.</string>
+    <string name="tracking_diagnostics_match_source">Etkin eşleşme kaynağı: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“Trende mi?” GPS geçidi: %1$s</string>
+    <string name="tracking_diagnostics_on">AÇIK</string>
+    <string name="tracking_diagnostics_off">KAPALI</string>
+    <string name="tracking_diagnostics_speed">Düzgünleştirilmiş geçiş hızı: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/sa</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Son koridor kontrolü: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Yerel öğrenilen kuleler: %1$d</string>
+    <string name="tracking_diagnostics_copy">Özeti kopyala</string>
+    <string name="tracking_diagnostics_copied">Özet kopyalandı.</string>
+    <string name="tracking_diagnostics_copy_failed">Özet kopyalanamadı.</string>
 </resources>

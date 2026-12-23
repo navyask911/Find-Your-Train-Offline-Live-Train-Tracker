@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d मिनट ठहराव</string>
     <string name="journey_progress_summary">%1$d%% पूरा · %2$d/%3$d स्टेशन · दिन %4$d</string>
     <string name="journey_progress_distance">मार्ग की दूरी: %1$.1f किमी</string>
+    <string name="tracking_diagnostics_title">ट्रैकिंग निदान</string>
+    <string name="tracking_diagnostics_desc">केवल-पढ़ने योग्य स्थानीय सारांश। कोई निदान अपलोड नहीं होता।</string>
+    <string name="tracking_diagnostics_match_source">सक्रिय मिलान स्रोत: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Inside Train? GPS गेट: %1$s</string>
+    <string name="tracking_diagnostics_on">चालू</string>
+    <string name="tracking_diagnostics_off">बंद</string>
+    <string name="tracking_diagnostics_speed">स्मूद की गई हैंडऑफ़ गति: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f किमी/घंटा</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">अंतिम कॉरिडोर जाँच: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">स्थानीय रूप से सीखे गए टावर: %1$d</string>
+    <string name="tracking_diagnostics_copy">सारांश कॉपी करें</string>
+    <string name="tracking_diagnostics_copied">सारांश कॉपी हो गया।</string>
+    <string name="tracking_diagnostics_copy_failed">सारांश कॉपी नहीं हो सका।</string>
 </resources>

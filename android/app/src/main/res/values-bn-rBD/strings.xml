@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d মিনিট বিরতি</string>
     <string name="journey_progress_summary">%1$d%% সম্পূর্ণ · %2$d/%3$d স্টেশন · দিন %4$d</string>
     <string name="journey_progress_distance">রুটের দূরত্ব: %1$.1f কিমি</string>
+    <string name="tracking_diagnostics_title">ট্র্যাকিং ডায়াগনস্টিক</string>
+    <string name="tracking_diagnostics_desc">শুধু-পঠনযোগ্য স্থানীয় সারাংশ। কোনো তথ্য আপলোড হয় না।</string>
+    <string name="tracking_diagnostics_match_source">সক্রিয় ম্যাচ উৎস: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Inside Train? GPS গেট: %1$s</string>
+    <string name="tracking_diagnostics_on">চালু</string>
+    <string name="tracking_diagnostics_off">বন্ধ</string>
+    <string name="tracking_diagnostics_speed">স্মুথড হ্যান্ডঅফ গতি: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f কিমি/ঘণ্টা</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">শেষ করিডর পরীক্ষা: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">স্থানীয়ভাবে শেখা টাওয়ার: %1$d</string>
+    <string name="tracking_diagnostics_copy">সারাংশ কপি করুন</string>
+    <string name="tracking_diagnostics_copied">সারাংশ কপি হয়েছে।</string>
+    <string name="tracking_diagnostics_copy_failed">সারাংশ কপি করা যায়নি।</string>
 </resources>

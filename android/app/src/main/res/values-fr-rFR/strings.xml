@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">Arrêt de %1$d min</string>
     <string name="journey_progress_summary">%1$d%% terminé · %2$d/%3$d arrêts · Jour %4$d</string>
     <string name="journey_progress_distance">Distance du trajet : %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Diagnostics du suivi</string>
+    <string name="tracking_diagnostics_desc">Résumé local en lecture seule. Aucune donnée de diagnostic n’est envoyée.</string>
+    <string name="tracking_diagnostics_match_source">Source de correspondance active : %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Mode GPS « À bord du train ? » : %1$s</string>
+    <string name="tracking_diagnostics_on">ACTIVÉ</string>
+    <string name="tracking_diagnostics_off">DÉSACTIVÉ</string>
+    <string name="tracking_diagnostics_speed">Vitesse de transition lissée : %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Dernière vérification du corridor : %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Antennes apprises localement : %1$d</string>
+    <string name="tracking_diagnostics_copy">Copier le résumé</string>
+    <string name="tracking_diagnostics_copied">Résumé copié.</string>
+    <string name="tracking_diagnostics_copy_failed">Impossible de copier le résumé.</string>
 </resources>

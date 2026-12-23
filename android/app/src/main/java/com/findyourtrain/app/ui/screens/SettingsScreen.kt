@@ -1,5 +1,8 @@
 package com.findyourtrain.app.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +59,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.findyourtrain.app.core.sync.PingSyncMode
+import com.findyourtrain.app.core.tracking.TelephonyTrackerService
+import com.findyourtrain.app.core.tracking.TrackingDiagnosticsFormatter
+import com.findyourtrain.app.core.tracking.TrackingDiagnosticsSnapshot
 import com.findyourtrain.app.core.work.PingSyncScheduler
 import com.findyourtrain.app.data.pings.TrainPingDatabase
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +101,17 @@ fun SettingsDialog(
     var learnedTowerCount by remember { mutableStateOf(0) }
     var lastLearnedTowerAt by remember { mutableStateOf<Long?>(null) }
     var learnedTowerFeedback by remember { mutableStateOf<String?>(null) }
+    var diagnosticsCopyFeedback by remember { mutableStateOf<String?>(null) }
+    val trackingState by TelephonyTrackerService.state.collectAsState()
+    val diagnosticsSnapshot = remember(trackingState, settings.insideTrainEnabled, learnedTowerCount) {
+        TrackingDiagnosticsSnapshot(
+            activeMatchSource = trackingState.activeMatchSource,
+            insideTrainGpsGateEnabled = settings.insideTrainEnabled,
+            smoothedHandoffSpeedKmh = trackingState.smoothedHandoffSpeedKmh,
+            lastCorridorCheck = trackingState.lastCorridorCheckStatus,
+            learnedTowerCount = learnedTowerCount
+        )
+    }
 
     fun refreshLearnedTowerSummary() {
         scope.launch {
@@ -397,6 +415,101 @@ fun SettingsDialog(
                             style = MaterialTheme.typography.labelSmall,
                             color = SignalGreen
                         )
+                    }
+                }
+
+                // Identifier-free local snapshot only; the copy action uses the Android clipboard.
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.tracking_diagnostics_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.tracking_diagnostics_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        HorizontalDivider()
+                        Text(
+                            text = stringResource(
+                                R.string.tracking_diagnostics_match_source,
+                                diagnosticsSnapshot.activeMatchSource.name
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.tracking_diagnostics_inside_gate,
+                                stringResource(
+                                    if (diagnosticsSnapshot.insideTrainGpsGateEnabled) {
+                                        R.string.tracking_diagnostics_on
+                                    } else {
+                                        R.string.tracking_diagnostics_off
+                                    }
+                                )
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        val speedValue = diagnosticsSnapshot.smoothedHandoffSpeedKmh
+                            ?.takeIf { it.isFinite() && it >= 0.0 }
+                            ?.let { stringResource(R.string.tracking_diagnostics_speed_value, it) }
+                            ?: stringResource(R.string.tracking_diagnostics_unavailable)
+                        Text(
+                            text = stringResource(R.string.tracking_diagnostics_speed, speedValue),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.tracking_diagnostics_corridor,
+                                diagnosticsSnapshot.lastCorridorCheck.name
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.tracking_diagnostics_learned_count,
+                                diagnosticsSnapshot.learnedTowerCount.coerceAtLeast(0)
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                diagnosticsCopyFeedback = runCatching {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as? ClipboardManager
+                                        ?: error("Clipboard unavailable")
+                                    clipboard.setPrimaryClip(
+                                        ClipData.newPlainText(
+                                            context.getString(R.string.tracking_diagnostics_title),
+                                            TrackingDiagnosticsFormatter.format(diagnosticsSnapshot)
+                                        )
+                                    )
+                                }.fold(
+                                    onSuccess = { context.getString(R.string.tracking_diagnostics_copied) },
+                                    onFailure = { context.getString(R.string.tracking_diagnostics_copy_failed) }
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(stringResource(R.string.tracking_diagnostics_copy))
+                        }
+                        diagnosticsCopyFeedback?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
 

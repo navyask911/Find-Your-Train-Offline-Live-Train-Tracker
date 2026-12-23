@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">Стоянка %1$d мин</string>
     <string name="journey_progress_summary">Выполнено %1$d%% · %2$d/%3$d остановок · День %4$d</string>
     <string name="journey_progress_distance">Длина маршрута: %1$.1f км</string>
+    <string name="tracking_diagnostics_title">Диагностика отслеживания</string>
+    <string name="tracking_diagnostics_desc">Локальная сводка только для чтения. Диагностические данные не отправляются.</string>
+    <string name="tracking_diagnostics_match_source">Активный источник сопоставления: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">GPS-фильтр «В поезде?»: %1$s</string>
+    <string name="tracking_diagnostics_on">ВКЛ</string>
+    <string name="tracking_diagnostics_off">ВЫКЛ</string>
+    <string name="tracking_diagnostics_speed">Сглаженная скорость перехода: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f км/ч</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Последняя проверка коридора: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Локально изученные вышки: %1$d</string>
+    <string name="tracking_diagnostics_copy">Копировать сводку</string>
+    <string name="tracking_diagnostics_copied">Сводка скопирована.</string>
+    <string name="tracking_diagnostics_copy_failed">Не удалось скопировать сводку.</string>
 </resources>

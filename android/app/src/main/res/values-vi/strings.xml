@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">Dừng %1$d phút</string>
     <string name="journey_progress_summary">Đã hoàn thành %1$d%% · %2$d/%3$d điểm dừng · Ngày %4$d</string>
     <string name="journey_progress_distance">Tổng quãng đường: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Chẩn đoán theo dõi</string>
+    <string name="tracking_diagnostics_desc">Tóm tắt cục bộ chỉ đọc. Không tải lên dữ liệu chẩn đoán.</string>
+    <string name="tracking_diagnostics_match_source">Nguồn khớp đang hoạt động: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Cổng GPS “Ở trên tàu?”: %1$s</string>
+    <string name="tracking_diagnostics_on">BẬT</string>
+    <string name="tracking_diagnostics_off">TẮT</string>
+    <string name="tracking_diagnostics_speed">Tốc độ chuyển giao đã làm mượt: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Kiểm tra hành lang gần nhất: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Trạm phát được học (cục bộ): %1$d</string>
+    <string name="tracking_diagnostics_copy">Sao chép tóm tắt</string>
+    <string name="tracking_diagnostics_copied">Đã sao chép tóm tắt.</string>
+    <string name="tracking_diagnostics_copy_failed">Không thể sao chép tóm tắt.</string>
 </resources>
