@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Nhập đặt chỗ từ SMS IRCTC</string>
+    <string name="irctc_sms_import_hint">Dán SMS đặt chỗ IRCTC của bạn. PNR, số tàu và ngày đi chỉ được phân tích trên thiết bị này.</string>
+    <string name="irctc_sms_parse_save">Phân tích và lưu</string>
+    <string name="irctc_sms_invalid_pnr">Không tìm thấy PNR hợp lệ gồm 10 chữ số. Hãy kiểm tra SMS đã dán và thử lại.</string>
+    <string name="irctc_sms_saved">PNR đã được lưu trên thiết bị này.</string>
+    <string name="irctc_sms_import_label">Đặt chỗ IRCTC</string>
+</resources>

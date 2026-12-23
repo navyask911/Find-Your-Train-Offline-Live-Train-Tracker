@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">从 IRCTC 短信导入预订</string>
+    <string name="irctc_sms_import_hint">粘贴 IRCTC 预订短信。PNR、列车编号和乘车日期仅在此设备上解析。</string>
+    <string name="irctc_sms_parse_save">解析并保存</string>
+    <string name="irctc_sms_invalid_pnr">未找到有效的 10 位 PNR。请检查粘贴的短信并重试。</string>
+    <string name="irctc_sms_saved">PNR 已保存在此设备上。</string>
+    <string name="irctc_sms_import_label">IRCTC 预订</string>
+</resources>

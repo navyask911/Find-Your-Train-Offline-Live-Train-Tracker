@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Buchung aus IRCTC-SMS importieren</string>
+    <string name="irctc_sms_import_hint">Füge den Text deiner IRCTC-Buchungs-SMS ein. PNR, Zugnummer und Reisedatum werden nur auf diesem Gerät ausgelesen.</string>
+    <string name="irctc_sms_parse_save">Erkennen und speichern</string>
+    <string name="irctc_sms_invalid_pnr">Keine gültige 10-stellige PNR gefunden. Prüfe die eingefügte SMS und versuche es erneut.</string>
+    <string name="irctc_sms_saved">PNR wurde auf diesem Gerät gespeichert.</string>
+    <string name="irctc_sms_import_label">IRCTC-Buchung</string>
+</resources>

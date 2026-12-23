@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS থেকে বুকিং ইমপোর্ট করুন</string>
+    <string name="irctc_sms_import_hint">আপনার IRCTC বুকিং SMS পেস্ট করুন। PNR, ট্রেন নম্বর ও যাত্রার তারিখ শুধু এই ডিভাইসেই বিশ্লেষণ করা হবে।</string>
+    <string name="irctc_sms_parse_save">পার্স করে সংরক্ষণ করুন</string>
+    <string name="irctc_sms_invalid_pnr">বৈধ ১০ সংখ্যার PNR পাওয়া যায়নি। SMS পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="irctc_sms_saved">PNR এই ডিভাইসে সংরক্ষিত হয়েছে।</string>
+    <string name="irctc_sms_import_label">IRCTC বুকিং</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">استيراد الحجز من رسالة IRCTC</string>
+    <string name="irctc_sms_import_hint">الصق نص رسالة حجز IRCTC. يتم استخراج رقم PNR ورقم القطار وتاريخ الرحلة على هذا الجهاز فقط.</string>
+    <string name="irctc_sms_parse_save">تحليل وحفظ</string>
+    <string name="irctc_sms_invalid_pnr">تعذّر العثور على رقم PNR صالح مكوّن من 10 أرقام. تحقّق من الرسالة وحاول مرة أخرى.</string>
+    <string name="irctc_sms_saved">تم حفظ رقم PNR على هذا الجهاز.</string>
+    <string name="irctc_sms_import_label">حجز IRCTC</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">นำเข้าการจองจาก SMS ของ IRCTC</string>
+    <string name="irctc_sms_import_hint">วาง SMS การจอง IRCTC ของคุณ ระบบจะอ่าน PNR หมายเลขรถไฟ และวันที่เดินทางบนอุปกรณ์นี้เท่านั้น</string>
+    <string name="irctc_sms_parse_save">แยกข้อมูลและบันทึก</string>
+    <string name="irctc_sms_invalid_pnr">ไม่พบ PNR ที่ถูกต้องซึ่งมี 10 หลัก โปรดตรวจสอบ SMS แล้วลองอีกครั้ง</string>
+    <string name="irctc_sms_saved">บันทึก PNR ไว้ในอุปกรณ์นี้แล้ว</string>
+    <string name="irctc_sms_import_label">การจอง IRCTC</string>
+</resources>

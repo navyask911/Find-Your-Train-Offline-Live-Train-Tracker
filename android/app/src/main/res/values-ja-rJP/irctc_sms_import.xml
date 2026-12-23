@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC の SMS から予約を取り込む</string>
+    <string name="irctc_sms_import_hint">IRCTC の予約 SMS を貼り付けてください。PNR、列車番号、乗車日はこの端末内だけで解析されます。</string>
+    <string name="irctc_sms_parse_save">解析して保存</string>
+    <string name="irctc_sms_invalid_pnr">有効な 10 桁の PNR が見つかりません。貼り付けた SMS を確認して再試行してください。</string>
+    <string name="irctc_sms_saved">PNR をこの端末に保存しました。</string>
+    <string name="irctc_sms_import_label">IRCTC 予約</string>
+</resources>

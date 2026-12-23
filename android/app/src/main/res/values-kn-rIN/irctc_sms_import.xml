@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS ನಿಂದ ಬುಕ್ಕಿಂಗ್ ಆಮದು ಮಾಡಿ</string>
+    <string name="irctc_sms_import_hint">ನಿಮ್ಮ IRCTC ಬುಕ್ಕಿಂಗ್ SMS ಅನ್ನು ಅಂಟಿಸಿ. PNR, ರೈಲು ಸಂಖ್ಯೆ ಮತ್ತು ಪ್ರಯಾಣದ ದಿನಾಂಕವನ್ನು ಈ ಸಾಧನದಲ್ಲೇ ಮಾತ್ರ ಓದಲಾಗುತ್ತದೆ.</string>
+    <string name="irctc_sms_parse_save">ಪಾರ್ಸ್ ಮಾಡಿ ಉಳಿಸಿ</string>
+    <string name="irctc_sms_invalid_pnr">ಮಾನ್ಯವಾದ 10 ಅಂಕಿಯ PNR ಕಂಡುಬಂದಿಲ್ಲ. ಅಂಟಿಸಿದ SMS ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="irctc_sms_saved">PNR ಅನ್ನು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.</string>
+    <string name="irctc_sms_import_label">IRCTC ಬುಕ್ಕಿಂಗ್</string>
+</resources>

@@ -44,6 +44,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.pnr.IrctcSmsParser
+import com.findyourtrain.app.core.pnr.IrctcSmsParseResult
 import com.findyourtrain.app.core.pnr.OfficialPnrEnquiry
 import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.user.SavedPnrEntity
@@ -67,6 +69,9 @@ fun SavedPnrsScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var smsImportText by remember { mutableStateOf("") }
+    var smsImportError by remember { mutableStateOf<String?>(null) }
+    var smsImportMessage by remember { mutableStateOf<String?>(null) }
 
     val displayed = if (selectedTab == 0) activePnrs else pastPnrs
 
@@ -124,6 +129,122 @@ fun SavedPnrsScreen(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = context.getString(R.string.irctc_sms_import_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = context.getString(R.string.irctc_sms_import_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedTextField(
+                            value = smsImportText,
+                            onValueChange = {
+                                smsImportText = it
+                                smsImportError = null
+                                smsImportMessage = null
+                            },
+                            label = { Text(context.getString(R.string.irctc_sms_import_title)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            maxLines = 5,
+                            isError = smsImportError != null
+                        )
+                        if (smsImportError != null) {
+                            Text(
+                                text = smsImportError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (smsImportMessage != null) {
+                            Text(
+                                text = smsImportMessage.orEmpty(),
+                                color = SignalGreen,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                when (val result = IrctcSmsParser.parse(smsImportText)) {
+                                    is IrctcSmsParseResult.Failure -> {
+                                        smsImportError = context.getString(R.string.irctc_sms_invalid_pnr)
+                                        smsImportMessage = null
+                                    }
+                                    is IrctcSmsParseResult.Success -> {
+                                        val parsed = result.parsedPnr
+                                        val parsedDepartureAtMs = parsed.journeyDate?.let { journeyDate ->
+                                            val currentClock = Calendar.getInstance()
+                                            Calendar.getInstance().apply {
+                                                clear()
+                                                set(
+                                                    journeyDate.year,
+                                                    journeyDate.monthValue - 1,
+                                                    journeyDate.dayOfMonth,
+                                                    currentClock.get(Calendar.HOUR_OF_DAY),
+                                                    currentClock.get(Calendar.MINUTE),
+                                                    0
+                                                )
+                                                set(Calendar.MILLISECOND, 0)
+                                            }.timeInMillis
+                                        }
+                                        scope.launch {
+                                            val dao = userDb.dao()
+                                            val existing = dao.getPnr(parsed.pnrNumber)
+                                            val now = System.currentTimeMillis()
+                                            val departureAtMs = parsedDepartureAtMs
+                                                ?: existing?.journeyDate
+                                                ?: Calendar.getInstance().apply {
+                                                    add(Calendar.DAY_OF_YEAR, 1)
+                                                }.timeInMillis
+                                            val savedLabel = existing?.label
+                                                ?: context.getString(R.string.irctc_sms_import_label)
+                                            val savedPnr = SavedPnrEntity(
+                                                pnrNumber = parsed.pnrNumber,
+                                                label = savedLabel,
+                                                trainNo = parsed.trainNumber ?: existing?.trainNo,
+                                                journeyDate = departureAtMs,
+                                                fromStation = existing?.fromStation,
+                                                toStation = existing?.toStation,
+                                                lastStatus = existing?.lastStatus ?: "Not checked yet",
+                                                lastCheckedAt = existing?.lastCheckedAt ?: now,
+                                                isPinned = existing?.isPinned ?: false
+                                            )
+                                            dao.upsertPnr(savedPnr)
+                                            ChartPreparedWorker.schedule(
+                                                context = context,
+                                                pnrNumber = savedPnr.pnrNumber,
+                                                label = savedLabel,
+                                                departureAtMs = departureAtMs
+                                            )
+                                            smsImportText = ""
+                                            smsImportError = null
+                                            smsImportMessage = context.getString(R.string.irctc_sms_saved)
+                                        }
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(context.getString(R.string.irctc_sms_parse_save))
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+
             if (displayed.isEmpty()) {
                 item {
                     Text(
