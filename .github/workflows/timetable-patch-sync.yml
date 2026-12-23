@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   package-patch:
-    if: \${{ inputs.execute_packaging }}
+    if: ${{ inputs.execute_packaging }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -37,8 +37,8 @@ jobs:
 
       - name: Validate and version normalized open-data patch bundle
         env:
-          PATCH_VERSION: \${{ inputs.patch_version }}
-          DATASET_SOURCE: \${{ inputs.dataset }}
+          PATCH_VERSION: ${{ inputs.patch_version }}
+          DATASET_SOURCE: ${{ inputs.dataset }}
         run: |
           python3 - <<'PY'
           import json
@@ -105,7 +105,7 @@ jobs:
 
       - name: Sign versioned patch with maintainer-provided key
         env:
-          TIMETABLE_PATCH_SIGNING_PRIVATE_KEY: \${{ secrets.TIMETABLE_PATCH_SIGNING_PRIVATE_KEY }}
+          TIMETABLE_PATCH_SIGNING_PRIVATE_KEY: ${{ secrets.TIMETABLE_PATCH_SIGNING_PRIVATE_KEY }}
         run: |
           if [ -z "$TIMETABLE_PATCH_SIGNING_PRIVATE_KEY" ]; then
             echo "Set TIMETABLE_PATCH_SIGNING_PRIVATE_KEY before enabling packaging." >&2
@@ -123,7 +123,7 @@ jobs:
       - name: Upload signed versioned overlay artifact (no repository push)
         uses: actions/upload-artifact@v4
         with:
-          name: timetable-patches-\${{ inputs.patch_version }}
+          name: timetable-patches-${{ inputs.patch_version }}
           path: |
             dist/timetable_patches.json
             dist/timetable_patches.json.sig
