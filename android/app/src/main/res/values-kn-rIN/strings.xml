@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">ನೀವು ರೈಲಿನೊಳಗಿದ್ದೀರಾ?</string>
     <string name="inside_train_desc">ರೈಲಿನಲ್ಲಿ ಪ್ರಯಾಣಿಸುವಾಗ ಮಾತ್ರ GPS ಬಳಸಿ. ಆಫ್ ಮಾಡಿದಾಗ ಸೆಲ್ ಟವರ್‌ಗಳ ಮೂಲಕ ಮಾತ್ರ ಟ್ರ್ಯಾಕಿಂಗ್ ನಡೆಯುತ್ತದೆ ಮತ್ತು GPS ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಅಪ್‌ಲೋಡ್ ಮಾಡುವುದಿಲ್ಲ; ಆನ್ ಮಾಡಿದರೂ ರೈಲು ಮಾರ್ಗ ಮತ್ತು ವೇಗ ಪರಿಶೀಲನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ.</string>
+    <string name="chart_prepared_channel_name">ಚಾರ್ಟ್ ಸಿದ್ಧತಾ ಜ್ಞಾಪನೆ</string>
+    <string name="chart_prepared_notification_title">%1$s ಗಾಗಿ ಚಾರ್ಟ್ ಸಿದ್ಧವಾಗಿರಬಹುದು</string>
+    <string name="chart_prepared_notification_text">ನಿಮ್ಮ ರೈಲಿನ ಚಾರ್ಟ್ ಸಿದ್ಧವಾಗಿರಬಹುದು. PNR ನಕಲಿಸಿ ಅಧಿಕೃತ NTES ಪುಟವನ್ನು ತೆರೆಯಿರಿ.</string>
+    <string name="chart_prepared_notification_action">PNR ನಕಲಿಸಿ NTES ತೆರೆಯಿರಿ</string>
+    <string name="chart_prepared_pnr_copied">PNR ನಕಲಿಸಲಾಗಿದೆ. ಅಧಿಕೃತ NTES ಪುಟ ತೆರೆಯಲಾಗುತ್ತಿದೆ.</string>
+    <string name="chart_prepared_browser_unavailable">ಅಧಿಕೃತ NTES ಪುಟ ತೆರೆಯಲು ಬ್ರೌಸರ್ ಲಭ್ಯವಿಲ್ಲ.</string>
+    <string name="chart_prepared_departure_date">ನಿರ್ಗಮನ ದಿನಾಂಕ</string>
+    <string name="chart_prepared_departure_time">ನಿರ್ಗಮನ ಸಮಯ</string>
+    <string name="chart_prepared_fallback_label">ಉಳಿಸಿದ ಪ್ರಯಾಣ</string>
 </resources>

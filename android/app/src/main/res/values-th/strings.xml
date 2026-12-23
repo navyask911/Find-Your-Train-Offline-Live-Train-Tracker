@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">อยู่บนรถไฟหรือไม่?</string>
     <string name="inside_train_desc">ใช้ GPS เฉพาะเมื่ออยู่บนรถไฟเท่านั้น เมื่อปิดจะติดตามด้วยเสาสัญญาณมือถือเท่านั้นและไม่เก็บหรืออัปโหลดพิกัด GPS เมื่อเปิดใช้ยังคงตรวจสอบแนวเส้นทางรถไฟและความเร็ว</string>
+    <string name="chart_prepared_channel_name">การแจ้งเตือนการเตรียมตาราง</string>
+    <string name="chart_prepared_notification_title">ตารางของ %1$s อาจพร้อมแล้ว</string>
+    <string name="chart_prepared_notification_text">ตารางรถไฟของคุณอาจพร้อมแล้ว คัดลอก PNR และตรวจสอบหน้า NTES อย่างเป็นทางการ</string>
+    <string name="chart_prepared_notification_action">คัดลอก PNR และเปิด NTES</string>
+    <string name="chart_prepared_pnr_copied">คัดลอก PNR แล้ว กำลังเปิดหน้า NTES อย่างเป็นทางการ</string>
+    <string name="chart_prepared_browser_unavailable">ไม่มีเบราว์เซอร์สำหรับเปิดหน้า NTES อย่างเป็นทางการ</string>
+    <string name="chart_prepared_departure_date">วันที่ออกเดินทาง</string>
+    <string name="chart_prepared_departure_time">เวลาออกเดินทาง</string>
+    <string name="chart_prepared_fallback_label">การเดินทางที่บันทึกไว้</string>
 </resources>

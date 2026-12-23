@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">நீங்கள் ரயிலுக்குள் இருக்கிறீர்களா?</string>
     <string name="inside_train_desc">ரயிலில் பயணம் செய்யும்போது மட்டுமே GPS-ஐப் பயன்படுத்தவும். முடக்கினால் செல் கோபுரங்கள் மட்டும் பயன்படுத்தப்படும்; GPS ஆயத்தொலைவுகள் சேகரிக்கப்படவோ பதிவேற்றப்படவோ மாட்டாது. இயக்கினாலும் ரயில் பாதை மற்றும் வேகச் சரிபார்ப்புகள் தொடரும்.</string>
+    <string name="chart_prepared_channel_name">விளக்கப்படம் தயாரான நினைவூட்டல்</string>
+    <string name="chart_prepared_notification_title">%1$s க்கான விளக்கப்படம் தயாராக இருக்கலாம்</string>
+    <string name="chart_prepared_notification_text">உங்கள் ரயில் விளக்கப்படம் தயாராக இருக்கலாம். PNR ஐ நகலெடுத்து அதிகாரப்பூர்வ NTES பக்கத்தைப் பார்க்கவும்.</string>
+    <string name="chart_prepared_notification_action">PNR நகலெடுத்து NTES திறக்கவும்</string>
+    <string name="chart_prepared_pnr_copied">PNR நகலெடுக்கப்பட்டது. அதிகாரப்பூர்வ NTES பக்கம் திறக்கப்படுகிறது.</string>
+    <string name="chart_prepared_browser_unavailable">அதிகாரப்பூர்வ NTES பக்கத்தைத் திறக்க உலாவி இல்லை.</string>
+    <string name="chart_prepared_departure_date">புறப்படும் தேதி</string>
+    <string name="chart_prepared_departure_time">புறப்படும் நேரம்</string>
+    <string name="chart_prepared_fallback_label">சேமித்த பயணம்</string>
 </resources>

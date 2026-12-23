@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Вы в поезде?</string>
     <string name="inside_train_desc">Используйте GPS только во время поездки в поезде. В выключенном состоянии отслеживание работает только по сотовым вышкам без GPS-координат; при включении сохраняются проверки железнодорожного коридора и скорости.</string>
+    <string name="chart_prepared_channel_name">Напоминания о готовности схемы</string>
+    <string name="chart_prepared_notification_title">Схема для %1$s может быть готова</string>
+    <string name="chart_prepared_notification_text">Схема вашего поезда может быть готова. Скопируйте PNR и откройте официальную страницу NTES.</string>
+    <string name="chart_prepared_notification_action">Скопировать PNR и открыть NTES</string>
+    <string name="chart_prepared_pnr_copied">PNR скопирован. Открывается официальная страница NTES.</string>
+    <string name="chart_prepared_browser_unavailable">Нет браузера для открытия официальной страницы NTES.</string>
+    <string name="chart_prepared_departure_date">Дата отправления</string>
+    <string name="chart_prepared_departure_time">Время отправления</string>
+    <string name="chart_prepared_fallback_label">Сохранённая поездка</string>
 </resources>

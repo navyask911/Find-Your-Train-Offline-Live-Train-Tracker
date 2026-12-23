@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">మీరు రైలులో ఉన్నారా?</string>
     <string name="inside_train_desc">రైలులో ప్రయాణిస్తున్నప్పుడు మాత్రమే GPS ఉపయోగించండి. ఆఫ్‌లో ఉంటే సెల్ టవర్ల ద్వారా మాత్రమే ట్రాకింగ్ జరుగుతుంది; GPS కోఆర్డినేట్లు సేకరించబడవు లేదా అప్‌లోడ్ కావు. ఆన్‌లో ఉన్నా రైలు మార్గం మరియు వేగ తనిఖీలు వర్తిస్తాయి.</string>
+    <string name="chart_prepared_channel_name">చార్ట్ సిద్ధత గుర్తుచేసింపు</string>
+    <string name="chart_prepared_notification_title">%1$s కోసం చార్ట్ సిద్ధంగా ఉండవచ్చు</string>
+    <string name="chart_prepared_notification_text">మీ రైలు చార్ట్ సిద్ధంగా ఉండవచ్చు. PNR కాపీ చేసి అధికారిక NTES పేజీని చూడండి.</string>
+    <string name="chart_prepared_notification_action">PNR కాపీ చేసి NTES తెరవండి</string>
+    <string name="chart_prepared_pnr_copied">PNR కాపీ చేయబడింది. అధికారిక NTES పేజీ తెరవబడుతోంది.</string>
+    <string name="chart_prepared_browser_unavailable">అధికారిక NTES పేజీని తెరవడానికి బ్రౌజర్ అందుబాటులో లేదు.</string>
+    <string name="chart_prepared_departure_date">ప్రయాణ తేదీ</string>
+    <string name="chart_prepared_departure_time">ప్రయాణ సమయం</string>
+    <string name="chart_prepared_fallback_label">సేవ్ చేసిన ప్రయాణం</string>
 </resources>
