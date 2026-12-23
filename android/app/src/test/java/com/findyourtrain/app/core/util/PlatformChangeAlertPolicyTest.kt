@@ -37,9 +37,12 @@ class PlatformChangeAlertPolicyTest {
 
         val first = policy.evaluate(12627, "SBC", "1", "2")
         val repeated = policy.evaluate(12627, "SBC", "1", "2")
+        val restoredPolicy = PlatformChangeAlertPolicy(policy.snapshotAlertedKeys())
+        val repeatedAfterRestore = restoredPolicy.evaluate(12627, "SBC", "1", "2")
 
         requireNotNull(first)
         assertNull(repeated)
+        assertNull(repeatedAfterRestore)
         assertEquals(setOf("12627:SBC:2"), policy.snapshotAlertedKeys())
     }
 
