@@ -273,6 +273,7 @@ class TelephonyTrackerService : Service() {
                 } else {
                     stopGpsSampling()
                     clearGpsFixState()
+                    serviceScope.launch { pingRepository.stripPendingGpsCoordinates() }
                     if (_state.value.isTracking) updateState(isDeadReckoning = false, locationSource = "CELL-ID")
                 }
                 Log.i(TAG, "Inside Train GPS mode changed.")
