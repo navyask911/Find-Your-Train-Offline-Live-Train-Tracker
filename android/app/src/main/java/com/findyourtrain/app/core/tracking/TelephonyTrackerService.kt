@@ -1517,7 +1517,8 @@ class TelephonyTrackerService : Service() {
             get() = "$radioType:$mnc:$lac:$cid"
     }
 
-    private fun extractCellMetadata(info: CellInfo): CellMeta? = when (info) {
+    private fun extractCellMetadata(info: CellInfo): CellMeta? {
+        return when (info) {
         is CellInfoLte -> {
             val id = info.cellIdentity as CellIdentityLte
             val mnc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -1555,7 +1556,8 @@ class TelephonyTrackerService : Service() {
             if (id.nci == Long.MAX_VALUE || id.tac == Int.MAX_VALUE) null
             else CellMeta(id.nci.toInt(), id.tac, mnc, info.cellSignalStrength.dbm, "NR")
         }
-        else -> null
+            else -> null
+        }
     }
 
     private fun startLearnedTowerBatchLoop() {
