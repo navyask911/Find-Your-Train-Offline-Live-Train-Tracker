@@ -1,6 +1,7 @@
 package com.findyourtrain.app.ui.screens
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -68,11 +69,13 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
+import com.findyourtrain.app.core.sync.selectPlatformConsensus
 import com.findyourtrain.app.core.tracking.AlarmMode
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
+import com.findyourtrain.app.core.util.PlatformChangeAlertPolicy
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.PlatformDataEntity
 import com.findyourtrain.app.data.timetable.StationRoutePoint
@@ -84,12 +87,15 @@ import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
+import com.findyourtrain.app.ui.notifications.PlatformChangeAlertNotifier
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 
 @Composable
@@ -177,6 +183,9 @@ private fun RailwayRouteProgress(
 
 private const val DEVICE_FIX_STALE_MS = 3 * 60_000L
 private const val COMMUNITY_POSITION_FRESH_MS = 10 * 60_000L
+private const val PLATFORM_CONSENSUS_REFRESH_MS = 60_000L
+private const val PLATFORM_CHANGE_ALERT_PREFERENCES = "platform_change_alert_dedup"
+private const val PLATFORM_CHANGE_ALERT_KEYS = "alerted_change_keys"
 
 private data class CommunityRoutePosition(
     val distanceKm: Double,
@@ -194,6 +203,17 @@ fun LiveTrackerScreen(
     val scope = rememberCoroutineScope()
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
     val syncClient = remember(context) { SupabaseSyncClient() }
+    val platformChangeAlertPreferences = remember(context) {
+        context.getSharedPreferences(PLATFORM_CHANGE_ALERT_PREFERENCES, Context.MODE_PRIVATE)
+    }
+    val platformChangeAlertPolicy = remember(platformChangeAlertPreferences) {
+        PlatformChangeAlertPolicy(
+            previouslyAlertedKeys = platformChangeAlertPreferences
+                .getStringSet(PLATFORM_CHANGE_ALERT_KEYS, emptySet())
+                .orEmpty()
+        )
+    }
+    val platformConsensusMutex = remember { Mutex() }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var showShareLiveStatusConsent by remember { mutableStateOf(false) }
     var shareLiveStatus by remember(trainNo) { mutableStateOf(false) }
@@ -225,6 +245,82 @@ fun LiveTrackerScreen(
     var autoScrollToTrain by remember { mutableStateOf(true) }
     var autoStartAttemptedTrainNo by remember { mutableIntStateOf(0) }
     val timelineListState = rememberLazyListState()
+
+    suspend fun refreshPlatformConsensus(
+        requestedTarget: StopWithStationRow,
+        showLoadError: Boolean
+    ) {
+        platformConsensusMutex.withLock {
+            val reports = try {
+                syncClient.fetchRecentPlatformReports(trainNo, requestedTarget.stationCode)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+
+            if (reports == null) {
+                if (showLoadError) {
+                    platformPickerMessage = "Community platform counts could not be loaded. Try again when online."
+                }
+                return@withLock
+            }
+
+            val consensus = selectPlatformConsensus(reports)
+            if (consensus != null) {
+                // Read the latest local platform before comparing; the target
+                // passed by a Compose effect may predate another local refresh.
+                val currentStops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                val currentTarget = currentStops.firstOrNull {
+                    it.stationCode.equals(requestedTarget.stationCode, ignoreCase = true)
+                } ?: requestedTarget
+                val expectedPlatform = currentTarget.platformNo ?: currentTarget.platformHint
+
+                if (PlatformChangeAlertNotifier.canNotify(context)) {
+                    val alert = platformChangeAlertPolicy.evaluate(
+                        trainNo = trainNo,
+                        stationCode = currentTarget.stationCode,
+                        expectedPlatform = expectedPlatform,
+                        consensusPlatform = consensus.platformNo
+                    )
+                    if (alert != null) {
+                        platformChangeAlertPreferences.edit()
+                            .putStringSet(
+                                PLATFORM_CHANGE_ALERT_KEYS,
+                                platformChangeAlertPolicy.snapshotAlertedKeys()
+                            )
+                            .apply()
+                        PlatformChangeAlertNotifier.notify(
+                            context = context,
+                            alert = alert,
+                            stationName = currentTarget.stationName,
+                            reportCount = consensus.reportCount
+                        )
+                    }
+                }
+
+                // Preserve the existing local cache refresh behavior after the
+                // comparison/alert, so subsequent reads use the new saved value.
+                timetableDb.dao().upsertPlatformData(
+                    PlatformDataEntity(
+                        trainNo = trainNo,
+                        stationCode = currentTarget.stationCode,
+                        platformNo = consensus.platformNo,
+                        source = "USER_CONFIRMED",
+                        confidenceCount = consensus.reportCount,
+                        lastVerifiedAt = consensus.lastReportedAtMs
+                    )
+                )
+                stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+            }
+
+            val stationPrefix = "$trainNo:${requestedTarget.stationCode}:"
+            pendingReports = pendingReports.filterKeys { !it.startsWith(stationPrefix) } +
+                reports.associate { report ->
+                    "$stationPrefix${report.platformNo}" to report.reportCount
+                }
+        }
+    }
 
     LaunchedEffect(timelineListState) {
         timelineListState.interactionSource.interactions.collect { interaction ->
@@ -425,7 +521,8 @@ fun LiveTrackerScreen(
         }
     }
     val hiddenStopCount = (stops.size - visibleStopIndices.size).coerceAtLeast(0)
-    val nextStop = stops.firstOrNull { it.distanceKm > displayedKm + 0.05 } ?: stops.lastOrNull()
+    val upcomingPlatformStop = stops.firstOrNull { it.distanceKm > displayedKm + 0.05 }
+    val nextStop = upcomingPlatformStop ?: stops.lastOrNull()
     val distanceToNextStopKm = nextStop?.let { (it.distanceKm - displayedKm).coerceAtLeast(0.0) } ?: 0.0
     val freshnessLabel = if (hasFreshLivePosition || hasFreshCommunityPosition) {
         "Updated ${((clockNowMs - activePositionTimestampMs).coerceAtLeast(0L) / 1000L)}s ago"
@@ -1046,33 +1143,39 @@ fun LiveTrackerScreen(
     }
     }
 
-    LaunchedEffect(pickerTarget, trainNo) {
+    LaunchedEffect(
+        trainNo,
+        pickerTarget?.stationCode,
+        syncClient.isConfigured
+    ) {
         val target = pickerTarget ?: return@LaunchedEffect
         platformPickerMessage = null
         if (!syncClient.isConfigured) return@LaunchedEffect
-        val reports = syncClient.fetchRecentPlatformReports(trainNo, target.stationCode)
-        if (reports == null) {
-            platformPickerMessage = "Community platform counts could not be loaded. Try again when online."
-        } else {
-            val verifiedReports = reports.filter {
-                it.reportCount >= PlatformConsensus.CONSENSUS_THRESHOLD
-            }.maxByOrNull { it.lastReportedAtMs }
-            if (verifiedReports != null) {
-                timetableDb.dao().upsertPlatformData(
-                    PlatformDataEntity(
-                        trainNo = trainNo,
-                        stationCode = target.stationCode,
-                        platformNo = verifiedReports.platformNo,
-                        source = "USER_CONFIRMED",
-                        confidenceCount = verifiedReports.reportCount,
-                        lastVerifiedAt = verifiedReports.lastReportedAtMs
-                    )
-                )
-                stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
-            }
-            val stationPrefix = "$trainNo:${target.stationCode}:"
-            pendingReports = pendingReports.filterKeys { !it.startsWith(stationPrefix) } +
-                reports.associate { report -> "$stationPrefix${report.platformNo}" to report.reportCount }
+        refreshPlatformConsensus(target, showLoadError = true)
+    }
+
+    // Check the next active station while this train is being tracked. The
+    // aggregate RPC supplies grouped counts only; no report identity is read.
+    LaunchedEffect(
+        trainNo,
+        upcomingPlatformStop?.stationCode,
+        trackingState.trainNo,
+        trackingState.isTracking,
+        trackingState.hasCheckedLocalCellCache,
+        pickerTarget?.stationCode,
+        syncClient.isConfigured
+    ) {
+        val target = upcomingPlatformStop ?: return@LaunchedEffect
+        if (!syncClient.isConfigured ||
+            !trackingState.isTracking ||
+            trackingState.trainNo != trainNo ||
+            !trackingState.hasCheckedLocalCellCache ||
+            pickerTarget?.stationCode == target.stationCode
+        ) return@LaunchedEffect
+
+        while (true) {
+            refreshPlatformConsensus(target, showLoadError = false)
+            delay(PLATFORM_CONSENSUS_REFRESH_MS)
         }
     }
 
