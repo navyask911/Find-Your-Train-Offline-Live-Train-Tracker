@@ -29,7 +29,7 @@
     <string name="arrived">Arrivé</string>
     <string name="departed">Parti</string>
     <string name="share_live_status">I\'m on this train (Share live status)</string>
-    <string name="wrong_platform">Wrong?</string>
+    <string name="wrong_platform">Mettre à jour le quai</string>
     <string name="verified">Verified</string>
     <string name="estimated">Est.</string>
     <string name="active_trips">Active Trips</string>
