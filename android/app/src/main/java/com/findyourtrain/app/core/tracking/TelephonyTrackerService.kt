@@ -1323,7 +1323,9 @@ class TelephonyTrackerService : Service() {
     private fun stopTracking(flushPendingSharing: Boolean = true) {
         val hadSessionConsent = shareLiveStatusEnabled
         shareLiveStatusEnabled = false
-        if (hadSessionConsent && flushPendingSharing) {
+        if (hadSessionConsent && flushPendingSharing &&
+            ActiveTrainSelectionPreferences(applicationContext).readSelection() != null
+        ) {
             PingSyncScheduler.enqueue(applicationContext, urgent = true)
         }
         lastLiveLocationTimestampMs = 0L
