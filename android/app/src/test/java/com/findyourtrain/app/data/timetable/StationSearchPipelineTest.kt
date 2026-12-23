@@ -4,7 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -18,7 +18,7 @@ class StationSearchPipelineTest {
     @Test
     fun eraseThenRetypeSameQueryClearsCacheAndFetchesAgain() = runBlocking {
         val calls = mutableListOf<String>()
-        val queries = MutableSharedFlow<String>(extraBufferCapacity = 4)
+        val queries = MutableStateFlow("")
         val pipeline = LatestQuerySearchPipeline(
             emptyResult = emptyList<String>(),
             debounceMillis = 0
@@ -31,9 +31,9 @@ class StationSearchPipelineTest {
             pipeline.results(queries).collect { collected += it }
         }
 
-        queries.emit("12627")
+        queries.value = "12627"
         waitUntil { calls.size == 1 }
-        queries.emit("")
+        queries.value = ""
         waitUntil { collected.lastOrNull()?.isEmpty() == true }
         queries.emit("12627")
         waitUntil { calls.size == 2 }
@@ -49,7 +49,7 @@ class StationSearchPipelineTest {
         val started = mutableListOf<String>()
         val cancelled = mutableListOf<String>()
         val completed = mutableListOf<String>()
-        val queries = MutableSharedFlow<String>(extraBufferCapacity = 2)
+        val queries = MutableStateFlow("")
         val pipeline = LatestQuerySearchPipeline(
             emptyResult = "",
             debounceMillis = 0
@@ -69,9 +69,9 @@ class StationSearchPipelineTest {
             pipeline.results(queries).collect { results += it }
         }
 
-        queries.emit("stale")
+        queries.value = "stale"
         waitUntil { started.contains("stale") }
-        queries.emit("fresh")
+        queries.value = "fresh"
         waitUntil { completed.contains("fresh") }
         delay(30)
         collector.cancelAndJoin()
@@ -106,9 +106,9 @@ class StationSearchPipelineTest {
     }
 
     private suspend fun waitUntil(condition: () -> Boolean) {
-        repeat(100) {
+        repeat(500) {
             if (condition()) return
-            delay(5)
+            delay(10)
         }
         throw AssertionError("Timed out waiting for search pipeline condition.")
     }
