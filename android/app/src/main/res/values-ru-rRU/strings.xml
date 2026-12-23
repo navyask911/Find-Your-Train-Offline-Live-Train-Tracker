@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Дата отправления</string>
     <string name="chart_prepared_departure_time">Время отправления</string>
     <string name="chart_prepared_fallback_label">Сохранённая поездка</string>
+    <string name="live_track_no_train_selected">Поезд не выбран</string>
+    <string name="live_track_search_train">Найти поезд</string>
 </resources>
