@@ -97,7 +97,7 @@ class TelephonyTrackerService : Service() {
     private lateinit var verifiedTowerCacheDb: VerifiedTowerCacheDatabase
     private lateinit var pingRepository: TrainPingRepository
     private lateinit var railGeometryAssetLoader: RailGeometryAssetLoader
-    private var railGeometryUnavailableLogged: Boolean = false
+    @Volatile private var railGeometryUnavailableLogged: Boolean = false
 
     private lateinit var telephonyManager: TelephonyManager
     private lateinit var towersDb: TowersDatabase
