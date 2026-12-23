@@ -451,6 +451,7 @@ fun SearchScreen(
                         if (fromFocused && fromQuery.trim().length >= 2 && fromSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(fromSuggestions) { station ->
                                 fromQuery = station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(station.code)
                                 fromFocused = false
                                 errorMsg = null
@@ -465,6 +466,7 @@ fun SearchScreen(
                                     val tmp = fromQuery
                                     fromQuery = toQuery
                                     toQuery = tmp
+                                    hasPerformedRouteSearch = false
                                     stationSearchViewModel.updateFromQuery(fromQuery)
                                     stationSearchViewModel.updateToQuery(toQuery)
                                 }
@@ -492,6 +494,7 @@ fun SearchScreen(
                         if (toFocused && toQuery.trim().length >= 2 && toSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(toSuggestions) { station ->
                                 toQuery = station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateToQuery(station.code)
                                 toFocused = false
                                 errorMsg = null
@@ -518,6 +521,7 @@ fun SearchScreen(
                         if (nearbyStations.isNotEmpty()) {
                             NearbyStationList(nearbyStations) { nearby ->
                                 fromQuery = nearby.station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(nearby.station.code)
                             }
                         }
