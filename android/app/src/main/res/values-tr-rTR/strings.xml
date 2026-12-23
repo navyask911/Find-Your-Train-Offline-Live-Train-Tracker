@@ -76,7 +76,7 @@
     <string name="live_track_search_train">Tren ara</string>
     <string name="search_ntes_not_found_title">Çevrimdışı sonuç bulunamadı</string>
     <string name="search_ntes_not_found_message">Çevrimdışı eşleşme bulunamadı. Resmî NTES sorgulama sayfasını kontrol edin.</string>
-    <string name="search_ntes_button">Resmî NTES'te ara</string>
+    <string name="search_ntes_button">Resmî NTES sayfasında ara</string>
     <string name="search_ntes_query_copied">Arama kopyalandı. Resmî NTES sayfasına yapıştırın.</string>
     <string name="search_ntes_clip_label">NTES arama sorgusu</string>
     <string name="search_ntes_browser_unavailable">Resmî NTES sayfasını açacak tarayıcı uygulaması yok.</string>
