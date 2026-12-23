@@ -19,6 +19,9 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
 
+      - name: Validate offline data builder Python syntax
+        run: python -m py_compile scripts/build_databases.py scripts/download_hdx_railways.py
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
