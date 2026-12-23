@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">যাত্রার তারিখ</string>
     <string name="chart_prepared_departure_time">যাত্রার সময়</string>
     <string name="chart_prepared_fallback_label">সংরক্ষিত যাত্রা</string>
+    <string name="live_track_no_train_selected">কোনো ট্রেন নির্বাচন করা হয়নি</string>
+    <string name="live_track_search_train">ট্রেন খুঁজুন</string>
 </resources>

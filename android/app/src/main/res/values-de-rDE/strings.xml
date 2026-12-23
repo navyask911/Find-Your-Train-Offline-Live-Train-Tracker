@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Abfahrtsdatum</string>
     <string name="chart_prepared_departure_time">Abfahrtszeit</string>
     <string name="chart_prepared_fallback_label">Gespeicherte Reise</string>
+    <string name="live_track_no_train_selected">Kein Zug ausgewählt</string>
+    <string name="live_track_search_train">Zug suchen</string>
 </resources>
