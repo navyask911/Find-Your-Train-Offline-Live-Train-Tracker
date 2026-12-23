@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.OfficialPnrEnquiry
 import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.user.SavedPnrEntity
