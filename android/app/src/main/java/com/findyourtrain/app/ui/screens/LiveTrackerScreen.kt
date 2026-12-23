@@ -219,6 +219,7 @@ fun LiveTrackerScreen(
     var shareLiveStatus by remember(trainNo) { mutableStateOf(false) }
     var communityRoutePosition by remember(trainNo) { mutableStateOf<CommunityRoutePosition?>(null) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
+    val destinationAlarmArmed by TelephonyTrackerService.destinationAlarmArmedState.collectAsState()
 
     LaunchedEffect(trainNo, trackingState.trainNo, trackingState.isTracking, trackingState.isLiveStatusSharing) {
         shareLiveStatus = trackingState.isTracking &&
@@ -556,7 +557,9 @@ fun LiveTrackerScreen(
 
     fun startTrackingNow() {
         val target = stops.lastOrNull()
-        val alarm = target?.let {
+        val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
+        val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmed
+        val alarm = if (shouldArmDestinationAlarm) target?.let {
             DestinationAlarmConfig(
                 trainNo = trainNo,
                 stationCode = it.stationCode,
@@ -565,7 +568,7 @@ fun LiveTrackerScreen(
                 mode = alarmMode,
                 threshold = alarmThreshold
             )
-        }
+        } else null
         val intent = TelephonyTrackerService.startIntent(
             context = context,
             trainNo = trainNo,
@@ -905,6 +908,75 @@ fun LiveTrackerScreen(
                                 alarmThreshold = 20
                             },
                             label = { Text("Alarm: 20 min") }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Destination alarm",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (destinationAlarmArmed) {
+                                    "Armed for ${stops.lastOrNull()?.stationName ?: "destination"}"
+                                } else {
+                                    "Disarmed"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = destinationAlarmArmed,
+                            enabled = stops.isNotEmpty(),
+                            onCheckedChange = { armed ->
+                                if (armed) {
+                                    val target = stops.lastOrNull()
+                                    val alarm = target?.let {
+                                        DestinationAlarmConfig(
+                                            trainNo = trainNo,
+                                            stationCode = it.stationCode,
+                                            stationName = it.stationName,
+                                            targetDistanceKm = it.distanceKm,
+                                            mode = alarmMode,
+                                            threshold = alarmThreshold
+                                        )
+                                    }
+                                    if (alarm == null) {
+                                        statusFeedback = "Destination alarm is unavailable because this route has no destination."
+                                    } else if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                        context.startService(
+                                            TelephonyTrackerService.destinationAlarmIntent(
+                                                context = context,
+                                                armed = true,
+                                                alarm = alarm
+                                            )
+                                        )
+                                        statusFeedback = "Destination alarm armed for ${target?.stationName ?: "destination"}."
+                                    } else if (locationProvider.hasLocationPermission()) {
+                                        startTrackingNow()
+                                    } else {
+                                        showLocationDisclosure = true
+                                    }
+                                } else if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                    context.startService(
+                                        TelephonyTrackerService.destinationAlarmIntent(
+                                            context = context,
+                                            armed = false
+                                        )
+                                    )
+                                    statusFeedback = "Destination alarm disarmed."
+                                }
+                            }
                         )
                     }
 
