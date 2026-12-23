@@ -125,6 +125,11 @@ android {
         buildConfig = true
     }
 
+    // rail_corridor.bin uses fixed offsets so Android can seek directly to nearby tiles.
+    androidResources {
+        noCompress += "bin"
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
