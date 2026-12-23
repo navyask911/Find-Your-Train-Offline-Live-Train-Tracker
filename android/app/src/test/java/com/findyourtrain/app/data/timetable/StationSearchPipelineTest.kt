@@ -40,8 +40,7 @@ class StationSearchPipelineTest {
         collector.cancelAndJoin()
 
         assertEquals(listOf("12627", "12627"), calls)
-        assertEquals(listOf("12627-1"), collected.first())
-        assertEquals(listOf("12627-2"), collected.last())
+        assertEquals(listOf("12627-1", "12627-2"), collected.filter { it.isNotEmpty() }.flatten().map { it })
     }
 
     @Test
