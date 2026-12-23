@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Saved trip</string>
     <string name="live_track_no_train_selected">No train selected</string>
     <string name="live_track_search_train">Search a train</string>
+    <string name="search_ntes_not_found_title">No offline results found</string>
+    <string name="search_ntes_not_found_message">No offline match was found. Check the official NTES enquiry page.</string>
+    <string name="search_ntes_button">Search on Official NTES</string>
+    <string name="search_ntes_query_copied">Search copied. Paste it on the official NTES page.</string>
+    <string name="search_ntes_clip_label">NTES search query</string>
+    <string name="search_ntes_browser_unavailable">No browser app is available to open the official NTES page.</string>
 </resources>

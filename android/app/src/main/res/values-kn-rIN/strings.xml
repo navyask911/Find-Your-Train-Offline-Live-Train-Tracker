@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">ಉಳಿಸಿದ ಪ್ರಯಾಣ</string>
     <string name="live_track_no_train_selected">ಯಾವುದೇ ರೈಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</string>
     <string name="live_track_search_train">ರೈಲನ್ನು ಹುಡುಕಿ</string>
+    <string name="search_ntes_not_found_title">ಆಫ್‌ಲೈನ್ ಫಲಿತಾಂಶಗಳು ಕಂಡುಬಂದಿಲ್ಲ</string>
+    <string name="search_ntes_not_found_message">ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಹೊಂದಾಣಿಕೆ ಕಂಡುಬಂದಿಲ್ಲ. ಅಧಿಕೃತ NTES ವಿಚಾರಣೆ ಪುಟವನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="search_ntes_button">ಅಧಿಕೃತ NTES ನಲ್ಲಿ ಹುಡುಕಿ</string>
+    <string name="search_ntes_query_copied">ಹುಡುಕಾಟವನ್ನು ನಕಲಿಸಲಾಗಿದೆ. ಅಧಿಕೃತ NTES ಪುಟದಲ್ಲಿ ಅಂಟಿಸಿ.</string>
+    <string name="search_ntes_clip_label">NTES ಹುಡುಕಾಟ</string>
+    <string name="search_ntes_browser_unavailable">ಅಧಿಕೃತ NTES ಪುಟ ತೆರೆಯಲು ಬ್ರೌಸರ್ ಲಭ್ಯವಿಲ್ಲ.</string>
 </resources>
