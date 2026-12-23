@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">நீங்கள் ரயிலுக்குள் இருக்கிறீர்களா?</string>
+    <string name="inside_train_desc">ரயிலில் பயணம் செய்யும்போது மட்டுமே GPS-ஐப் பயன்படுத்தவும். முடக்கினால் செல் கோபுரங்கள் மட்டும் பயன்படுத்தப்படும்; GPS ஆயத்தொலைவுகள் சேகரிக்கப்படவோ பதிவேற்றப்படவோ மாட்டாது. இயக்கினாலும் ரயில் பாதை மற்றும் வேகச் சரிபார்ப்புகள் தொடரும்.</string>
 </resources>

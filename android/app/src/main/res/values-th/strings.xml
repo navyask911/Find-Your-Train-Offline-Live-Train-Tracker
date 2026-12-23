@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">อยู่บนรถไฟหรือไม่?</string>
+    <string name="inside_train_desc">ใช้ GPS เฉพาะเมื่ออยู่บนรถไฟเท่านั้น เมื่อปิดจะติดตามด้วยเสาสัญญาณมือถือเท่านั้นและไม่เก็บหรืออัปโหลดพิกัด GPS เมื่อเปิดใช้ยังคงตรวจสอบแนวเส้นทางรถไฟและความเร็ว</string>
 </resources>

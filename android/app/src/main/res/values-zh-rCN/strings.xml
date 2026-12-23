@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">您在列车内吗？</string>
+    <string name="inside_train_desc">仅在乘坐列车时使用 GPS。关闭时仅通过蜂窝基站跟踪，不会收集或上传 GPS 坐标；开启时仍会执行铁路走廊和速度检查。</string>
 </resources>

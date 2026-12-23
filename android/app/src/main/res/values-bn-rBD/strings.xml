@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">আপনি কি ট্রেনের ভিতরে?</string>
+    <string name="inside_train_desc">শুধু ট্রেনে থাকা অবস্থায় GPS ব্যবহার করুন। বন্ধ থাকলে ট্র্যাকিং শুধু সেল টাওয়ার ব্যবহার করে এবং GPS স্থানাঙ্ক সংগ্রহ বা আপলোড করে না; চালু থাকলেও রেলপথ ও গতির যাচাই প্রযোজ্য।</string>
 </resources>

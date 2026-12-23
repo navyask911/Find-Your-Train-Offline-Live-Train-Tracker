@@ -67,4 +67,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Inside Train?</string>
+    <string name="inside_train_desc">Use GPS only while aboard a train. Off is cell-only with no GPS coordinates; on still applies rail-corridor and speed checks.</string>
 </resources>

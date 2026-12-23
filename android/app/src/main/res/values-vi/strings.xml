@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Bạn đang ở trên tàu?</string>
+    <string name="inside_train_desc">Chỉ sử dụng GPS khi bạn đang ở trên tàu. Khi tắt, ứng dụng chỉ theo dõi bằng trạm phát sóng và không thu thập hoặc tải lên tọa độ GPS; khi bật, các kiểm tra hành lang đường sắt và tốc độ vẫn được áp dụng.</string>
 </resources>

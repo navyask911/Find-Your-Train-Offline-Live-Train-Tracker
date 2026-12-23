@@ -38,6 +38,7 @@ import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.sync.TrainPingRepository
 import com.findyourtrain.app.core.sync.policy
 import com.findyourtrain.app.core.work.PingSyncScheduler
+import com.findyourtrain.app.core.util.UserSettingsStore
 import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.towers.cache.VerifiedTowerCacheDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
@@ -126,6 +127,7 @@ class TelephonyTrackerService : Service() {
     @Volatile private var lastCellMetadata: CellMeta? = null
     @Volatile private var lastCellMetadataTimestampMs: Long = 0L
     @Volatile private var shareLiveStatusEnabled: Boolean = false
+    @Volatile private var insideTrainEnabled: Boolean = InsideTrainGate.DEFAULT_ENABLED
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
     private var lastGpsCorridorDistanceMeters: Double? = null
@@ -156,6 +158,7 @@ class TelephonyTrackerService : Service() {
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
         const val ACTION_SET_SHARE_LIVE_STATUS = "com.findyourtrain.app.ACTION_SET_SHARE_LIVE_STATUS"
+        const val ACTION_SET_INSIDE_TRAIN = "com.findyourtrain.app.ACTION_SET_INSIDE_TRAIN"
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
         const val EXTRA_MAX_ROUTE_KM = "extra_max_route_km"
@@ -163,6 +166,7 @@ class TelephonyTrackerService : Service() {
         const val EXTRA_MANUAL_STATION_CODE = "extra_manual_station_code"
         const val EXTRA_MANUAL_EVENT_TYPE = "extra_manual_event_type"
         const val EXTRA_SHARE_LIVE_STATUS = "extra_share_live_status"
+        const val EXTRA_INSIDE_TRAIN_ENABLED = "extra_inside_train_enabled"
         const val EXTRA_ALARM_STATION_CODE = "extra_alarm_station_code"
         const val EXTRA_ALARM_STATION_NAME = "extra_alarm_station_name"
         const val EXTRA_ALARM_TARGET_KM = "extra_alarm_target_km"
@@ -192,6 +196,12 @@ class TelephonyTrackerService : Service() {
                 putExtra(EXTRA_ALARM_THRESHOLD, alarm.threshold)
             }
         }
+
+        fun setInsideTrainIntent(context: Context, enabled: Boolean): Intent =
+            Intent(context, TelephonyTrackerService::class.java).apply {
+                action = ACTION_SET_INSIDE_TRAIN
+                putExtra(EXTRA_INSIDE_TRAIN_ENABLED, enabled)
+            }
     }
 
     override fun onCreate() {
@@ -256,10 +266,23 @@ class TelephonyTrackerService : Service() {
                 Log.i(TAG, "Session live-status sharing is ${if (shareLiveStatusEnabled) "enabled" else "disabled"}.")
             }
 
+            ACTION_SET_INSIDE_TRAIN -> {
+                insideTrainEnabled = intent.getBooleanExtra(EXTRA_INSIDE_TRAIN_ENABLED, false)
+                if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
+                    if (_state.value.isTracking) registerLocationListener()
+                } else {
+                    stopGpsSampling()
+                    clearGpsFixState()
+                    if (_state.value.isTracking) updateState(isDeadReckoning = false, locationSource = "CELL-ID")
+                }
+                Log.i(TAG, "Inside Train GPS mode changed.")
+            }
+
             ACTION_START -> {
                 activeTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, 0)
                 _state.value = _state.value.copy(hasCheckedLocalCellCache = false)
                 shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
+                insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
                 maxRouteKm = intent.getDoubleExtra(EXTRA_MAX_ROUTE_KM, 499.6)
                 val stationCode = intent.getStringExtra(EXTRA_ALARM_STATION_CODE)
                 alarmConfig = if (stationCode != null) {
@@ -301,7 +324,13 @@ class TelephonyTrackerService : Service() {
                     return START_NOT_STICKY
                 }
 
-                val notification = buildTrackingNotification("Starting GPS + Cell-ID tracking...")
+                val notification = buildTrackingNotification(
+                    if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
+                        "Starting GPS + Cell-ID tracking..."
+                    } else {
+                        "Starting Cell-ID-only tracking..."
+                    }
+                )
                 try {
                     ServiceCompat.startForeground(
                         this,
@@ -340,9 +369,8 @@ class TelephonyTrackerService : Service() {
                         )
                     }
                     trainRunDays = timetableDb.dao().getTrainByNumber(activeTrainNo)?.runDays ?: 127
-                    // No cell result means a missing local tower; request low-power GPS
-                    // until the cell callback can refine the sampling decision.
-                    registerLocationListener()
+                    // GPS is sampled only after the user explicitly enables "Inside Train?".
+                    if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) registerLocationListener()
                     registerCellListener()
                     startMatureTowerVerificationLoop()
                 }
@@ -354,8 +382,9 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun restoreAfterStickyRestart(flags: Int, startId: Int): Int {
-        // A user opt-in is limited to the active UI tracking session and is never restored implicitly.
+        // Live-status sharing remains session-only; the persisted GPS preference is respected.
         shareLiveStatusEnabled = false
+        insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
         val hasLocationPermission =
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED ||
@@ -370,7 +399,13 @@ class TelephonyTrackerService : Service() {
             ServiceCompat.startForeground(
                 this,
                 TRACKING_NOTIFICATION_ID,
-                buildTrackingNotification("Restoring active train tracking..."),
+                buildTrackingNotification(
+                    if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
+                        "Restoring GPS + Cell-ID tracking..."
+                    } else {
+                        "Restoring Cell-ID-only tracking..."
+                    }
+                ),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             )
         } catch (exception: SecurityException) {
@@ -452,6 +487,10 @@ class TelephonyTrackerService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun registerLocationListener() {
+        if (!InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
+            stopGpsSampling()
+            return
+        }
         if (locationListener != null) return
         val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
@@ -494,6 +533,15 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun handleGpsLocation(location: Location) {
+        val initialFix = InsideTrainGate.coordinatesOrNull(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            insideTrainEnabled = insideTrainEnabled
+        ) ?: run {
+            stopGpsSampling()
+            clearGpsFixState()
+            return
+        }
         val now = System.currentTimeMillis()
         // Count every sample for the bounded verifier, but do not trust or upload
         // coordinates until real bundled HOT/OSM rail geometry accepts the fix.
@@ -502,9 +550,20 @@ class TelephonyTrackerService : Service() {
         matureTowerVerificationTimeoutJob = null
 
         serviceScope.launch {
+            val fix = InsideTrainGate.coordinatesOrNull(
+                latitude = initialFix.latitude,
+                longitude = initialFix.longitude,
+                insideTrainEnabled = insideTrainEnabled
+            ) ?: run {
+                stopGpsSampling()
+                clearGpsFixState()
+                return@launch
+            }
+            val fixLatitude = fix.latitude ?: return@launch
+            val fixLongitude = fix.longitude ?: return@launch
             val snap = try {
-                railGeometryAssetLoader.matcherFor(location.latitude, location.longitude)
-                    ?.snapToNearestSegment(location.latitude, location.longitude)
+                railGeometryAssetLoader.matcherFor(fixLatitude, fixLongitude)
+                    ?.snapToNearestSegment(fixLatitude, fixLongitude)
             } catch (exception: Exception) {
                 if (!railGeometryUnavailableLogged) {
                     Log.e(TAG, "Bundled HOT/OSM rail geometry is unavailable; GPS coordinates are withheld.", exception)
@@ -545,6 +604,12 @@ class TelephonyTrackerService : Service() {
                         corridorDistanceMeters = null
                     )
                 }
+                return@launch
+            }
+
+            if (!InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
+                stopGpsSampling()
+                clearGpsFixState()
                 return@launch
             }
 
@@ -660,6 +725,7 @@ class TelephonyTrackerService : Service() {
                     lastGpsSampleTimestampMs,
                     lastMatureTowerVerificationRequestedAtMs
                 )
+                if (!InsideTrainGate.isGpsAllowed(insideTrainEnabled)) continue
                 if (PingAdmissionPolicy.shouldVerifyMatureTower(
                         sampleCount = verifiedTower.sampleCount,
                         lastGpsSampleAtMs = lastVerificationAnchorMs,
@@ -681,6 +747,15 @@ class TelephonyTrackerService : Service() {
                 }
             }
         }
+    }
+
+    private fun clearGpsFixState() {
+        lastGpsLatitude = null
+        lastGpsLongitude = null
+        lastGpsCorridorDistanceMeters = null
+        lastGpsTimestampMs = 0L
+        lastGpsSampleTimestampMs = 0L
+        lastLiveLocationTimestampMs = 0L
     }
 
     private fun stopGpsSampling() {
@@ -783,7 +858,8 @@ class TelephonyTrackerService : Service() {
             val syncMode = PingSyncMode.fromKey(
                 com.findyourtrain.app.core.util.UserSettingsStore(applicationContext).load().pingSyncMode
             )
-            val gpsIsFresh = lastGpsTimestampMs > 0L &&
+            val gpsIsFresh = InsideTrainGate.isGpsAllowed(insideTrainEnabled) &&
+                lastGpsTimestampMs > 0L &&
                 System.currentTimeMillis() - lastGpsTimestampMs in 0L..60_000L
             if (!gpsIsFresh && handoffSpeedEstimator.smoothedSpeedKmh != null) {
                 // Speed remains useful for local display even when this cell

@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Di Dalam Kereta?</string>
+    <string name="inside_train_desc">Gunakan GPS hanya saat berada di dalam kereta. Saat nonaktif, pelacakan hanya memakai menara sel tanpa koordinat GPS; saat aktif, pemeriksaan koridor rel dan kecepatan tetap berlaku.</string>
 </resources>

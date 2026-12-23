@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">列車内ですか？</string>
+    <string name="inside_train_desc">GPSは列車に乗車している間だけ使用します。オフでは基地局のみで追跡し、GPS座標は取得・送信しません。オンでも線路沿いの範囲と速度の検証を適用します。</string>
 </resources>

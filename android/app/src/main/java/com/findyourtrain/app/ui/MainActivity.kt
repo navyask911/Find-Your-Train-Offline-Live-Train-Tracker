@@ -159,8 +159,17 @@ class MainActivity : AppCompatActivity() {
                             userDb = userDb,
                             settings = settings,
                             onSettingsChange = { updated ->
+                                val insideTrainChanged = settings.insideTrainEnabled != updated.insideTrainEnabled
                                 settings = updated
                                 settingsStore.save(updated)
+                                if (insideTrainChanged && TelephonyTrackerService.state.value.isTracking) {
+                                    applicationContext.startService(
+                                        TelephonyTrackerService.setInsideTrainIntent(
+                                            applicationContext,
+                                            updated.insideTrainEnabled
+                                        )
+                                    )
+                                }
                             },
                             notificationRequest = liveTrackerNotificationRequest.value
                         )

@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">هل أنت داخل القطار؟</string>
+    <string name="inside_train_desc">استخدم GPS فقط أثناء وجودك على متن القطار. عند الإيقاف، يعتمد التتبع على أبراج الاتصالات فقط دون إحداثيات GPS؛ وعند التشغيل، تظل فحوص مسار السكك الحديدية والسرعة مطبّقة.</string>
 </resources>

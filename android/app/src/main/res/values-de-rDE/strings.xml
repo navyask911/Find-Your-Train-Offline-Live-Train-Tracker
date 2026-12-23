@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Im Zug?</string>
+    <string name="inside_train_desc">GPS nur verwenden, wenn Sie sich in einem Zug befinden. Aus bedeutet reine Mobilfunkzellen-Ortung ohne GPS-Koordinaten; Ein behält die Prüfungen von Schienenkorridor und Geschwindigkeit bei.</string>
 </resources>

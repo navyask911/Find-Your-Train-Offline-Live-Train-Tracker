@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Вы в поезде?</string>
+    <string name="inside_train_desc">Используйте GPS только во время поездки в поезде. В выключенном состоянии отслеживание работает только по сотовым вышкам без GPS-координат; при включении сохраняются проверки железнодорожного коридора и скорости.</string>
 </resources>
