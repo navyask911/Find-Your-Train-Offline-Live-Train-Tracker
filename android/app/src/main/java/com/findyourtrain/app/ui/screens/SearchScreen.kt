@@ -96,6 +96,7 @@ import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -126,6 +127,8 @@ fun SearchScreen(
     val activeTab by stationSearchViewModel.activeTab.collectAsState()
     var fromFocused by remember { mutableStateOf(false) }
     var toFocused by remember { mutableStateOf(false) }
+    var fromSuggestionsSettled by remember { mutableStateOf(false) }
+    var toSuggestionsSettled by remember { mutableStateOf(false) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var nearbyLoading by remember { mutableStateOf(false) }
     var nearbyStations by remember { mutableStateOf<List<NearbyStation>>(emptyList()) }
@@ -143,6 +146,21 @@ fun SearchScreen(
 
     val context = LocalContext.current
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
+
+    LaunchedEffect(fromQuery) {
+        fromSuggestionsSettled = false
+        if (fromQuery.trim().length >= 2) {
+            delay(300)
+            fromSuggestionsSettled = true
+        }
+    }
+    LaunchedEffect(toQuery) {
+        toSuggestionsSettled = false
+        if (toQuery.trim().length >= 2) {
+            delay(300)
+            toSuggestionsSettled = true
+        }
+    }
 
     fun copyQueryAndOpenOfficialNtes(query: String) {
         val currentQuery = query.trim()
@@ -282,6 +300,14 @@ fun SearchScreen(
     }
 
     val ntesFallbackQuery = when {
+        activeTab == 0 &&
+            fromSuggestionsSettled &&
+            fromQuery.trim().length >= 2 &&
+            fromSuggestions.isEmpty() -> fromQuery.trim()
+        activeTab == 0 &&
+            toSuggestionsSettled &&
+            toQuery.trim().length >= 2 &&
+            toSuggestions.isEmpty() -> toQuery.trim()
         activeTab == 0 &&
             hasPerformedRouteSearch &&
             !routeSearchLoading &&
