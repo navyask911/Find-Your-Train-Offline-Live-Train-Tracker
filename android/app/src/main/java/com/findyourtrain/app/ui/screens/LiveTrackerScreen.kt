@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -195,9 +196,46 @@ private data class CommunityRoutePosition(
 
 @Composable
 fun LiveTrackerScreen(
+    activeTrain: SavedLiveTrainEntity?,
+    timetableDb: TimetableDatabase,
+    userDb: UserDataDatabase,
+    onSearchTrain: () -> Unit,
+    onClearSelection: () -> Unit
+) {
+    if (activeTrain == null || activeTrain.trainNo <= 0 || activeTrain.isCompleted) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.live_track_no_train_selected),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Button(onClick = onSearchTrain) {
+                    Text(stringResource(R.string.live_track_search_train))
+                }
+            }
+        }
+        return
+    }
+    LiveTrackerContent(
+        trainNo = activeTrain.trainNo,
+        timetableDb = timetableDb,
+        userDb = userDb,
+        onClearSelection = onClearSelection
+    )
+}
+
+@Composable
+private fun LiveTrackerContent(
     trainNo: Int,
     timetableDb: TimetableDatabase,
-    userDb: UserDataDatabase
+    userDb: UserDataDatabase,
+    onClearSelection: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -805,6 +843,9 @@ fun LiveTrackerScreen(
                             }
                         ) {
                             Text("Stop")
+                        }
+                        OutlinedButton(onClick = onClearSelection) {
+                            Text(stringResource(R.string.clear))
                         }
                     }
 

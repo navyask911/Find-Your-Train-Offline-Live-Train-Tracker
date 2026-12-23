@@ -96,14 +96,6 @@ import com.findyourtrain.app.ui.components.AdBannerPlaceholder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private data class RecentTrackedTrainCard(
-    val trainNo: Int,
-    val trainName: String,
-    val fromCode: String,
-    val toCode: String,
-    val durationLabel: String
-)
-
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 @Composable
@@ -217,42 +209,6 @@ fun SearchScreen(
     val proPass = remember { ProPassManager(context) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
     val recentSearches by userDb.dao().observeRecentSearches().collectAsState(initial = emptyList())
-    val activeLiveTrains by userDb.dao().observeActiveLiveTrains().collectAsState(initial = emptyList())
-    var recentTrackedTrain by remember { mutableStateOf<RecentTrackedTrainCard?>(null) }
-
-    LaunchedEffect(activeLiveTrains.firstOrNull()?.trainNo) {
-        try {
-            val active = activeLiveTrains.firstOrNull()
-            recentTrackedTrain = if (active == null) {
-                null
-            } else {
-                val train = timetableDb.dao().getTrainByNumber(active.trainNo)
-                val route = timetableDb.dao().getScheduleWithPlatforms(active.trainNo)
-                if (train == null || route.size < 2) {
-                    null
-                } else {
-                    val first = route.first()
-                    val last = route.last()
-                    val startMinute = first.departureMin.takeIf { it >= 0 } ?: first.arrivalMin
-                    var endMinute = last.arrivalMin.takeIf { it >= 0 } ?: last.departureMin
-                    while (endMinute < startMinute) endMinute += 1440
-                    val duration = (endMinute - startMinute).coerceAtLeast(0)
-                    RecentTrackedTrainCard(
-                        trainNo = train.trainNo,
-                        trainName = train.name,
-                        fromCode = first.stationCode,
-                        toCode = last.stationCode,
-                        durationLabel = "${duration / 60}h ${duration % 60}m"
-                    )
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            recentTrackedTrain = null
-        }
-    }
-
     fun performRouteSearch() {
         collapseHero()
         val from = fromQuery.trim().uppercase()
@@ -314,42 +270,6 @@ fun SearchScreen(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            recentTrackedTrain?.let { recent ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            hideKeyboard()
-                            onSelectTrain(recent.trainNo)
-                        }
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(
-                            "Recently tracked",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "${recent.trainNo} · ${recent.fromCode} → ${recent.toCode} · ${recent.durationLabel}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            "${recent.trainName} · Track live ›",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
         item {
             Spacer(modifier = Modifier.height(6.dp))
             Card(
