@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.catch
 
 /**
  * Debounced, cancellation-aware search pipeline.
@@ -46,6 +47,10 @@ internal class LatestQuerySearchPipeline<T>(
                         hasCachedResult = true
                         emit(result)
                     }
+                }.catch {
+                    // A failing query clears only its own result; the shared query
+                    // stream remains alive and accepts subsequent keystrokes.
+                    emit(emptyResult)
                 }
             }
         }
