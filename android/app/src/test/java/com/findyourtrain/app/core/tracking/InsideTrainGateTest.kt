@@ -1,6 +1,7 @@
 package com.findyourtrain.app.core.tracking
 
 import com.findyourtrain.app.core.sync.TrainPingSanityPolicy
+import com.findyourtrain.app.core.util.UserSettingsData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -61,6 +62,7 @@ class InsideTrainGateTest {
 
     @Test
     fun defaultStateIsOff() {
+        assertFalse(UserSettingsData().insideTrainEnabled)
         assertFalse(InsideTrainGate.isGpsAllowed())
         assertNull(InsideTrainGate.coordinatesOrNull(latitude = 12.97, longitude = 77.57))
     }
