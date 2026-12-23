@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">종착역</string>
     <string name="stop_halt_pass_through">무정차 통과</string>
     <string name="stop_halt_duration">%1$d분 정차</string>
+    <string name="journey_progress_summary">%1$d%% 완료 · %2$d/%3$d개 정차역 · %4$d일차</string>
+    <string name="journey_progress_distance">노선 거리: %1$.1f km</string>
 </resources>

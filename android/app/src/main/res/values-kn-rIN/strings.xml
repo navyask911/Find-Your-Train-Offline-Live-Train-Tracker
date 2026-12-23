@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">ಕೊನೆಯ ನಿಲ್ದಾಣ</string>
     <string name="stop_halt_pass_through">ನಿಲುಗಡೆಯಿಲ್ಲದೆ ಹಾದುಹೋಗುವುದು</string>
     <string name="stop_halt_duration">%1$d ನಿಮಿಷಗಳ ನಿಲುಗಡೆ</string>
+    <string name="journey_progress_summary">%1$d%% ಪೂರ್ಣ · %2$d/%3$d ನಿಲ್ದಾಣಗಳು · ದಿನ %4$d</string>
+    <string name="journey_progress_distance">ಮಾರ್ಗದ ದೂರ: %1$.1f ಕಿಮೀ</string>
 </resources>

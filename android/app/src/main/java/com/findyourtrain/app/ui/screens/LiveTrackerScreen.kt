@@ -76,6 +76,8 @@ import com.findyourtrain.app.core.tracking.AlarmMode
 import com.findyourtrain.app.core.tracking.ActiveTrainSelectionPreferences
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
+import com.findyourtrain.app.core.tracking.JourneyProgressCalculator
+import com.findyourtrain.app.core.tracking.JourneyProgressStop
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.core.util.PlatformChangeAlertPolicy
@@ -553,6 +555,19 @@ private fun LiveTrackerContent(
         .let { if (it == -1 && stops.isNotEmpty()) stops.lastIndex else it }
     val currentSegmentStartIndex = if (stops.isEmpty()) -1 else
         stops.indexOfLast { it.distanceKm <= displayedKm }.coerceIn(0, (stops.size - 1).coerceAtLeast(0))
+    val journeyProgress = remember(stops, currentSegmentStartIndex, displayedKm) {
+        JourneyProgressCalculator.calculate(
+            stops = stops.map { stop ->
+                JourneyProgressStop(
+                    arrivalMin = stop.arrivalMin.takeIf { it >= 0 },
+                    departureMin = stop.departureMin.takeIf { it >= 0 },
+                    distanceKm = stop.distanceKm
+                )
+            },
+            currentStopIndex = currentSegmentStartIndex,
+            currentDistanceKm = displayedKm
+        )
+    }
     val currentSegmentFraction = if (currentSegmentStartIndex >= 0 && currentSegmentStartIndex < stops.lastIndex) {
         val startKm = stops[currentSegmentStartIndex].distanceKm
         val endKm = stops[currentSegmentStartIndex + 1].distanceKm
@@ -722,6 +737,51 @@ private fun LiveTrackerContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    if (stops.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.journey_progress_summary,
+                                    journeyProgress.progressPercent,
+                                    journeyProgress.completedStops,
+                                    journeyProgress.totalStops,
+                                    journeyProgress.dayNumber
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(50)
+                                    )
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(journeyProgress.progressPercent / 100f)
+                                        .height(6.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary,
+                                            RoundedCornerShape(50)
+                                        )
+                                )
+                            }
+                            journeyProgress.totalRouteDistanceKm?.let { distance ->
+                                Text(
+                                    text = stringResource(R.string.journey_progress_distance, distance),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),

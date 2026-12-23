@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Terminus</string>
     <string name="stop_halt_pass_through">Passage sans arrêt</string>
     <string name="stop_halt_duration">Arrêt de %1$d min</string>
+    <string name="journey_progress_summary">%1$d%% terminé · %2$d/%3$d arrêts · Jour %4$d</string>
+    <string name="journey_progress_distance">Distance du trajet : %1$.1f km</string>
 </resources>

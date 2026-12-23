@@ -48,7 +48,9 @@ class OfficialNtesFallbackContractTest {
             "stop_halt_origin",
             "stop_halt_terminus",
             "stop_halt_pass_through",
-            "stop_halt_duration"
+            "stop_halt_duration",
+            "journey_progress_summary",
+            "journey_progress_distance"
         )
 
         folders.forEach { folder ->

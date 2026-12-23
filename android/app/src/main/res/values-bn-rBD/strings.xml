@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">শেষ স্টেশন</string>
     <string name="stop_halt_pass_through">শুধু অতিক্রম</string>
     <string name="stop_halt_duration">%1$d মিনিট বিরতি</string>
+    <string name="journey_progress_summary">%1$d%% সম্পূর্ণ · %2$d/%3$d স্টেশন · দিন %4$d</string>
+    <string name="journey_progress_distance">রুটের দূরত্ব: %1$.1f কিমি</string>
 </resources>

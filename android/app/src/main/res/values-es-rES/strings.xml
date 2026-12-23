@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Terminal</string>
     <string name="stop_halt_pass_through">Sin parada</string>
     <string name="stop_halt_duration">Parada de %1$d min</string>
+    <string name="journey_progress_summary">%1$d%% completado · %2$d/%3$d paradas · Día %4$d</string>
+    <string name="journey_progress_distance">Distancia de la ruta: %1$.1f km</string>
 </resources>

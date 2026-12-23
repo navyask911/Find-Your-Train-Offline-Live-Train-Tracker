@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Stazione capolinea</string>
     <string name="stop_halt_pass_through">Transito senza fermata</string>
     <string name="stop_halt_duration">Sosta di %1$d min</string>
+    <string name="journey_progress_summary">%1$d%% completato · %2$d/%3$d fermate · Giorno %4$d</string>
+    <string name="journey_progress_distance">Distanza del percorso: %1$.1f km</string>
 </resources>

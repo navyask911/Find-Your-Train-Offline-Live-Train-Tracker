@@ -106,4 +106,6 @@
     <string name="stop_halt_terminus">Terminus</string>
     <string name="stop_halt_pass_through">Pass-through</string>
     <string name="stop_halt_duration">%1$d min halt</string>
+    <string name="journey_progress_summary">%1$d%% complete · %2$d/%3$d stops · Day %4$d</string>
+    <string name="journey_progress_distance">Route distance: %1$.1f km</string>
 </resources>

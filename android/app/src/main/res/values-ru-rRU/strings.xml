@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Конечная станция</string>
     <string name="stop_halt_pass_through">Проезд без остановки</string>
     <string name="stop_halt_duration">Стоянка %1$d мин</string>
+    <string name="journey_progress_summary">Выполнено %1$d%% · %2$d/%3$d остановок · День %4$d</string>
+    <string name="journey_progress_distance">Длина маршрута: %1$.1f км</string>
 </resources>

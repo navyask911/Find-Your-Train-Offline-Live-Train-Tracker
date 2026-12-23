@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Stasiun akhir</string>
     <string name="stop_halt_pass_through">Melintas</string>
     <string name="stop_halt_duration">Berhenti %1$d menit</string>
+    <string name="journey_progress_summary">%1$d%% selesai · %2$d/%3$d pemberhentian · Hari %4$d</string>
+    <string name="journey_progress_distance">Jarak rute: %1$.1f km</string>
 </resources>

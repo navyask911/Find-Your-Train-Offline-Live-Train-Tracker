@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">สถานีปลายทาง</string>
     <string name="stop_halt_pass_through">ผ่านโดยไม่จอด</string>
     <string name="stop_halt_duration">จอด %1$d นาที</string>
+    <string name="journey_progress_summary">เสร็จแล้ว %1$d%% · %2$d/%3$d สถานี · วันที่ %4$d</string>
+    <string name="journey_progress_distance">ระยะทางเส้นทาง: %1$.1f กม.</string>
 </resources>
