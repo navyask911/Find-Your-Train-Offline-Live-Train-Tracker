@@ -18,10 +18,10 @@ class TrainPingSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val dao = TrainPingDatabase.getInstance(applicationContext).dao()
         return try {
             val selectionStorage = ActiveTrainSelectionPreferences(applicationContext)
             if (selectionStorage.readSelection() == null) return Result.success()
+            val dao = TrainPingDatabase.getInstance(applicationContext).dao()
             val settings = UserSettingsStore(applicationContext).load()
             val mode = PingSyncMode.fromKey(settings.pingSyncMode)
             if (mode == PingSyncMode.OFF) {
@@ -55,6 +55,7 @@ class TrainPingSyncWorker(
                 val rows = dao.oldestBatch(TrainPingBatchCodec.MAX_ROWS_PER_BATCH)
                 if (rows.isEmpty()) return Result.success()
                 val batch = TrainPingBatchCodec.encode(rows)
+                if (selectionStorage.readSelection() == null) return Result.success()
                 if (!client.sendTrainPingBatch(batch, pingRateLimitToken)) return Result.retry()
                 // Stable per-ping IDs make the same batch idempotent when a network
                 // failure happens after the server commits but before local deletion.
