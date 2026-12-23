@@ -640,7 +640,7 @@ def load_hdx_railways(
 # ---------------------------------------------------------------------------
 
 RAIL_ASSET_MAGIC = b"FYTRAIL1"
-RAIL_ASSET_VERSION = 1
+RAIL_ASSET_VERSION = 2
 RAIL_TILE_DEGREES = 0.1
 RAIL_COORDINATE_SCALE = 10_000_000
 RAIL_LONGITUDE_TILE_STRIDE = 3600
@@ -754,10 +754,50 @@ def _india_rail_polyline_runs(points):
         yield current
 
 
-def write_rail_corridor_asset(polylines, output_path, simplify_tolerance_m=RAIL_SIMPLIFY_TOLERANCE_M):
+def rail_asset_source_metadata(manifest_path=None):
+    """Return truthful source provenance, enriched from the existing HDX downloader manifest."""
+    metadata = {
+        "source": "OpenStreetMap contributors / Humanitarian OpenStreetMap Team (HOT) via HDX",
+        "dataset_id": "hotosm_ind_railways",
+        "dataset_url": "https://data.humdata.org/dataset/hotosm_ind_railways",
+        "source_url": "https://data.humdata.org/dataset/hotosm_ind_railways",
+        "resource_id": None,
+        "resource_name": None,
+        "resource_format": None,
+        "license": "ODbL",
+        "attribution": "© OpenStreetMap contributors; India railway geometry exported by the Humanitarian OpenStreetMap Team (HOT) and distributed through HDX (hotosm_ind_railways). Open Database License (ODbL) 1.0.",
+    }
+    if manifest_path is None:
+        return metadata
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"HDX source manifest does not exist: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    resources = manifest.get("resources") or []
+    line_resource = next(
+        (item for item in resources if str(item.get("category", "")).lower() == "lines"),
+        None,
+    )
+    if line_resource is None:
+        raise ValueError("HDX source manifest has no selected railway line resource.")
+    metadata.update({
+        "resource_id": line_resource.get("resource_id") or line_resource.get("id"),
+        "resource_name": line_resource.get("resource_name"),
+        "resource_format": line_resource.get("resource_format") or line_resource.get("format"),
+        "source_url": line_resource.get("source_url") or metadata["dataset_url"],
+    })
+    return metadata
+
+
+def write_rail_corridor_asset(
+    polylines,
+    output_path,
+    simplify_tolerance_m=RAIL_SIMPLIFY_TOLERANCE_M,
+    source_metadata=None,
+):
     """
     Emit a seekable little-endian asset from the same HOT/OSM polylines used
-    for tower filtering. Header=16 B, directory entry=16 B, segment row=24 B.
+    for tower filtering. V2 embeds provenance JSON after the 16-byte header.
+    Header=16 B, metadata length=4 B, directory entry=16 B, segment row=24 B.
     """
     if simplify_tolerance_m <= 0.0 or not math.isfinite(simplify_tolerance_m):
         raise ValueError("Rail simplification tolerance must be a finite positive metre value.")
@@ -783,9 +823,30 @@ def write_rail_corridor_asset(polylines, output_path, simplify_tolerance_m=RAIL_
     if segment_id == 0 or not by_tile:
         raise ValueError("No valid HOT/OSM railway polyline segments were available for rail_corridor.bin.")
 
+    source = rail_asset_source_metadata()
+    if source_metadata:
+        source.update(source_metadata)
+    generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+    embedded_metadata = {
+        "schema_version": RAIL_ASSET_VERSION,
+        "generated_at": generated_at,
+        "source": source["source"],
+        "dataset_id": source["dataset_id"],
+        "dataset_url": source["dataset_url"],
+        "source_url": source["source_url"],
+        "resource_id": source.get("resource_id"),
+        "resource_name": source.get("resource_name"),
+        "resource_format": source.get("resource_format"),
+        "license": "ODbL",
+        "attribution": source["attribution"],
+    }
+    metadata_bytes = json.dumps(
+        embedded_metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+
     ordered_tiles = sorted(by_tile)
     directory_rows, tile_payloads = [], []
-    next_offset = 16 + len(ordered_tiles) * 16
+    next_offset = 20 + len(metadata_bytes) + len(ordered_tiles) * 16
     for tile_id in ordered_tiles:
         rows = sorted(by_tile[tile_id], key=lambda item: item[0])
         payload = b"".join(struct.pack("<qiiii", *row) for row in rows)
@@ -796,6 +857,8 @@ def write_rail_corridor_asset(polylines, output_path, simplify_tolerance_m=RAIL_
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("wb") as output:
         output.write(struct.pack("<8sII", RAIL_ASSET_MAGIC, RAIL_ASSET_VERSION, len(ordered_tiles)))
+        output.write(struct.pack("<I", len(metadata_bytes)))
+        output.write(metadata_bytes)
         output.writelines(directory_rows)
         output.writelines(tile_payloads)
 
@@ -806,8 +869,18 @@ def write_rail_corridor_asset(polylines, output_path, simplify_tolerance_m=RAIL_
     tile_rows = sum(len(rows) for rows in by_tile.values())
     metadata = {
         "asset": output_path.name,
-        "format": "FYTRAIL1 little-endian tiled binary",
+        "format": "FYTRAIL1 v2 metadata-prefixed little-endian tiled binary",
         "format_version": RAIL_ASSET_VERSION,
+        "schema_version": RAIL_ASSET_VERSION,
+        "generated_at": generated_at,
+        "source": embedded_metadata["source"],
+        "source_url": embedded_metadata["source_url"],
+        "resource_id": embedded_metadata["resource_id"],
+        "resource_name": embedded_metadata["resource_name"],
+        "resource_format": embedded_metadata["resource_format"],
+        "license": "ODbL",
+        "attribution": embedded_metadata["attribution"],
+        "embedded_metadata": embedded_metadata,
         "tile_degrees": RAIL_TILE_DEGREES,
         "simplification": "Douglas-Peucker",
         "simplify_tolerance_m": simplify_tolerance_m,
@@ -817,7 +890,6 @@ def write_rail_corridor_asset(polylines, output_path, simplify_tolerance_m=RAIL_
         "tile_segment_rows": tile_rows,
         "size_bytes": output_path.stat().st_size,
         "sha256": digest.hexdigest(),
-        "license": "OpenStreetMap / HOT data via HDX, ODbL",
     }
     print(
         f"[rail-asset] Wrote {output_path}: {segment_id:,} simplified segments, "
@@ -2587,12 +2659,14 @@ def main() -> int:
     )
     parser.add_argument(
         "--hdx-railways",
+        "--osm-extract-path",
+        dest="hdx_railways",
         type=Path,
         nargs="+",
         default=[],
         help=(
-            "HDX hotosm_ind_railways file(s) or folder (GeoJSON, .zip, .gpkg, or .shp) "
-            "from https://data.humdata.org/dataset/hotosm_ind_railways"
+            "Existing HOT/OSM HDX railway extract file(s) or folder (GeoJSON, .zip, .gpkg, or .shp); "
+            "the --osm-extract-path alias is intended for the standalone rail asset build."
         ),
     )
     parser.add_argument(
@@ -2618,6 +2692,16 @@ def main() -> int:
         type=Path,
         help="Optional Android assets directory to copy timetable.db, towers.db and rail_corridor.bin into.",
     )
+    parser.add_argument(
+        "--osm-source-manifest",
+        type=Path,
+        help="Optional hdx_download_manifest.json written by scripts/download_hdx_railways.py for embedded source provenance.",
+    )
+    parser.add_argument(
+        "--rail-corridor-only",
+        action="store_true",
+        help="Build only rail_corridor.bin from the supplied HOT/OSM extract; do not require or rebuild timetable/tower databases.",
+    )
     parser.add_argument("--version", type=int, default=202613, help="Integer version (e.g. YYYYMM)")
     parser.add_argument(
         "--repo-url",
@@ -2631,6 +2715,37 @@ def main() -> int:
     )
     args = parser.parse_args()
     pipeline_started = time.perf_counter()
+
+    if args.rail_corridor_only:
+        if not args.hdx_railways:
+            parser.error("--rail-corridor-only requires --osm-extract-path or --hdx-railways.")
+        rail_polylines: List[List[Tuple[float, float]]] = []
+        with timed_phase("Parse the existing HOT/OSM railway extract for rail-only asset generation"):
+            hdx_track_edges, _, _ = load_hdx_railways(
+                list(args.hdx_railways), [], [], rail_polylines=rail_polylines
+            )
+        if not hdx_track_edges or not rail_polylines:
+            raise RuntimeError("The supplied HOT/OSM extract contains no usable India railway linework.")
+        out_dir: Path = args.out_dir
+        out_dir.mkdir(parents=True, exist_ok=True)
+        asset_path = out_dir / "rail_corridor.bin"
+        source_metadata = rail_asset_source_metadata(args.osm_source_manifest)
+        asset_metadata = write_rail_corridor_asset(
+            rail_polylines,
+            asset_path,
+            simplify_tolerance_m=args.rail_simplify_tolerance_m,
+            source_metadata=source_metadata,
+        )
+        manifest_path = out_dir / "rail_corridor_manifest.json"
+        manifest_path.write_text(json.dumps(asset_metadata, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+        if args.copy_assets_dir:
+            args.copy_assets_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(asset_path, args.copy_assets_dir / "rail_corridor.bin")
+            print(f"[assets] Copied rail_corridor.bin to {args.copy_assets_dir}")
+        print("[rail-asset] Metadata: " + json.dumps(asset_metadata["embedded_metadata"], ensure_ascii=False))
+        print(f"[rail-asset] Size: {asset_path.stat().st_size:,} bytes")
+        print(f"[rail-asset] SHA256: {asset_metadata['sha256']}")
+        return 0
 
     required_inputs = {
         "DataMeet schedules.json": args.schedules,
@@ -2799,6 +2914,7 @@ def main() -> int:
             hdx_rail_polylines,
             rail_corridor_asset,
             simplify_tolerance_m=args.rail_simplify_tolerance_m,
+            source_metadata=rail_asset_source_metadata(args.osm_source_manifest),
         )
 
     print(

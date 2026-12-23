@@ -41,7 +41,7 @@ PNR and NTES actions open the official website in the external browser only. The
 
 ## Offline Databases & Updates
 
-The Android app bundles `timetable.db` and `towers.db` in its assets for first-launch installation. The in-app updater checks the current public release metadata and obtains verified offline timetable and tower updates inside the app. It validates downloaded data before replacing local databases and never replaces `user_data.db`. Update artifacts are not linked or catalogued in this README.
+The Android app bundles `timetable.db` and `towers.db` in its assets for first-launch installation. The in-app updater checks the current public release metadata and obtains verified offline timetable and tower updates inside the app. It validates downloaded data before replacing local databases and never replaces `user_data.db`. Update artifacts are not linked or catalogued in this README. The app also bundles a read-only `rail_corridor.bin` asset generated from the same OSM/HOT extract used for tower filtering; it is not refreshed by the in-app `ci-latest` updater.
 
 The workflow also attempts optional Pages publishing. To enable Pages hosting, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**.
 

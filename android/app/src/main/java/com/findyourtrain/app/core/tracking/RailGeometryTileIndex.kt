@@ -2,18 +2,18 @@ package com.findyourtrain.app.core.tracking
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
 import kotlin.math.floor
 
 /**
  * Random-access reader for the compact HOT/OSM rail_corridor.bin asset.
  *
- * The asset starts with a 16-byte header (magic, format version, tile count),
- * followed by 16-byte directory entries (tile ID, absolute byte offset,
- * segment count). Tile payloads contain fixed 24-byte segment records:
- * Long ID and four signed Int coordinates scaled by 1e7 degrees.
+ * V1 starts with a 16-byte header and a directory. V2 keeps that header,
+ * inserts a four-byte metadata length and a UTF-8 JSON provenance row, then
+ * stores the same fixed-size directory and tile payloads.
  *
  * This class is platform-free. Android supplies the range reader through an
- * uncompressed AssetFileDescriptor; JVM tests use an in-memory byte array.
+ * uncompressed AssetFileDescriptor; JVM tests use a file or in-memory reader.
  */
 class RailGeometryTileIndex(
     private val readRange: (offset: Long, length: Int) -> ByteArray
@@ -23,7 +23,17 @@ class RailGeometryTileIndex(
         val segmentCount: Int
     )
 
-    private val directory: Map<Int, TileEntry> = readDirectory()
+    private data class AssetHeader(
+        val tileCount: Int,
+        val directoryOffset: Long,
+        val metadataJson: String
+    )
+
+    private val header: AssetHeader = readHeader()
+    val metadataJson: String
+        get() = header.metadataJson
+
+    private val directory: Map<Int, TileEntry> = readDirectory(header)
 
     private val tileCache = object : LinkedHashMap<Int, List<RailSegment>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, List<RailSegment>>?): Boolean =
@@ -64,29 +74,64 @@ class RailGeometryTileIndex(
         return RailMapMatcher(segmentsById.values)
     }
 
-    private fun readDirectory(): Map<Int, TileEntry> {
-        val header = readRange(0L, HEADER_BYTES)
-        require(header.size == HEADER_BYTES) { "Truncated rail geometry header." }
-        val headerBuffer = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+    private fun readHeader(): AssetHeader {
+        val headerBytes = readRange(0L, HEADER_BYTES)
+        require(headerBytes.size == HEADER_BYTES) { "Truncated rail geometry header." }
+        val headerBuffer = ByteBuffer.wrap(headerBytes).order(ByteOrder.LITTLE_ENDIAN)
         val magic = ByteArray(MAGIC.size)
         headerBuffer.get(magic)
         require(magic.contentEquals(MAGIC)) { "Unrecognized rail geometry asset." }
 
         val version = headerBuffer.int
-        require(version == FORMAT_VERSION) { "Unsupported rail geometry version: $version" }
+        require(version in LEGACY_FORMAT_VERSION..FORMAT_VERSION) {
+            "Unsupported rail geometry version: $version"
+        }
         val count = headerBuffer.int
         require(count in 0..MAX_TILE_COUNT) { "Invalid rail geometry tile count: $count" }
 
-        val directoryLength = Math.multiplyExact(count, DIRECTORY_ENTRY_BYTES)
-        val rawDirectory = readRange(HEADER_BYTES.toLong(), directoryLength)
+        if (version == LEGACY_FORMAT_VERSION) {
+            return AssetHeader(count, HEADER_BYTES.toLong(), "")
+        }
+
+        val metadataLengthBytes = readRange(HEADER_BYTES.toLong(), METADATA_LENGTH_BYTES)
+        require(metadataLengthBytes.size == METADATA_LENGTH_BYTES) {
+            "Truncated rail geometry metadata length."
+        }
+        val metadataLength = ByteBuffer.wrap(metadataLengthBytes)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .int
+        require(metadataLength in 2..MAX_METADATA_BYTES) {
+            "Invalid rail geometry metadata length: $metadataLength"
+        }
+        val metadataBytes = readRange(
+            (HEADER_BYTES + METADATA_LENGTH_BYTES).toLong(),
+            metadataLength
+        )
+        require(metadataBytes.size == metadataLength) { "Truncated rail geometry metadata row." }
+        val metadataJson = String(metadataBytes, StandardCharsets.UTF_8)
+        require(metadataJson.startsWith("{") && metadataJson.endsWith("}")) {
+            "Invalid rail geometry metadata JSON."
+        }
+        return AssetHeader(
+            tileCount = count,
+            directoryOffset = HEADER_BYTES.toLong() + METADATA_LENGTH_BYTES + metadataLength,
+            metadataJson = metadataJson
+        )
+    }
+
+    private fun readDirectory(header: AssetHeader): Map<Int, TileEntry> {
+        val directoryLength = Math.multiplyExact(header.tileCount, DIRECTORY_ENTRY_BYTES)
+        val rawDirectory = readRange(header.directoryOffset, directoryLength)
         require(rawDirectory.size == directoryLength) { "Truncated rail geometry directory." }
         val buffer = ByteBuffer.wrap(rawDirectory).order(ByteOrder.LITTLE_ENDIAN)
-        val result = LinkedHashMap<Int, TileEntry>(count)
-        repeat(count) {
+        val result = LinkedHashMap<Int, TileEntry>(header.tileCount)
+        repeat(header.tileCount) {
             val tileId = buffer.int
             val offset = buffer.long
             val segmentCount = buffer.int
-            require(offset >= HEADER_BYTES + directoryLength) { "Invalid rail geometry tile offset." }
+            require(offset >= header.directoryOffset + directoryLength) {
+                "Invalid rail geometry tile offset."
+            }
             require(segmentCount in 1..MAX_SEGMENTS_PER_TILE) {
                 "Invalid segment count for rail tile $tileId."
             }
@@ -130,8 +175,11 @@ class RailGeometryTileIndex(
         const val ASSET_NAME = "rail_corridor.bin"
         const val DEFAULT_CORRIDOR_METERS = 200.0
 
-        private const val FORMAT_VERSION = 1
+        private const val LEGACY_FORMAT_VERSION = 1
+        private const val FORMAT_VERSION = 2
         private const val HEADER_BYTES = 16
+        private const val METADATA_LENGTH_BYTES = 4
+        private const val MAX_METADATA_BYTES = 131_072
         private const val DIRECTORY_ENTRY_BYTES = 16
         private const val SEGMENT_BYTES = 24
         private const val MAX_TILE_COUNT = 100_000
