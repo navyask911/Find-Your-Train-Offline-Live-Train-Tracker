@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Menara yang dipelajari telah diekspor ke file yang dipilih.</string>
     <string name="learned_towers_export_failed">Tidak dapat mengekspor menara yang dipelajari.</string>
     <string name="learned_towers_cleared">Menara yang dipelajari telah dihapus dari perangkat ini.</string>
+    <string name="station_board_action">Keberangkatan berikutnya</string>
+    <string name="station_board_title">Keberangkatan dari %1$s</string>
+    <string name="station_board_loading">Memuat keberangkatan…</string>
+    <string name="station_board_empty">Tidak ada keberangkatan dalam 6 jam ke depan.</string>
+    <string name="station_board_platform">Peron %1$s</string>
 </resources>

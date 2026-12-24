@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Geleerde zendmasten zijn naar het geselecteerde bestand geëxporteerd.</string>
     <string name="learned_towers_export_failed">Geleerde zendmasten konden niet worden geëxporteerd.</string>
     <string name="learned_towers_cleared">Geleerde zendmasten zijn van dit apparaat gewist.</string>
+    <string name="station_board_action">Volgende vertrekken</string>
+    <string name="station_board_title">Vertrekken vanaf %1$s</string>
+    <string name="station_board_loading">Vertrekken laden…</string>
+    <string name="station_board_empty">Geen vertrekken in de komende 6 uur.</string>
+    <string name="station_board_platform">Perron %1$s</string>
 </resources>

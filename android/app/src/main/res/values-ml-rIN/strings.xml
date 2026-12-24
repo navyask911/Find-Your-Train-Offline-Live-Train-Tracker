@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">പഠിച്ച ടവറുകൾ തിരഞ്ഞെടുത്ത ഫയലിലേക്ക് എക്സ്പോർട്ട് ചെയ്തു.</string>
     <string name="learned_towers_export_failed">പഠിച്ച ടവറുകൾ എക്സ്പോർട്ട് ചെയ്യാനായില്ല.</string>
     <string name="learned_towers_cleared">ഈ ഉപകരണത്തിൽ നിന്ന് പഠിച്ച ടവറുകൾ മായ്ച്ചു.</string>
+    <string name="station_board_action">അടുത്ത പുറപ്പെടലുകൾ</string>
+    <string name="station_board_title">%1$s-ൽ നിന്നുള്ള പുറപ്പെടലുകൾ</string>
+    <string name="station_board_loading">പുറപ്പെടലുകൾ ലോഡ് ചെയ്യുന്നു…</string>
+    <string name="station_board_empty">അടുത്ത 6 മണിക്കൂറിൽ പുറപ്പെടുന്ന ട്രെയിനുകളില്ല.</string>
+    <string name="station_board_platform">പ്ലാറ്റ്ഫോം %1$s</string>
 </resources>

@@ -97,4 +97,9 @@
     <string name="learned_towers_exported">Learned towers were exported to the selected file.</string>
     <string name="learned_towers_export_failed">Could not export learned towers.</string>
     <string name="learned_towers_cleared">Learned towers were cleared from this device.</string>
+    <string name="station_board_action">Next departures</string>
+    <string name="station_board_title">Departures from %1$s</string>
+    <string name="station_board_loading">Loading departures…</string>
+    <string name="station_board_empty">No departures in the next 6 hours.</string>
+    <string name="station_board_platform">Platform %1$s</string>
 </resources>

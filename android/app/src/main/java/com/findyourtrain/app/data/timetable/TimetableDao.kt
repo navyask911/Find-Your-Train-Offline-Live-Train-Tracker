@@ -120,6 +120,30 @@ interface TimetableDao {
     )
     suspend fun getScheduleWithPlatforms(trainNo: Int): List<StopWithStationRow>
 
+    @Query(
+        """
+        SELECT
+            sch.train_no AS train_no,
+            t.name AS train_name,
+            t.type AS train_type,
+            sch.stop_seq AS stop_seq,
+            st.code AS station_code,
+            st.name AS station_name,
+            sch.arrival_min AS arrival_min,
+            sch.departure_min AS departure_min,
+            sch.platform_hint AS platform_hint,
+            pd.platform_no AS platform_no
+        FROM schedules sch
+        JOIN trains t ON t.train_no = sch.train_no
+        JOIN stations st ON st.id = sch.station_id
+        LEFT JOIN platform_data pd
+            ON pd.train_no = sch.train_no AND pd.station_code = st.code
+        WHERE UPPER(st.code) = UPPER(:stationCode)
+        ORDER BY sch.departure_min ASC, sch.train_no ASC, sch.stop_seq ASC
+        """
+    )
+    suspend fun getStationDepartures(stationCode: String): List<StationDepartureCandidate>
+
     @Query("SELECT * FROM trains WHERE train_no = :trainNo LIMIT 1")
     suspend fun getTrainByNumber(trainNo: Int): TrainEntity?
 

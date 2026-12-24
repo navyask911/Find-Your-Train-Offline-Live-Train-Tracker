@@ -42,6 +42,23 @@ class TimetablePatchOverlay private constructor(
         }
     }
 
+    fun applyToStationDeparture(
+        departure: StationDepartureCandidate
+    ): StationDepartureCandidate {
+        val patch = patches[
+            PatchKey(
+                departure.trainNo,
+                departure.stopSeq,
+                departure.stationCode.uppercase()
+            )
+        ] ?: return departure
+        return departure.copy(
+            arrivalMin = patch.arrivalMin ?: departure.arrivalMin,
+            departureMin = patch.departureMin ?: departure.departureMin,
+            platformHint = patch.platformHint ?: departure.platformHint
+        )
+    }
+
     private data class PatchKey(
         val trainNo: Int,
         val stopSeq: Int,

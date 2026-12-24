@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">सीखे गए टावर चुनी गई फ़ाइल में निर्यात किए गए।</string>
     <string name="learned_towers_export_failed">सीखे गए टावर निर्यात नहीं हो सके।</string>
     <string name="learned_towers_cleared">इस डिवाइस से सीखे गए टावर मिटा दिए गए।</string>
+    <string name="station_board_action">अगली ट्रेनें</string>
+    <string name="station_board_title">%1$s से प्रस्थान</string>
+    <string name="station_board_loading">प्रस्थान लोड हो रहे हैं…</string>
+    <string name="station_board_empty">अगले 6 घंटों में कोई ट्रेन रवाना नहीं होगी।</string>
+    <string name="station_board_platform">प्लेटफ़ॉर्म %1$s</string>
 </resources>

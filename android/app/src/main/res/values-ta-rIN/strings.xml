@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">கற்றுக்கொண்ட கோபுரங்கள் தேர்ந்தெடுத்த கோப்பிற்கு ஏற்றுமதி செய்யப்பட்டன.</string>
     <string name="learned_towers_export_failed">கற்றுக்கொண்ட கோபுரங்களை ஏற்றுமதி செய்ய முடியவில்லை.</string>
     <string name="learned_towers_cleared">இந்தச் சாதனத்திலிருந்து கற்றுக்கொண்ட கோபுரங்கள் அழிக்கப்பட்டன.</string>
+    <string name="station_board_action">அடுத்த புறப்பாடுகள்</string>
+    <string name="station_board_title">%1$s நிலையத்திலிருந்து புறப்பாடுகள்</string>
+    <string name="station_board_loading">புறப்பாடுகள் ஏற்றப்படுகின்றன…</string>
+    <string name="station_board_empty">அடுத்த 6 மணி நேரத்தில் புறப்பாடுகள் இல்லை.</string>
+    <string name="station_board_platform">நடைமேடை %1$s</string>
 </resources>

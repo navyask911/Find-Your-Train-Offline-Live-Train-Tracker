@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">Las torres aprendidas se exportaron al archivo seleccionado.</string>
     <string name="learned_towers_export_failed">No se pudieron exportar las torres aprendidas.</string>
     <string name="learned_towers_cleared">Se borraron las torres aprendidas de este dispositivo.</string>
+    <string name="station_board_action">Próximas salidas</string>
+    <string name="station_board_title">Salidas desde %1$s</string>
+    <string name="station_board_loading">Cargando salidas…</string>
+    <string name="station_board_empty">No hay salidas en las próximas 6 horas.</string>
+    <string name="station_board_platform">Andén %1$s</string>
 </resources>

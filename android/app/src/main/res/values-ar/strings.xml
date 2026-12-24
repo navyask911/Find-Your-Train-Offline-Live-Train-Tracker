@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">تم تصدير الأبراج المتعلّمة إلى الملف المحدد.</string>
     <string name="learned_towers_export_failed">تعذّر تصدير الأبراج المتعلّمة.</string>
     <string name="learned_towers_cleared">تم مسح الأبراج المتعلّمة من هذا الجهاز.</string>
+    <string name="station_board_action">المغادرات القادمة</string>
+    <string name="station_board_title">المغادرات من %1$s</string>
+    <string name="station_board_loading">جارٍ تحميل المغادرات…</string>
+    <string name="station_board_empty">لا توجد مغادرات خلال الساعات الست القادمة.</string>
+    <string name="station_board_platform">الرصيف %1$s</string>
 </resources>

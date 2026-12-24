@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">学習済み基地局を選択したファイルに書き出しました。</string>
     <string name="learned_towers_export_failed">学習済み基地局を書き出せませんでした。</string>
     <string name="learned_towers_cleared">この端末から学習済み基地局を消去しました。</string>
+    <string name="station_board_action">次の発車</string>
+    <string name="station_board_title">%1$sからの発車</string>
+    <string name="station_board_loading">発車情報を読み込み中…</string>
+    <string name="station_board_empty">今後6時間以内に発車する列車はありません。</string>
+    <string name="station_board_platform">番線 %1$s</string>
 </resources>

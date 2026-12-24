@@ -91,4 +91,9 @@
     <string name="learned_towers_exported">শেখা টাওয়ার নির্বাচিত ফাইলে রপ্তানি করা হয়েছে।</string>
     <string name="learned_towers_export_failed">শেখা টাওয়ার রপ্তানি করা যায়নি।</string>
     <string name="learned_towers_cleared">এই ডিভাইস থেকে শেখা টাওয়ার মুছে ফেলা হয়েছে।</string>
+    <string name="station_board_action">পরবর্তী যাত্রা</string>
+    <string name="station_board_title">%1$s থেকে ছাড়ার ট্রেন</string>
+    <string name="station_board_loading">যাত্রার তথ্য লোড হচ্ছে…</string>
+    <string name="station_board_empty">আগামী ৬ ঘণ্টায় কোনো ট্রেন ছাড়বে না।</string>
+    <string name="station_board_platform">প্ল্যাটফর্ম %1$s</string>
 </resources>
