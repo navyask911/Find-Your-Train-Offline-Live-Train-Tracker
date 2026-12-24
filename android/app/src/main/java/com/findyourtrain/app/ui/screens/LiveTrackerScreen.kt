@@ -603,6 +603,48 @@ fun LiveTrackerScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    if (trackingState.isTracking &&
+                        trackingState.trainNo == trainNo &&
+                        trackingState.etaPredictions.isNotEmpty()
+                    ) {
+                        val elapsedEtaMinutes = if (trackingState.etaCalculatedAtMs > 0L) {
+                            ((clockNowMs - trackingState.etaCalculatedAtMs).coerceAtLeast(0L) / 60_000L).toInt()
+                        } else 0
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = "Dynamic station ETAs · calculated on this device",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                trackingState.etaPredictions.take(3).forEach { prediction ->
+                                    val minutesRemaining = (
+                                        prediction.etaMinutesFromNow - elapsedEtaMinutes
+                                        ).coerceAtLeast(0)
+                                    val projectedDelayLabel = when {
+                                        prediction.projectedDelayMinutes > 3 ->
+                                            "+${prediction.projectedDelayMinutes}m delay"
+                                        prediction.projectedDelayMinutes < -3 ->
+                                            "${-prediction.projectedDelayMinutes}m early"
+                                        else -> "on time"
+                                    }
+                                    Text(
+                                        text = "${prediction.stationName} (${prediction.stationCode}) · ~${minutesRemaining} min · $projectedDelayLabel",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (showRouteMap) {
                         TrainRouteMap(stops = stops, currentKm = displayedKm, delayLabel = delayLabel, context = context)
                     } else if (stops.isEmpty()) {

@@ -78,6 +78,10 @@ data class LiveTrackingState(
     val lastLiveFixAtMs: Long = 0L,
     val isLiveStatusSharing: Boolean = false,
     val hasCheckedLocalCellCache: Boolean = false,
+    val smoothedHandoffSpeedKmh: Double? = null,
+    val currentDelayMinutes: Int? = null,
+    val etaPredictions: List<StationEtaPrediction> = emptyList(),
+    val etaCalculatedAtMs: Long = 0L,
 )
 
 /**
@@ -1013,15 +1017,59 @@ class TelephonyTrackerService : Service() {
         nearestStationCode: String? = _state.value.nearestStationCode
     ) {
         val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
+        val currentKm = (overrideKm ?: lastKnownKm).takeIf { it.isFinite() } ?: 0.0
         val handoffSpeedKmh = if (locationSource == "CELL-ID") {
             handoffSpeedEstimator.smoothedSpeedKmh
                 ?.roundToInt()
                 ?.coerceIn(0, HandoffSpeedEstimator.MAX_RAIL_SPEED_KMH.toInt())
         } else null
+        val smoothedHandoffSpeedKmh = handoffSpeedEstimator.smoothedSpeedKmh
+        val etaCalculatedAtMs = System.currentTimeMillis()
+        val delayReferencePosition = TimetablePositionEstimator.estimate(
+            stops = timetableStops,
+            runDays = trainRunDays,
+            nowMs = etaCalculatedAtMs
+        )
+        val delayReferenceSpeedKmh = (
+            smoothedHandoffSpeedKmh
+                ?.takeIf { it.isFinite() && it > 0.0 }
+                ?: EtaCalculator.DEFAULT_SPEED_KMH
+            ).coerceIn(EtaCalculator.MIN_SPEED_KMH, EtaCalculator.MAX_SPEED_KMH)
+        val currentDelayMinutes = delayReferencePosition?.let { scheduledPosition ->
+            (((scheduledPosition.distanceKm - currentKm) / delayReferenceSpeedKmh) * 60.0)
+                .roundToInt()
+                .coerceIn(
+                    EtaCalculator.MIN_DELAY_MINUTES,
+                    EtaCalculator.MAX_DELAY_MINUTES
+                )
+        }
+        val upcomingStations = routePoints.asSequence()
+            .filter {
+                it.distanceKm.isFinite() &&
+                    it.distanceKm > currentKm + 0.05 &&
+                    it.stationCode.isNotBlank() &&
+                    it.stationName.isNotBlank()
+            }
+            .sortedBy { it.distanceKm }
+            .take(EtaCalculator.MAX_UPCOMING_STATIONS)
+            .map { station ->
+                UpcomingStationDistance(
+                    stationCode = station.stationCode,
+                    stationName = station.stationName,
+                    remainingDistanceKm = (station.distanceKm - currentKm).coerceAtLeast(0.0)
+                )
+            }
+            .toList()
+        val etaPredictions = EtaCalculator.calculate(
+            currentDelayMinutes = currentDelayMinutes ?: 0,
+            upcomingStations = upcomingStations,
+            smoothedHandoffSpeedKmh = smoothedHandoffSpeedKmh
+        )
+
         _state.value = LiveTrackingState(
             trainNo = activeTrainNo,
             isTracking = true,
-            currentKm = overrideKm ?: lastKnownKm,
+            currentKm = currentKm,
             speedKmh = if (isDeadReckoning) avgSegmentSpeedKmh
                 else handoffSpeedKmh ?: estimate.speedKmh,
             direction = estimate.direction,
@@ -1035,6 +1083,10 @@ class TelephonyTrackerService : Service() {
             lastLiveFixAtMs = lastLiveLocationTimestampMs,
             isLiveStatusSharing = shareLiveStatusEnabled,
             hasCheckedLocalCellCache = _state.value.hasCheckedLocalCellCache,
+            smoothedHandoffSpeedKmh = smoothedHandoffSpeedKmh,
+            currentDelayMinutes = currentDelayMinutes,
+            etaPredictions = etaPredictions,
+            etaCalculatedAtMs = etaCalculatedAtMs
         )
     }
 
