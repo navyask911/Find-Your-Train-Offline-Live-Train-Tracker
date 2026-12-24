@@ -109,9 +109,12 @@ begin
     train_no, cid, lac, mnc, lat, lon, created_at
   )
   values
-    ('99999', v_cid, v_lac, v_mnc, 12.9000, 77.6000, pg_catalog.now()),
-    ('99999', v_cid, v_lac, v_mnc, 12.9010, 77.6010, pg_catalog.now()),
-    ('99999', v_cid, v_lac, v_mnc, 12.9020, 77.6020, pg_catalog.now());
+    ('99999', v_cid, v_lac, v_mnc, 12.9000, 77.6000, pg_catalog.now() - interval '2 minutes'),
+    ('99999', v_cid, v_lac, v_mnc, 12.9010, 77.6010, pg_catalog.now() - interval '1 minute'),
+    ('99999', v_cid, v_lac, v_mnc, 12.9020, 77.6020, pg_catalog.now()),
+    -- Deliberate GPS spike: the P50 estimate should remain near the three
+    -- consistent positions rather than averaging this outlier into the tower.
+    ('99999', v_cid, v_lac, v_mnc, 28.0000, 88.0000, pg_catalog.now() + interval '30 seconds');
 
   -- First run aggregates the three new pings exactly once.
   perform public.rollup_and_prune_train_pings();
@@ -121,8 +124,8 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_first_count is distinct from 3 then
-    raise exception 'First roll-up expected sample_count=3, got %.', v_first_count;
+  if v_first_count is distinct from 4 then
+    raise exception 'First roll-up expected sample_count=4, got %.', v_first_count;
   end if;
 
   select last_processed_ping_id
@@ -136,9 +139,11 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_initial_lat is distinct from 12.9020::double precision
-     or v_initial_lon is distinct from 77.6020::double precision then
-    raise exception 'Initial latest-coordinate selection expected (12.9020, 77.6020), got (%, %).',
+  -- percentile_cont returns binary floating-point values; allow sub-micrometre
+  -- representation noise while still requiring the component-wise median.
+  if pg_catalog.abs(v_initial_lat - 12.9015::double precision) > 0.000001
+     or pg_catalog.abs(v_initial_lon - 77.6015::double precision) > 0.000001 then
+    raise exception 'Initial median-coordinate selection expected approximately (12.9015, 77.6015), outlier suppressed; got (%, %).',
       v_initial_lat, v_initial_lon;
   end if;
 
@@ -199,7 +204,7 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_count_after_old_ping_rollup is distinct from 3 then
+  if v_count_after_old_ping_rollup is distinct from 4 then
     raise exception 'Cleanup changed the tower aggregate before roll-up.';
   end if;
 
@@ -220,8 +225,8 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_count_after_old_ping_rollup is distinct from 4 then
-    raise exception 'Delayed roll-up expected sample_count=4, got %.',
+  if v_count_after_old_ping_rollup is distinct from 5 then
+    raise exception 'Delayed roll-up expected sample_count=5, got %.',
       v_count_after_old_ping_rollup;
   end if;
 
@@ -264,8 +269,8 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_gps_missing_count is distinct from 5 then
-    raise exception 'GPS-missing ping should advance sample_count to 5, got %.', v_gps_missing_count;
+  if v_gps_missing_count is distinct from 6 then
+    raise exception 'GPS-missing ping should advance sample_count to 6, got %.', v_gps_missing_count;
   end if;
   if v_gps_missing_last_seen is distinct from v_gps_missing_seen_at
      or v_gps_missing_last_seen <= v_initial_last_seen then
@@ -346,16 +351,16 @@ begin
   from public.verified_towers
   where cid = v_cid and lac = v_lac and mnc = v_mnc;
 
-  if v_gps_missing_count is distinct from 7 then
-    raise exception 'Batched RPC should add exactly two observations, expected sample_count=7; got %.',
+  if v_gps_missing_count is distinct from 8 then
+    raise exception 'Batched RPC should add exactly two observations, expected sample_count=8; got %.',
       v_gps_missing_count;
   end if;
   if v_gps_missing_last_seen is distinct from (v_gps_missing_seen_at + interval '2 seconds') then
     raise exception 'Batched GPS-missing ping did not advance last_seen to the newest event timestamp.';
   end if;
-  if v_gps_missing_lat is distinct from 12.9040::double precision
-     or v_gps_missing_lon is distinct from 77.6040::double precision then
-    raise exception 'Batch RPC delta decoding did not preserve its absolute E4 coordinate pair.';
+  if v_gps_missing_lat is distinct from 12.9020::double precision
+     or v_gps_missing_lon is distinct from 77.6020::double precision then
+    raise exception 'Median aggregation did not suppress the coordinate outlier.';
   end if;
   if v_gps_missing_coordinates_updated_at is distinct from (v_gps_missing_seen_at + interval '1 second') then
     raise exception 'Batch RPC coordinate-bearing event timestamp is incorrect.';
@@ -388,8 +393,8 @@ begin
     and mnc = v_mnc
     and created_at > pg_catalog.now() - interval '6 hours';
 
-  if v_recent_ping_count <> 6 then
-    raise exception 'Roll-up did not preserve the newest six-hour ping rows (expected six, got %).', v_recent_ping_count;
+  if v_recent_ping_count <> 7 then
+    raise exception 'Roll-up did not preserve the newest six-hour ping rows (expected seven, got %).', v_recent_ping_count;
   end if;
 end;
 $rollup_idempotency_test$;
