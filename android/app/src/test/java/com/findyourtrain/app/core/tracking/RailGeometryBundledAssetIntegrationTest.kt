@@ -37,12 +37,24 @@ class RailGeometryBundledAssetIntegrationTest {
             assertTrue(metadata.contains("\"license\":\"ODbL\""))
             assertTrue(metadata.contains("\"attribution\":"))
 
-            // KSR Bengaluru City railway station, Karnataka, on the Indian Railways network.
-            val bengaluruMatcher = index.matcherFor(12.9767, 77.5713)
-            assertNotNull("Known Indian railway coordinate should load a nearby geometry tile.", bengaluruMatcher)
+            // OpenStreetMap node 2669084978 is KSR Bengaluru City railway station
+            // (railway=station, public_transport=station), not the nearby Majestic metro.
+            val ksrLatitude = 12.97817
+            val ksrLongitude = 77.56956
+            val bengaluruMatcher = index.matcherFor(ksrLatitude, ksrLongitude)
+            assertNotNull(
+                "KSR Bengaluru City railway-station coordinate should load a nearby geometry tile.",
+                bengaluruMatcher
+            )
+
+            val matcher = requireNotNull(bengaluruMatcher)
+            val nearestRail = matcher.snapToNearestSegment(ksrLatitude, ksrLongitude)
             assertTrue(
-                "Known Indian railway coordinate must be inside the 200 m corridor.",
-                bengaluruMatcher!!.isInsideRailCorridor(12.9767, 77.5713)
+                "KSR Bengaluru City railway-station coordinate must be inside the 200 m corridor; " +
+                    "nearest distance=${nearestRail?.distanceMeters} m, " +
+                    "segmentId=${nearestRail?.segmentId}, " +
+                    "snapped=(${nearestRail?.latitude}, ${nearestRail?.longitude}).",
+                matcher.isInsideRailCorridor(ksrLatitude, ksrLongitude)
             )
 
             // Arabian Sea west of Mumbai: this is deliberately far from land rail corridors.
