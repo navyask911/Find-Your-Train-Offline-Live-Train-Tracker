@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class LiveTrackingState(
     val trainNo: Int = 0,
@@ -93,6 +94,11 @@ class TelephonyTrackerService : Service() {
         }
     )
     private val tracker = RollingCellTracker(maxBufferSize = 5)
+    private val handoffSpeedEstimator = HandoffSpeedEstimator()
+    private var lastHandoffCellId: String? = null
+    private var lastHandoffTower: TowerLocation? = null
+    private var lastHandoffTowerAtMs: Long = 0L
+    private var lastHandoffObservationAtMs: Long = 0L
     private val supabaseSyncClient = SupabaseSyncClient()
     private lateinit var verifiedTowerCacheDb: VerifiedTowerCacheDatabase
     private lateinit var pingRepository: TrainPingRepository
@@ -270,6 +276,9 @@ class TelephonyTrackerService : Service() {
                 matureTowerVerificationTimeoutJob = null
                 lastGpsLatitude = null
                 lastGpsLongitude = null
+                lastCellMetadata = null
+                lastCellMetadataTimestampMs = 0L
+                resetHandoffTracking()
                 railGeometryUnavailableLogged = false
                 lastKnownKm = 0.0
 
@@ -670,11 +679,61 @@ class TelephonyTrackerService : Service() {
         locationListener = null
     }
 
+    /**
+     * Retain only verified local tower coordinates. A transition without a
+     * coordinate for either endpoint is skipped rather than guessed.
+     *
+     * Callback work uses IO coroutines; observation timestamps prevent a
+     * slower lookup for an older cell from overwriting a newer handoff.
+     */
+    @Synchronized
+    private fun recordHandoffObservation(
+        cellId: String,
+        currentTower: TowerLocation?,
+        observedAtMs: Long
+    ) {
+        if (observedAtMs <= lastHandoffObservationAtMs) return
+
+        val changedCell = lastHandoffCellId != null && lastHandoffCellId != cellId
+        val previousTower = lastHandoffTower
+        val usableCurrentTower = currentTower?.takeIf { it.hasValidCoordinates }
+
+        if (changedCell && previousTower != null && usableCurrentTower != null) {
+            handoffSpeedEstimator.recordTransition(
+                lastTower = previousTower,
+                currentTower = usableCurrentTower,
+                elapsedMs = observedAtMs - lastHandoffTowerAtMs
+            )
+        }
+
+        lastHandoffCellId = cellId
+        lastHandoffObservationAtMs = observedAtMs
+        if (usableCurrentTower == null) {
+            lastHandoffTower = null
+            lastHandoffTowerAtMs = 0L
+        } else {
+            // Refresh on repeated observations so the next transition uses
+            // the latest timestamp associated with the previous cell.
+            lastHandoffTower = usableCurrentTower
+            lastHandoffTowerAtMs = observedAtMs
+        }
+    }
+
+    @Synchronized
+    private fun resetHandoffTracking() {
+        handoffSpeedEstimator.reset()
+        lastHandoffCellId = null
+        lastHandoffTower = null
+        lastHandoffTowerAtMs = 0L
+        lastHandoffObservationAtMs = 0L
+    }
+
     private fun handleCellInfoList(cells: List<CellInfo>) {
         val registered = cells.firstOrNull { it.isRegistered } ?: cells.firstOrNull() ?: return
         val metadata = extractCellMetadata(registered) ?: return
+        val observedAtMs = System.currentTimeMillis()
         lastCellMetadata = metadata
-        lastCellMetadataTimestampMs = System.currentTimeMillis()
+        lastCellMetadataTimestampMs = observedAtMs
 
         serviceScope.launch {
             // LOCAL LOOKUP FIRST: neither RPC nor upload is performed before the
@@ -683,12 +742,24 @@ class TelephonyTrackerService : Service() {
             val verifiedTower = verifiedTowerCacheDb.dao().lookup(
                 metadata.cid.toLong(), metadata.lac, metadata.mnc
             )
+            recordHandoffObservation(
+                cellId = metadata.towerId,
+                currentTower = verifiedTower?.let {
+                    TowerLocation(metadata.towerId, it.latitude, it.longitude)
+                },
+                observedAtMs = observedAtMs
+            )
             _state.value = _state.value.copy(hasCheckedLocalCellCache = true)
             val syncMode = PingSyncMode.fromKey(
                 com.findyourtrain.app.core.util.UserSettingsStore(applicationContext).load().pingSyncMode
             )
             val gpsIsFresh = lastGpsTimestampMs > 0L &&
                 System.currentTimeMillis() - lastGpsTimestampMs in 0L..60_000L
+            if (!gpsIsFresh && handoffSpeedEstimator.smoothedSpeedKmh != null) {
+                // Speed remains useful for local display even when this cell
+                // has no route-offset match. Do not synthesize a GPS position.
+                updateState(isDeadReckoning = false, locationSource = "CELL-ID")
+            }
             val gpsDiverges = gpsIsFresh && verifiedTower != null &&
                 PingAdmissionPolicy.distanceMeters(
                     lastGpsLatitude ?: verifiedTower.latitude,
@@ -762,6 +833,14 @@ class TelephonyTrackerService : Service() {
             lastPingTimestampMs = now
 
             val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
+            val displaySpeedKmh = if (!gpsIsFresh) {
+                handoffSpeedEstimator.smoothedSpeedKmh
+                    ?.roundToInt()
+                    ?.coerceIn(0, HandoffSpeedEstimator.MAX_RAIL_SPEED_KMH.toInt())
+                    ?: estimate.speedKmh
+            } else {
+                estimate.speedKmh
+            }
             updateState(
                 isDeadReckoning = false,
                 overrideKm = resolvedKm,
@@ -769,9 +848,9 @@ class TelephonyTrackerService : Service() {
                 nearestStationCode = if (gpsIsFresh) _state.value.nearestStationCode
                     else cachedRouteMatch?.nearestStationCode
             )
-            evaluateAlarm(resolvedKm, estimate.speedKmh)
+            evaluateAlarm(resolvedKm, displaySpeedKmh)
 
-            val notifText = String.format("%.1f km covered · %d km/h", estimate.currentKm, estimate.speedKmh)
+            val notifText = String.format("%.1f km covered · %d km/h", estimate.currentKm, displaySpeedKmh)
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(TRACKING_NOTIFICATION_ID, buildTrackingNotification(notifText))
         }
@@ -905,11 +984,17 @@ class TelephonyTrackerService : Service() {
         nearestStationCode: String? = _state.value.nearestStationCode
     ) {
         val estimate = tracker.analyze(defaultSpeedKmh = avgSegmentSpeedKmh)
+        val handoffSpeedKmh = if (locationSource == "CELL-ID") {
+            handoffSpeedEstimator.smoothedSpeedKmh
+                ?.roundToInt()
+                ?.coerceIn(0, HandoffSpeedEstimator.MAX_RAIL_SPEED_KMH.toInt())
+        } else null
         _state.value = LiveTrackingState(
             trainNo = activeTrainNo,
             isTracking = true,
             currentKm = overrideKm ?: lastKnownKm,
-            speedKmh = if (isDeadReckoning) avgSegmentSpeedKmh else estimate.speedKmh,
+            speedKmh = if (isDeadReckoning) avgSegmentSpeedKmh
+                else handoffSpeedKmh ?: estimate.speedKmh,
             direction = estimate.direction,
             confidenceLabel = estimate.confidenceLabel,
             isDeadReckoning = isDeadReckoning,
@@ -930,6 +1015,9 @@ class TelephonyTrackerService : Service() {
         if (hadSessionConsent) PingSyncScheduler.enqueue(applicationContext, urgent = true)
         lastLiveLocationTimestampMs = 0L
         lastGpsTimestampMs = 0L
+        lastCellMetadata = null
+        lastCellMetadataTimestampMs = 0L
+        resetHandoffTracking()
         deadReckoningJob?.cancel()
         matureTowerVerificationJob?.cancel()
         matureTowerVerificationJob = null
@@ -977,7 +1065,16 @@ class TelephonyTrackerService : Service() {
         )
     }
 
-    private data class CellMeta(val cid: Int, val lac: Int, val mnc: Int, val signalDbm: Int)
+    private data class CellMeta(
+        val cid: Int,
+        val lac: Int,
+        val mnc: Int,
+        val signalDbm: Int,
+        val radioType: String
+    ) {
+        val towerId: String
+            get() = "$radioType:$mnc:$lac:$cid"
+    }
 
     private fun extractCellMetadata(info: CellInfo): CellMeta? = when (info) {
         is CellInfoLte -> {
@@ -988,7 +1085,7 @@ class TelephonyTrackerService : Service() {
                 @Suppress("DEPRECATION") id.mnc
             }
             if (id.ci == Int.MAX_VALUE || id.tac == Int.MAX_VALUE) null
-            else CellMeta(id.ci, id.tac, mnc, info.cellSignalStrength.dbm)
+            else CellMeta(id.ci, id.tac, mnc, info.cellSignalStrength.dbm, "LTE")
         }
         is CellInfoWcdma -> {
             val id = info.cellIdentity as CellIdentityWcdma
@@ -998,7 +1095,7 @@ class TelephonyTrackerService : Service() {
                 @Suppress("DEPRECATION") id.mnc
             }
             if (id.cid == Int.MAX_VALUE || id.lac == Int.MAX_VALUE) null
-            else CellMeta(id.cid, id.lac, mnc, info.cellSignalStrength.dbm)
+            else CellMeta(id.cid, id.lac, mnc, info.cellSignalStrength.dbm, "WCDMA")
         }
         is CellInfoGsm -> {
             val id = info.cellIdentity as CellIdentityGsm
@@ -1008,7 +1105,7 @@ class TelephonyTrackerService : Service() {
                 @Suppress("DEPRECATION") id.mnc
             }
             if (id.cid == Int.MAX_VALUE || id.lac == Int.MAX_VALUE) null
-            else CellMeta(id.cid, id.lac, mnc, info.cellSignalStrength.dbm)
+            else CellMeta(id.cid, id.lac, mnc, info.cellSignalStrength.dbm, "GSM")
         }
         else -> null
     }
