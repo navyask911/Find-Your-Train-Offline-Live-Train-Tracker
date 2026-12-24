@@ -66,12 +66,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.pnr.ChartPreparedNotificationAction
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.updater.DatabaseUpdater
 import com.findyourtrain.app.core.updater.VerifiedTowersSnapshotUpdater
 import com.findyourtrain.app.core.util.LocaleHelper
 import com.findyourtrain.app.core.util.UserSettingsData
 import com.findyourtrain.app.core.util.UserSettingsStore
+import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.user.UserDataDatabase
@@ -223,6 +225,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        if (intent?.action == ChartPreparedNotificationAction.ACTION_OPEN_CHART_PREPARED) {
+            val pnrNumber = intent.getStringExtra(ChartPreparedNotificationAction.EXTRA_PNR_NUMBER)
+            intent.action = null
+            intent.removeExtra(ChartPreparedNotificationAction.EXTRA_PNR_NUMBER)
+            if (!pnrNumber.isNullOrBlank()) {
+                ChartPreparedNotificationAction.copyAndOpenOfficialEnquiry(this, pnrNumber)
+            }
+            return
+        }
+
         val shouldOpenLiveTracker = runCatching {
             intent?.getBooleanExtra(EXTRA_OPEN_LIVE_TRACKER, false) == true
         }.getOrDefault(false)
@@ -504,7 +516,11 @@ private fun FindYourTrainApp(
                 scope.launch { userDb.dao().clearRecentSearches() }
             },
             onClearPnrHistory = {
-                scope.launch { userDb.dao().clearAllPnrs() }
+                scope.launch {
+                    val savedPnrNumbers = userDb.dao().getAllPnrNumbers()
+                    ChartPreparedWorker.cancelAll(context, savedPnrNumbers)
+                    userDb.dao().clearAllPnrs()
+                }
             },
             onDismiss = { showSettings = false }
         )

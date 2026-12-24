@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Dans le train ?</string>
     <string name="inside_train_desc">N’utilisez le GPS que lorsque vous êtes à bord d’un train. Désactivé : suivi par antennes cellulaires uniquement, sans coordonnées GPS ; activé : les contrôles de voie ferrée et de vitesse restent appliqués.</string>
+    <string name="chart_prepared_channel_name">Rappels de préparation du tableau</string>
+    <string name="chart_prepared_notification_title">Le tableau de %1$s est peut-être prêt</string>
+    <string name="chart_prepared_notification_text">Le tableau de votre train est peut-être prêt. Copiez votre PNR et consultez la page NTES officielle.</string>
+    <string name="chart_prepared_notification_action">Copier le PNR et ouvrir NTES</string>
+    <string name="chart_prepared_pnr_copied">PNR copié. Ouverture de la page NTES officielle.</string>
+    <string name="chart_prepared_browser_unavailable">Aucun navigateur ne permet d’ouvrir la page NTES officielle.</string>
+    <string name="chart_prepared_departure_date">Date de départ</string>
+    <string name="chart_prepared_departure_time">Heure de départ</string>
+    <string name="chart_prepared_fallback_label">Voyage enregistré</string>
 </resources>

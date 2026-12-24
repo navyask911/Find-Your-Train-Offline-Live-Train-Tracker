@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">আপনি কি ট্রেনের ভিতরে?</string>
     <string name="inside_train_desc">শুধু ট্রেনে থাকা অবস্থায় GPS ব্যবহার করুন। বন্ধ থাকলে ট্র্যাকিং শুধু সেল টাওয়ার ব্যবহার করে এবং GPS স্থানাঙ্ক সংগ্রহ বা আপলোড করে না; চালু থাকলেও রেলপথ ও গতির যাচাই প্রযোজ্য।</string>
+    <string name="chart_prepared_channel_name">চার্ট প্রস্তুতির অনুস্মারক</string>
+    <string name="chart_prepared_notification_title">%1$s-এর জন্য চার্ট প্রস্তুত হয়ে থাকতে পারে</string>
+    <string name="chart_prepared_notification_text">আপনার ট্রেনের চার্ট প্রস্তুত হয়ে থাকতে পারে। PNR কপি করে অফিসিয়াল NTES পৃষ্ঠা খুলুন।</string>
+    <string name="chart_prepared_notification_action">PNR কপি করে NTES খুলুন</string>
+    <string name="chart_prepared_pnr_copied">PNR কপি হয়েছে। অফিসিয়াল NTES পৃষ্ঠা খোলা হচ্ছে।</string>
+    <string name="chart_prepared_browser_unavailable">অফিসিয়াল NTES পৃষ্ঠা খোলার জন্য কোনো ব্রাউজার নেই।</string>
+    <string name="chart_prepared_departure_date">যাত্রার তারিখ</string>
+    <string name="chart_prepared_departure_time">যাত্রার সময়</string>
+    <string name="chart_prepared_fallback_label">সংরক্ষিত যাত্রা</string>
 </resources>

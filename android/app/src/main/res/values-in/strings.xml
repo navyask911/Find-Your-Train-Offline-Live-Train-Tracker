@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Di Dalam Kereta?</string>
     <string name="inside_train_desc">Gunakan GPS hanya saat berada di dalam kereta. Saat nonaktif, pelacakan hanya memakai menara sel tanpa koordinat GPS; saat aktif, pemeriksaan koridor rel dan kecepatan tetap berlaku.</string>
+    <string name="chart_prepared_channel_name">Pengingat persiapan bagan</string>
+    <string name="chart_prepared_notification_title">Bagan untuk %1$s mungkin sudah siap</string>
+    <string name="chart_prepared_notification_text">Bagan kereta Anda mungkin sudah siap. Salin PNR dan buka halaman NTES resmi.</string>
+    <string name="chart_prepared_notification_action">Salin PNR dan buka NTES</string>
+    <string name="chart_prepared_pnr_copied">PNR disalin. Membuka halaman NTES resmi.</string>
+    <string name="chart_prepared_browser_unavailable">Tidak ada browser untuk membuka halaman NTES resmi.</string>
+    <string name="chart_prepared_departure_date">Tanggal keberangkatan</string>
+    <string name="chart_prepared_departure_time">Waktu keberangkatan</string>
+    <string name="chart_prepared_fallback_label">Perjalanan tersimpan</string>
 </resources>

@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Im Zug?</string>
     <string name="inside_train_desc">GPS nur verwenden, wenn Sie sich in einem Zug befinden. Aus bedeutet reine Mobilfunkzellen-Ortung ohne GPS-Koordinaten; Ein behält die Prüfungen von Schienenkorridor und Geschwindigkeit bei.</string>
+    <string name="chart_prepared_channel_name">Erinnerungen zur Reservierung</string>
+    <string name="chart_prepared_notification_title">Der Fahrplan für %1$s könnte bereitstehen</string>
+    <string name="chart_prepared_notification_text">Der Zugfahrplan könnte bereit sein. Kopieren Sie Ihre PNR und öffnen Sie die offizielle NTES-Seite.</string>
+    <string name="chart_prepared_notification_action">PNR kopieren und NTES öffnen</string>
+    <string name="chart_prepared_pnr_copied">PNR kopiert. Die offizielle NTES-Seite wird geöffnet.</string>
+    <string name="chart_prepared_browser_unavailable">Kein Browser zum Öffnen der offiziellen NTES-Seite verfügbar.</string>
+    <string name="chart_prepared_departure_date">Abfahrtsdatum</string>
+    <string name="chart_prepared_departure_time">Abfahrtszeit</string>
+    <string name="chart_prepared_fallback_label">Gespeicherte Reise</string>
 </resources>

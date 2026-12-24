@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">هل أنت داخل القطار؟</string>
     <string name="inside_train_desc">استخدم GPS فقط أثناء وجودك على متن القطار. عند الإيقاف، يعتمد التتبع على أبراج الاتصالات فقط دون إحداثيات GPS؛ وعند التشغيل، تظل فحوص مسار السكك الحديدية والسرعة مطبّقة.</string>
+    <string name="chart_prepared_channel_name">تذكيرات المخطط</string>
+    <string name="chart_prepared_notification_title">قد يكون مخطط الرحلة جاهزًا لـ %1$s</string>
+    <string name="chart_prepared_notification_text">قد يكون مخطط قطارك جاهزًا. انسخ رقم PNR وافتح صفحة NTES الرسمية.</string>
+    <string name="chart_prepared_notification_action">انسخ PNR وافتح NTES</string>
+    <string name="chart_prepared_pnr_copied">تم نسخ PNR. جارٍ فتح صفحة NTES الرسمية.</string>
+    <string name="chart_prepared_browser_unavailable">لا يتوفر متصفح لفتح صفحة NTES الرسمية.</string>
+    <string name="chart_prepared_departure_date">تاريخ المغادرة</string>
+    <string name="chart_prepared_departure_time">وقت المغادرة</string>
+    <string name="chart_prepared_fallback_label">رحلة محفوظة</string>
 </resources>

@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Bạn đang ở trên tàu?</string>
     <string name="inside_train_desc">Chỉ sử dụng GPS khi bạn đang ở trên tàu. Khi tắt, ứng dụng chỉ theo dõi bằng trạm phát sóng và không thu thập hoặc tải lên tọa độ GPS; khi bật, các kiểm tra hành lang đường sắt và tốc độ vẫn được áp dụng.</string>
+    <string name="chart_prepared_channel_name">Nhắc nhở chuẩn bị biểu đồ</string>
+    <string name="chart_prepared_notification_title">Biểu đồ của %1$s có thể đã sẵn sàng</string>
+    <string name="chart_prepared_notification_text">Biểu đồ tàu của bạn có thể đã sẵn sàng. Sao chép PNR và mở trang NTES chính thức.</string>
+    <string name="chart_prepared_notification_action">Sao chép PNR và mở NTES</string>
+    <string name="chart_prepared_pnr_copied">Đã sao chép PNR. Đang mở trang NTES chính thức.</string>
+    <string name="chart_prepared_browser_unavailable">Không có trình duyệt để mở trang NTES chính thức.</string>
+    <string name="chart_prepared_departure_date">Ngày khởi hành</string>
+    <string name="chart_prepared_departure_time">Giờ khởi hành</string>
+    <string name="chart_prepared_fallback_label">Chuyến đi đã lưu</string>
 </resources>

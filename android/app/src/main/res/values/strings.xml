@@ -69,4 +69,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Inside Train?</string>
     <string name="inside_train_desc">Use GPS only while aboard a train. Off is cell-only with no GPS coordinates; on still applies rail-corridor and speed checks.</string>
+    <string name="chart_prepared_channel_name">Chart reminders</string>
+    <string name="chart_prepared_notification_title">Chart may be prepared for %1$s</string>
+    <string name="chart_prepared_notification_text">Your train chart may be ready. Copy your PNR and check the official NTES page.</string>
+    <string name="chart_prepared_notification_action">Copy PNR and open NTES</string>
+    <string name="chart_prepared_pnr_copied">PNR copied. Opening the official NTES page.</string>
+    <string name="chart_prepared_browser_unavailable">No browser app is available to open the official NTES page.</string>
+    <string name="chart_prepared_departure_date">Departure date</string>
+    <string name="chart_prepared_departure_time">Departure time</string>
+    <string name="chart_prepared_fallback_label">Saved trip</string>
 </resources>

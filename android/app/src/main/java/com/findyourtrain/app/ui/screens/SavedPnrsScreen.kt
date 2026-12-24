@@ -3,6 +3,9 @@ package com.findyourtrain.app.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,12 +43,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.OfficialPnrEnquiry
-import com.findyourtrain.app.core.work.PnrReminderWorker
+import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.user.SavedPnrEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.theme.SignalGreen
 import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.Date
 
 @Composable
 fun SavedPnrsScreen(
@@ -188,7 +194,12 @@ fun SavedPnrsScreen(
                                 }
                             }
                             TextButton(
-                                onClick = { scope.launch { userDb.dao().deletePnr(pnr.pnrNumber) } }
+                                onClick = {
+                                    scope.launch {
+                                        userDb.dao().deletePnr(pnr.pnrNumber)
+                                        ChartPreparedWorker.cancel(context, pnr.pnrNumber)
+                                    }
+                                }
                             ) {
                                 Text("Delete")
                             }
@@ -207,6 +218,10 @@ fun SavedPnrsScreen(
         var trainText by remember { mutableStateOf("") }
         var fromText by remember { mutableStateOf("") }
         var toText by remember { mutableStateOf("") }
+        val defaultDepartureAtMs = remember {
+            Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
+        }
+        var departureAtMs by remember { mutableStateOf(defaultDepartureAtMs) }
         var error by remember { mutableStateOf<String?>(null) }
 
         AlertDialog(
@@ -251,6 +266,53 @@ fun SavedPnrsScreen(
                             singleLine = true
                         )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                val selected = Calendar.getInstance().apply { timeInMillis = departureAtMs }
+                                DatePickerDialog(
+                                    context,
+                                    { _, year, month, day ->
+                                        departureAtMs = Calendar.getInstance().apply {
+                                            timeInMillis = departureAtMs
+                                            set(Calendar.YEAR, year)
+                                            set(Calendar.MONTH, month)
+                                            set(Calendar.DAY_OF_MONTH, day)
+                                        }.timeInMillis
+                                    },
+                                    selected.get(Calendar.YEAR),
+                                    selected.get(Calendar.MONTH),
+                                    selected.get(Calendar.DAY_OF_MONTH)
+                                ).show()
+                            }
+                        ) {
+                            Text("${context.getString(R.string.chart_prepared_departure_date)}: ${DateFormat.getDateFormat(context).format(Date(departureAtMs))}")
+                        }
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                val selected = Calendar.getInstance().apply { timeInMillis = departureAtMs }
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute ->
+                                        departureAtMs = Calendar.getInstance().apply {
+                                            timeInMillis = departureAtMs
+                                            set(Calendar.HOUR_OF_DAY, hour)
+                                            set(Calendar.MINUTE, minute)
+                                            set(Calendar.SECOND, 0)
+                                            set(Calendar.MILLISECOND, 0)
+                                        }.timeInMillis
+                                    },
+                                    selected.get(Calendar.HOUR_OF_DAY),
+                                    selected.get(Calendar.MINUTE),
+                                    DateFormat.is24HourFormat(context)
+                                ).show()
+                            }
+                        ) {
+                            Text("${context.getString(R.string.chart_prepared_departure_time)}: ${DateFormat.getTimeFormat(context).format(Date(departureAtMs))}")
+                        }
+                    }
                     if (error != null) {
                         Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
@@ -263,7 +325,7 @@ fun SavedPnrsScreen(
                             error = "PNR must be exactly 10 digits."
                             return@Button
                         }
-                        val journeyMs = System.currentTimeMillis() + 86_400_000L
+                        val journeyMs = departureAtMs
                         scope.launch {
                             userDb.dao().upsertPnr(
                                 SavedPnrEntity(
@@ -278,12 +340,11 @@ fun SavedPnrsScreen(
                                     isPinned = false
                                 )
                             )
-                            PnrReminderWorker.schedule(
+                            ChartPreparedWorker.schedule(
                                 context = context,
                                 pnrNumber = pnrText,
                                 label = labelText.ifBlank { "Saved Trip" },
-                                route = listOf(fromText.trim(), toText.trim()).filter { it.isNotEmpty() }.joinToString(" → "),
-                                journeyDateMs = journeyMs
+                                departureAtMs = journeyMs
                             )
                         }
                         showAddDialog = false

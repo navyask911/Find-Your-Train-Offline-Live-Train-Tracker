@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">In de trein?</string>
     <string name="inside_train_desc">Gebruik GPS alleen wanneer u in een trein zit. Uit betekent alleen volgen via zendmasten, zonder GPS-coördinaten; aan laat de spoorcorridor- en snelheidscontroles intact.</string>
+    <string name="chart_prepared_channel_name">Herinneringen voor de reiskaart</string>
+    <string name="chart_prepared_notification_title">De kaart voor %1$s is mogelijk klaar</string>
+    <string name="chart_prepared_notification_text">De treinkaart is mogelijk klaar. Kopieer uw PNR en open de officiële NTES-pagina.</string>
+    <string name="chart_prepared_notification_action">PNR kopiëren en NTES openen</string>
+    <string name="chart_prepared_pnr_copied">PNR gekopieerd. De officiële NTES-pagina wordt geopend.</string>
+    <string name="chart_prepared_browser_unavailable">Er is geen browser beschikbaar om de officiële NTES-pagina te openen.</string>
+    <string name="chart_prepared_departure_date">Vertrekdatum</string>
+    <string name="chart_prepared_departure_time">Vertrektijd</string>
+    <string name="chart_prepared_fallback_label">Opgeslagen reis</string>
 </resources>

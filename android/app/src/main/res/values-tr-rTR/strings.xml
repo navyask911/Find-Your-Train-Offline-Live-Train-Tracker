@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">Trenin İçinde misiniz?</string>
     <string name="inside_train_desc">GPS yalnızca tren yolculuğu sırasında kullanılır. Kapalıyken takip yalnızca baz istasyonlarıyla yapılır ve GPS koordinatları toplanmaz veya yüklenmez; açıkken de demiryolu koridoru ve hız kontrolleri uygulanır.</string>
+    <string name="chart_prepared_channel_name">Çizelge hazırlık hatırlatmaları</string>
+    <string name="chart_prepared_notification_title">%1$s için çizelge hazırlanmış olabilir</string>
+    <string name="chart_prepared_notification_text">Tren çizelgeniz hazır olabilir. PNR numaranızı kopyalayın ve resmi NTES sayfasını açın.</string>
+    <string name="chart_prepared_notification_action">PNR kopyala ve NTES aç</string>
+    <string name="chart_prepared_pnr_copied">PNR kopyalandı. Resmi NTES sayfası açılıyor.</string>
+    <string name="chart_prepared_browser_unavailable">Resmi NTES sayfasını açabilecek bir tarayıcı yok.</string>
+    <string name="chart_prepared_departure_date">Kalkış tarihi</string>
+    <string name="chart_prepared_departure_time">Kalkış saati</string>
+    <string name="chart_prepared_fallback_label">Kaydedilen yolculuk</string>
 </resources>

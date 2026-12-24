@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">열차 안에 있나요?</string>
     <string name="inside_train_desc">열차에 탑승한 동안에만 GPS를 사용하세요. 끄면 기지국만으로 추적하며 GPS 좌표를 수집하거나 업로드하지 않습니다. 켜도 철도 경로 및 속도 검증은 계속 적용됩니다.</string>
+    <string name="chart_prepared_channel_name">열차 차트 준비 알림</string>
+    <string name="chart_prepared_notification_title">%1$s의 차트가 준비되었을 수 있습니다</string>
+    <string name="chart_prepared_notification_text">열차 차트가 준비되었을 수 있습니다. PNR을 복사하고 공식 NTES 페이지를 확인하세요.</string>
+    <string name="chart_prepared_notification_action">PNR 복사 후 NTES 열기</string>
+    <string name="chart_prepared_pnr_copied">PNR이 복사되었습니다. 공식 NTES 페이지를 엽니다.</string>
+    <string name="chart_prepared_browser_unavailable">공식 NTES 페이지를 열 브라우저가 없습니다.</string>
+    <string name="chart_prepared_departure_date">출발 날짜</string>
+    <string name="chart_prepared_departure_time">출발 시간</string>
+    <string name="chart_prepared_fallback_label">저장된 여정</string>
 </resources>

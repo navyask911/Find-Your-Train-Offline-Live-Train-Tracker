@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">您在列车内吗？</string>
     <string name="inside_train_desc">仅在乘坐列车时使用 GPS。关闭时仅通过蜂窝基站跟踪，不会收集或上传 GPS 坐标；开启时仍会执行铁路走廊和速度检查。</string>
+    <string name="chart_prepared_channel_name">列车图表准备提醒</string>
+    <string name="chart_prepared_notification_title">%1$s 的图表可能已经准备就绪</string>
+    <string name="chart_prepared_notification_text">您的列车图表可能已经准备就绪。请复制 PNR 并查看 NTES 官方页面。</string>
+    <string name="chart_prepared_notification_action">复制 PNR 并打开 NTES</string>
+    <string name="chart_prepared_pnr_copied">已复制 PNR。正在打开 NTES 官方页面。</string>
+    <string name="chart_prepared_browser_unavailable">没有可用于打开 NTES 官方页面的浏览器。</string>
+    <string name="chart_prepared_departure_date">出发日期</string>
+    <string name="chart_prepared_departure_time">出发时间</string>
+    <string name="chart_prepared_fallback_label">已保存的行程</string>
 </resources>

@@ -63,4 +63,13 @@
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
     <string name="inside_train_label">列車内ですか？</string>
     <string name="inside_train_desc">GPSは列車に乗車している間だけ使用します。オフでは基地局のみで追跡し、GPS座標は取得・送信しません。オンでも線路沿いの範囲と速度の検証を適用します。</string>
+    <string name="chart_prepared_channel_name">チャート準備のお知らせ</string>
+    <string name="chart_prepared_notification_title">%1$s のチャートが準備できた可能性があります</string>
+    <string name="chart_prepared_notification_text">列車のチャートが準備できた可能性があります。PNRをコピーして公式NTESページを確認してください。</string>
+    <string name="chart_prepared_notification_action">PNRをコピーしてNTESを開く</string>
+    <string name="chart_prepared_pnr_copied">PNRをコピーしました。公式NTESページを開いています。</string>
+    <string name="chart_prepared_browser_unavailable">公式NTESページを開くブラウザーがありません。</string>
+    <string name="chart_prepared_departure_date">出発日</string>
+    <string name="chart_prepared_departure_time">出発時刻</string>
+    <string name="chart_prepared_fallback_label">保存した旅程</string>
 </resources>
