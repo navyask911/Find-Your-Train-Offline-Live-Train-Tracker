@@ -96,4 +96,8 @@
     <string name="station_board_loading">Caricamento delle partenze…</string>
     <string name="station_board_empty">Nessuna partenza nelle prossime 6 ore.</string>
     <string name="station_board_platform">Binario %1$s</string>
+    <string name="stop_halt_origin">Stazione di origine</string>
+    <string name="stop_halt_terminus">Stazione capolinea</string>
+    <string name="stop_halt_pass_through">Transito senza fermata</string>
+    <string name="stop_halt_duration">Sosta di %1$d min</string>
 </resources>

@@ -96,4 +96,8 @@
     <string name="station_board_loading">Đang tải chuyến khởi hành…</string>
     <string name="station_board_empty">Không có chuyến khởi hành trong 6 giờ tới.</string>
     <string name="station_board_platform">Sân ga %1$s</string>
+    <string name="stop_halt_origin">Ga khởi hành</string>
+    <string name="stop_halt_terminus">Ga cuối</string>
+    <string name="stop_halt_pass_through">Đi qua không dừng</string>
+    <string name="stop_halt_duration">Dừng %1$d phút</string>
 </resources>

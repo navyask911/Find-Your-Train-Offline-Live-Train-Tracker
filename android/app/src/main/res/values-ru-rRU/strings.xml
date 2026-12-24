@@ -96,4 +96,8 @@
     <string name="station_board_loading">Загрузка отправлений…</string>
     <string name="station_board_empty">В ближайшие 6 часов отправлений нет.</string>
     <string name="station_board_platform">Платформа %1$s</string>
+    <string name="stop_halt_origin">Начальная станция</string>
+    <string name="stop_halt_terminus">Конечная станция</string>
+    <string name="stop_halt_pass_through">Проезд без остановки</string>
+    <string name="stop_halt_duration">Стоянка %1$d мин</string>
 </resources>

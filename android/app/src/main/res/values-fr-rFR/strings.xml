@@ -96,4 +96,8 @@
     <string name="station_board_loading">Chargement des départs…</string>
     <string name="station_board_empty">Aucun départ dans les 6 prochaines heures.</string>
     <string name="station_board_platform">Quai %1$s</string>
+    <string name="stop_halt_origin">Gare de départ</string>
+    <string name="stop_halt_terminus">Terminus</string>
+    <string name="stop_halt_pass_through">Passage sans arrêt</string>
+    <string name="stop_halt_duration">Arrêt de %1$d min</string>
 </resources>

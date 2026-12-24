@@ -96,4 +96,8 @@
     <string name="station_board_loading">Memuat keberangkatan…</string>
     <string name="station_board_empty">Tidak ada keberangkatan dalam 6 jam ke depan.</string>
     <string name="station_board_platform">Peron %1$s</string>
+    <string name="stop_halt_origin">Stasiun awal</string>
+    <string name="stop_halt_terminus">Stasiun akhir</string>
+    <string name="stop_halt_pass_through">Melintas</string>
+    <string name="stop_halt_duration">Berhenti %1$d menit</string>
 </resources>

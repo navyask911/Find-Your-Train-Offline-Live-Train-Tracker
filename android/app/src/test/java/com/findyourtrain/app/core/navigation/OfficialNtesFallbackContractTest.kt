@@ -44,7 +44,11 @@ class OfficialNtesFallbackContractTest {
             "learned_towers_export",
             "learned_towers_exported",
             "learned_towers_export_failed",
-            "learned_towers_cleared"
+            "learned_towers_cleared",
+            "stop_halt_origin",
+            "stop_halt_terminus",
+            "stop_halt_pass_through",
+            "stop_halt_duration"
         )
 
         folders.forEach { folder ->

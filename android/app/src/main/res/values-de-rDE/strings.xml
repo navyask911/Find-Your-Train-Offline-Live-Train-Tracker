@@ -96,4 +96,8 @@
     <string name="station_board_loading">Abfahrten werden geladen…</string>
     <string name="station_board_empty">In den nächsten 6 Stunden gibt es keine Abfahrten.</string>
     <string name="station_board_platform">Bahnsteig %1$s</string>
+    <string name="stop_halt_origin">Startbahnhof</string>
+    <string name="stop_halt_terminus">Endbahnhof</string>
+    <string name="stop_halt_pass_through">Durchfahrt</string>
+    <string name="stop_halt_duration">%1$d Min. Halt</string>
 </resources>

@@ -96,4 +96,8 @@
     <string name="station_board_loading">正在加载发车信息…</string>
     <string name="station_board_empty">未来 6 小时内没有发车。</string>
     <string name="station_board_platform">站台 %1$s</string>
+    <string name="stop_halt_origin">始发站</string>
+    <string name="stop_halt_terminus">终点站</string>
+    <string name="stop_halt_pass_through">通过不停</string>
+    <string name="stop_halt_duration">停站 %1$d 分钟</string>
 </resources>

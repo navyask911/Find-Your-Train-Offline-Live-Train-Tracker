@@ -96,4 +96,8 @@
     <string name="station_board_loading">Vertrekken laden…</string>
     <string name="station_board_empty">Geen vertrekken in de komende 6 uur.</string>
     <string name="station_board_platform">Perron %1$s</string>
+    <string name="stop_halt_origin">Beginstation</string>
+    <string name="stop_halt_terminus">Eindstation</string>
+    <string name="stop_halt_pass_through">Doorrijden</string>
+    <string name="stop_halt_duration">%1$d min. stop</string>
 </resources>
