@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d நிமிட நிறுத்தம்</string>
     <string name="journey_progress_summary">%1$d%% முடிந்தது · %2$d/%3$d நிறுத்தங்கள் · நாள் %4$d</string>
     <string name="journey_progress_distance">பாதை தூரம்: %1$.1f கிமீ</string>
+    <string name="tracking_diagnostics_title">கண்காணிப்பு கண்டறிதல்கள்</string>
+    <string name="tracking_diagnostics_desc">படிக்க மட்டுமான உள்ளூர் சுருக்கம். கண்டறிதல் தரவு பதிவேற்றப்படாது.</string>
+    <string name="tracking_diagnostics_match_source">செயலில் உள்ள பொருத்த ஆதாரம்: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">“ரயிலுக்குள்?” GPS வாயில்: %1$s</string>
+    <string name="tracking_diagnostics_on">இயக்கு</string>
+    <string name="tracking_diagnostics_off">முடக்கு</string>
+    <string name="tracking_diagnostics_speed">மென்மையாக்கப்பட்ட கைமாற்ற வேகம்: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f கிமீ/மணி</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">கடைசி வழித்தடச் சரிபார்ப்பு: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">உள்ளூரில் கற்ற கோபுரங்கள்: %1$d</string>
+    <string name="tracking_diagnostics_copy">சுருக்கத்தை நகலெடு</string>
+    <string name="tracking_diagnostics_copied">சுருக்கம் நகலெடுக்கப்பட்டது.</string>
+    <string name="tracking_diagnostics_copy_failed">சுருக்கத்தை நகலெடுக்க முடியவில்லை.</string>
 </resources>

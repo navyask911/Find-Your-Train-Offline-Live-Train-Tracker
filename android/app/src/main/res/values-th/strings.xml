@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">จอด %1$d นาที</string>
     <string name="journey_progress_summary">เสร็จแล้ว %1$d%% · %2$d/%3$d สถานี · วันที่ %4$d</string>
     <string name="journey_progress_distance">ระยะทางเส้นทาง: %1$.1f กม.</string>
+    <string name="tracking_diagnostics_title">การวินิจฉัยการติดตาม</string>
+    <string name="tracking_diagnostics_desc">สรุปในเครื่องแบบอ่านอย่างเดียว ไม่มีการอัปโหลดข้อมูลวินิจฉัย</string>
+    <string name="tracking_diagnostics_match_source">แหล่งที่มาของการจับคู่ที่ใช้งาน: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">เกต GPS “อยู่บนรถไฟ?”: %1$s</string>
+    <string name="tracking_diagnostics_on">เปิด</string>
+    <string name="tracking_diagnostics_off">ปิด</string>
+    <string name="tracking_diagnostics_speed">ความเร็วการส่งต่อที่ปรับให้เรียบ: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f กม./ชม.</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">การตรวจสอบแนวเส้นทางล่าสุด: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">เสาสัญญาณที่เรียนรู้ในเครื่อง: %1$d</string>
+    <string name="tracking_diagnostics_copy">คัดลอกสรุป</string>
+    <string name="tracking_diagnostics_copied">คัดลอกสรุปแล้ว</string>
+    <string name="tracking_diagnostics_copy_failed">คัดลอกสรุปไม่สำเร็จ</string>
 </resources>

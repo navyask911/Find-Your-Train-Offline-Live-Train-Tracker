@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d Min. Halt</string>
     <string name="journey_progress_summary">%1$d%% abgeschlossen · %2$d/%3$d Halte · Tag %4$d</string>
     <string name="journey_progress_distance">Streckenlänge: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Tracking-Diagnose</string>
+    <string name="tracking_diagnostics_desc">Schreibgeschützte lokale Übersicht. Es werden keine Daten hochgeladen.</string>
+    <string name="tracking_diagnostics_match_source">Aktive Match-Quelle: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">GPS-Sperre „Im Zug?“: %1$s</string>
+    <string name="tracking_diagnostics_on">EIN</string>
+    <string name="tracking_diagnostics_off">AUS</string>
+    <string name="tracking_diagnostics_speed">Gefilterte Übergabegeschwindigkeit: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Letzte Korridorprüfung: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Lokal gelernte Funkzellen: %1$d</string>
+    <string name="tracking_diagnostics_copy">Übersicht kopieren</string>
+    <string name="tracking_diagnostics_copied">Übersicht kopiert.</string>
+    <string name="tracking_diagnostics_copy_failed">Übersicht konnte nicht kopiert werden.</string>
 </resources>

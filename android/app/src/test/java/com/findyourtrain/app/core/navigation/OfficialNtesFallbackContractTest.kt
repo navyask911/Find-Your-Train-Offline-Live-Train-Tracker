@@ -50,7 +50,21 @@ class OfficialNtesFallbackContractTest {
             "stop_halt_pass_through",
             "stop_halt_duration",
             "journey_progress_summary",
-            "journey_progress_distance"
+            "journey_progress_distance",
+            "tracking_diagnostics_title",
+            "tracking_diagnostics_desc",
+            "tracking_diagnostics_match_source",
+            "tracking_diagnostics_inside_gate",
+            "tracking_diagnostics_on",
+            "tracking_diagnostics_off",
+            "tracking_diagnostics_speed",
+            "tracking_diagnostics_speed_value",
+            "tracking_diagnostics_unavailable",
+            "tracking_diagnostics_corridor",
+            "tracking_diagnostics_learned_count",
+            "tracking_diagnostics_copy",
+            "tracking_diagnostics_copied",
+            "tracking_diagnostics_copy_failed"
         )
 
         folders.forEach { folder ->

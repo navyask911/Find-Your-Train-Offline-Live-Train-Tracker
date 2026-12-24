@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">Berhenti %1$d menit</string>
     <string name="journey_progress_summary">%1$d%% selesai · %2$d/%3$d pemberhentian · Hari %4$d</string>
     <string name="journey_progress_distance">Jarak rute: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Diagnostik Pelacakan</string>
+    <string name="tracking_diagnostics_desc">Ringkasan lokal hanya-baca. Tidak ada diagnostik yang diunggah.</string>
+    <string name="tracking_diagnostics_match_source">Sumber kecocokan aktif: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Gerbang GPS “Di Dalam Kereta?”: %1$s</string>
+    <string name="tracking_diagnostics_on">AKTIF</string>
+    <string name="tracking_diagnostics_off">NONAKTIF</string>
+    <string name="tracking_diagnostics_speed">Kecepatan handoff yang dihaluskan: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/jam</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Pemeriksaan koridor terakhir: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Menara yang dipelajari (lokal): %1$d</string>
+    <string name="tracking_diagnostics_copy">Salin ringkasan</string>
+    <string name="tracking_diagnostics_copied">Ringkasan disalin.</string>
+    <string name="tracking_diagnostics_copy_failed">Ringkasan tidak dapat disalin.</string>
 </resources>

@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">Sosta di %1$d min</string>
     <string name="journey_progress_summary">%1$d%% completato · %2$d/%3$d fermate · Giorno %4$d</string>
     <string name="journey_progress_distance">Distanza del percorso: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Diagnostica del tracciamento</string>
+    <string name="tracking_diagnostics_desc">Riepilogo locale di sola lettura. Nessun dato diagnostico viene caricato.</string>
+    <string name="tracking_diagnostics_match_source">Origine corrispondenza attiva: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Blocco GPS «Dentro il treno?»: %1$s</string>
+    <string name="tracking_diagnostics_on">ATTIVO</string>
+    <string name="tracking_diagnostics_off">DISATTIVO</string>
+    <string name="tracking_diagnostics_speed">Velocità di passaggio smussata: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Ultimo controllo del corridoio: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Torri apprese (locali): %1$d</string>
+    <string name="tracking_diagnostics_copy">Copia riepilogo</string>
+    <string name="tracking_diagnostics_copied">Riepilogo copiato.</string>
+    <string name="tracking_diagnostics_copy_failed">Impossibile copiare il riepilogo.</string>
 </resources>

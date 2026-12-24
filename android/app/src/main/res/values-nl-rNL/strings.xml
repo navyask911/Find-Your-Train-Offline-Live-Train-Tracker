@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d min. stop</string>
     <string name="journey_progress_summary">%1$d%% voltooid · %2$d/%3$d haltes · Dag %4$d</string>
     <string name="journey_progress_distance">Routelengte: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Trackingdiagnose</string>
+    <string name="tracking_diagnostics_desc">Alleen-lezen lokaal overzicht. Er worden geen diagnosegegevens geüpload.</string>
+    <string name="tracking_diagnostics_match_source">Actieve matchbron: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">GPS-poort ‘In de trein?’: %1$s</string>
+    <string name="tracking_diagnostics_on">AAN</string>
+    <string name="tracking_diagnostics_off">UIT</string>
+    <string name="tracking_diagnostics_speed">Afgevlakte overdrachtssnelheid: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/u</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Laatste corridorcontrole: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Lokaal geleerde zendmasten: %1$d</string>
+    <string name="tracking_diagnostics_copy">Overzicht kopiëren</string>
+    <string name="tracking_diagnostics_copied">Overzicht gekopieerd.</string>
+    <string name="tracking_diagnostics_copy_failed">Overzicht kopiëren mislukt.</string>
 </resources>

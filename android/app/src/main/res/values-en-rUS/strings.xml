@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d min halt</string>
     <string name="journey_progress_summary">%1$d%% complete · %2$d/%3$d stops · Day %4$d</string>
     <string name="journey_progress_distance">Route distance: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">Tracking Diagnostics</string>
+    <string name="tracking_diagnostics_desc">Read-only local snapshot. No diagnostics are uploaded.</string>
+    <string name="tracking_diagnostics_match_source">Active match source: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">Inside Train? GPS gate: %1$s</string>
+    <string name="tracking_diagnostics_on">ON</string>
+    <string name="tracking_diagnostics_off">OFF</string>
+    <string name="tracking_diagnostics_speed">Smoothed handoff speed: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">Last corridor check: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">Learned towers (local): %1$d</string>
+    <string name="tracking_diagnostics_copy">Copy summary</string>
+    <string name="tracking_diagnostics_copied">Summary copied to clipboard.</string>
+    <string name="tracking_diagnostics_copy_failed">Could not copy summary.</string>
 </resources>

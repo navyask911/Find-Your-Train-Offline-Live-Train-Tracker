@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">توقف %1$d دقيقة</string>
     <string name="journey_progress_summary">مكتمل %1$d%% · %2$d/%3$d محطات · اليوم %4$d</string>
     <string name="journey_progress_distance">مسافة المسار: %1$.1f كم</string>
+    <string name="tracking_diagnostics_title">تشخيصات التتبع</string>
+    <string name="tracking_diagnostics_desc">ملخص محلي للقراءة فقط. لا يتم رفع أي بيانات.</string>
+    <string name="tracking_diagnostics_match_source">مصدر المطابقة النشط: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">بوابة GPS لخيار «داخل القطار؟»: %1$s</string>
+    <string name="tracking_diagnostics_on">مفعّل</string>
+    <string name="tracking_diagnostics_off">متوقف</string>
+    <string name="tracking_diagnostics_speed">سرعة الانتقال المتوسطة: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f كم/س</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">آخر فحص للممر: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">أبراج الخلايا المتعلمة (محليًا): %1$d</string>
+    <string name="tracking_diagnostics_copy">نسخ الملخص</string>
+    <string name="tracking_diagnostics_copied">تم نسخ الملخص.</string>
+    <string name="tracking_diagnostics_copy_failed">تعذر نسخ الملخص.</string>
 </resources>

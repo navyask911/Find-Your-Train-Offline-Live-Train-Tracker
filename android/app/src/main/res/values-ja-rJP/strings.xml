@@ -102,4 +102,18 @@
     <string name="stop_halt_duration">%1$d分停車</string>
     <string name="journey_progress_summary">%1$d%% 完了 · %2$d/%3$d 駅 · %4$d日目</string>
     <string name="journey_progress_distance">路線距離: %1$.1f km</string>
+    <string name="tracking_diagnostics_title">トラッキング診断</string>
+    <string name="tracking_diagnostics_desc">読み取り専用のローカル概要です。診断データはアップロードされません。</string>
+    <string name="tracking_diagnostics_match_source">アクティブな照合元: %1$s</string>
+    <string name="tracking_diagnostics_inside_gate">「列車内？」GPSゲート: %1$s</string>
+    <string name="tracking_diagnostics_on">オン</string>
+    <string name="tracking_diagnostics_off">オフ</string>
+    <string name="tracking_diagnostics_speed">平滑化されたハンドオフ速度: %1$s</string>
+    <string name="tracking_diagnostics_speed_value">%1$.1f km/h</string>
+    <string name="tracking_diagnostics_unavailable">--</string>
+    <string name="tracking_diagnostics_corridor">最後の線路回廊チェック: %1$s</string>
+    <string name="tracking_diagnostics_learned_count">ローカル学習済み基地局: %1$d</string>
+    <string name="tracking_diagnostics_copy">概要をコピー</string>
+    <string name="tracking_diagnostics_copied">概要をコピーしました。</string>
+    <string name="tracking_diagnostics_copy_failed">概要をコピーできませんでした。</string>
 </resources>
