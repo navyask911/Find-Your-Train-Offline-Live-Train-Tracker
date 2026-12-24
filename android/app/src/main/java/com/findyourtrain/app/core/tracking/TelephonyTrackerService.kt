@@ -143,6 +143,9 @@ class TelephonyTrackerService : Service() {
     private var lastKnownKm: Double = 0.0
     private var alarmConfig: DestinationAlarmConfig? = null
     private var alarmAlreadyFired: Boolean = false
+    private lateinit var destinationAlarmPreferences: DestinationAlarmPreferences
+    private var activeAlarmSessionKey: AlarmSessionKey? = null
+    private var destinationAlarmStateHolder: DestinationAlarmStateHolder? = null
 
     companion object {
         const val TRACKING_CHANNEL_ID = "find_your_train_tracking"
@@ -159,6 +162,7 @@ class TelephonyTrackerService : Service() {
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
         const val ACTION_SET_SHARE_LIVE_STATUS = "com.findyourtrain.app.ACTION_SET_SHARE_LIVE_STATUS"
         const val ACTION_SET_INSIDE_TRAIN = "com.findyourtrain.app.ACTION_SET_INSIDE_TRAIN"
+        const val ACTION_SET_DESTINATION_ALARM = "com.findyourtrain.app.ACTION_SET_DESTINATION_ALARM"
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
         const val EXTRA_MAX_ROUTE_KM = "extra_max_route_km"
@@ -167,6 +171,8 @@ class TelephonyTrackerService : Service() {
         const val EXTRA_MANUAL_EVENT_TYPE = "extra_manual_event_type"
         const val EXTRA_SHARE_LIVE_STATUS = "extra_share_live_status"
         const val EXTRA_INSIDE_TRAIN_ENABLED = "extra_inside_train_enabled"
+        const val EXTRA_ALARM_ARMED = "extra_alarm_armed"
+        const val EXTRA_RESTORE_ALARM_SESSION = "extra_restore_alarm_session"
         const val EXTRA_ALARM_STATION_CODE = "extra_alarm_station_code"
         const val EXTRA_ALARM_STATION_NAME = "extra_alarm_station_name"
         const val EXTRA_ALARM_TARGET_KM = "extra_alarm_target_km"
@@ -176,18 +182,22 @@ class TelephonyTrackerService : Service() {
 
         private val _state = MutableStateFlow(LiveTrackingState())
         val state: StateFlow<LiveTrackingState> = _state.asStateFlow()
+        private val _destinationAlarmArmedState = MutableStateFlow(false)
+        val destinationAlarmArmedState: StateFlow<Boolean> = _destinationAlarmArmedState.asStateFlow()
 
         fun startIntent(
             context: Context,
             trainNo: Int,
             maxRouteKm: Double,
             alarm: DestinationAlarmConfig? = null,
-            shareLiveStatus: Boolean = false
+            shareLiveStatus: Boolean = false,
+            restoreAlarmSession: Boolean = false
         ): Intent = Intent(context, TelephonyTrackerService::class.java).apply {
             action = ACTION_START
             putExtra(EXTRA_TRAIN_NO, trainNo)
             putExtra(EXTRA_MAX_ROUTE_KM, maxRouteKm)
             putExtra(EXTRA_SHARE_LIVE_STATUS, shareLiveStatus)
+            putExtra(EXTRA_RESTORE_ALARM_SESSION, restoreAlarmSession)
             if (alarm != null) {
                 putExtra(EXTRA_ALARM_STATION_CODE, alarm.stationCode)
                 putExtra(EXTRA_ALARM_STATION_NAME, alarm.stationName)
@@ -202,10 +212,28 @@ class TelephonyTrackerService : Service() {
                 action = ACTION_SET_INSIDE_TRAIN
                 putExtra(EXTRA_INSIDE_TRAIN_ENABLED, enabled)
             }
+
+        fun destinationAlarmIntent(
+            context: Context,
+            armed: Boolean,
+            alarm: DestinationAlarmConfig? = null
+        ): Intent = Intent(context, TelephonyTrackerService::class.java).apply {
+            action = ACTION_SET_DESTINATION_ALARM
+            putExtra(EXTRA_ALARM_ARMED, armed)
+            if (armed && alarm != null) {
+                putExtra(EXTRA_TRAIN_NO, alarm.trainNo)
+                putExtra(EXTRA_ALARM_STATION_CODE, alarm.stationCode)
+                putExtra(EXTRA_ALARM_STATION_NAME, alarm.stationName)
+                putExtra(EXTRA_ALARM_TARGET_KM, alarm.targetDistanceKm)
+                putExtra(EXTRA_ALARM_MODE, alarm.mode.name)
+                putExtra(EXTRA_ALARM_THRESHOLD, alarm.threshold)
+            }
+        }
     }
 
     override fun onCreate() {
         super.onCreate()
+        destinationAlarmPreferences = DestinationAlarmPreferences(applicationContext)
         telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         towersDb = TowersDatabase.getInstance(applicationContext)
         timetableDb = TimetableDatabase.getInstance(applicationContext)
@@ -279,25 +307,62 @@ class TelephonyTrackerService : Service() {
                 Log.i(TAG, "Inside Train GPS mode changed.")
             }
 
+            ACTION_SET_DESTINATION_ALARM -> {
+                if (!intent.getBooleanExtra(EXTRA_ALARM_ARMED, false)) {
+                    updateDestinationAlarm(null)
+                } else {
+                    val requestedAlarm = destinationAlarmConfigFromIntent(intent, activeTrainNo, maxRouteKm)
+                    if (_state.value.isTracking && requestedAlarm != null && requestedAlarm.trainNo == activeTrainNo) {
+                        updateDestinationAlarm(requestedAlarm)
+                    } else {
+                        Log.w(TAG, "Ignored destination alarm request without a matching active tracking session.")
+                    }
+                }
+            }
+
             ACTION_START -> {
-                activeTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, 0)
+                val requestedTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, 0)
+                if (requestedTrainNo <= 0) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                val wasTrackingSameTrain = _state.value.isTracking &&
+                    _state.value.trainNo == requestedTrainNo
+                if (activeAlarmSessionKey?.trainNo?.let { it != requestedTrainNo } == true) {
+                    clearDestinationAlarmSession()
+                }
+                activeTrainNo = requestedTrainNo
                 _state.value = _state.value.copy(hasCheckedLocalCellCache = false)
                 shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
                 insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
                 maxRouteKm = intent.getDoubleExtra(EXTRA_MAX_ROUTE_KM, 499.6)
-                val stationCode = intent.getStringExtra(EXTRA_ALARM_STATION_CODE)
-                alarmConfig = if (stationCode != null) {
-                    DestinationAlarmConfig(
-                        trainNo = activeTrainNo,
-                        stationCode = stationCode,
-                        stationName = intent.getStringExtra(EXTRA_ALARM_STATION_NAME) ?: stationCode,
-                        targetDistanceKm = intent.getDoubleExtra(EXTRA_ALARM_TARGET_KM, maxRouteKm),
-                        mode = AlarmMode.valueOf(
-                            intent.getStringExtra(EXTRA_ALARM_MODE) ?: AlarmMode.DISTANCE_KM.name
-                        ),
-                        threshold = intent.getIntExtra(EXTRA_ALARM_THRESHOLD, 15)
-                    )
-                } else null
+
+                val sessionKey = destinationAlarmPreferences.beginOrResumeSession(activeTrainNo)
+                activeAlarmSessionKey = sessionKey
+                destinationAlarmStateHolder = DestinationAlarmStateHolder(
+                    sessionKey = sessionKey,
+                    storage = destinationAlarmPreferences
+                )
+                _destinationAlarmArmedState.value = destinationAlarmStateHolder?.isArmed?.value == true
+
+                // If the process was recreated while this train's session was persisted,
+                // restore its last armed/disarmed choice even when the UI starts the service
+                // before Android delivers a null-intent sticky restart.
+                val hasPersistedSession = destinationAlarmPreferences.activeSessionForTrain(activeTrainNo) != null
+                val restoreAlarmSession = intent.getBooleanExtra(EXTRA_RESTORE_ALARM_SESSION, false) ||
+                    (!wasTrackingSameTrain && hasPersistedSession)
+                if (restoreAlarmSession) {
+                    val restoredAlarm = if (destinationAlarmStateHolder?.isArmed?.value == true) {
+                        destinationAlarmPreferences.readAlarmConfig(sessionKey)
+                    } else null
+                    if (destinationAlarmStateHolder?.isArmed?.value == true && restoredAlarm == null) {
+                        destinationAlarmStateHolder?.disarm()
+                    }
+                    alarmConfig = restoredAlarm
+                    _destinationAlarmArmedState.value = destinationAlarmStateHolder?.isArmed?.value == true
+                } else {
+                    updateDestinationAlarm(destinationAlarmConfigFromIntent(intent, activeTrainNo, maxRouteKm))
+                }
                 alarmAlreadyFired = false
                 lastLiveLocationTimestampMs = 0L
                 lastGpsTimestampMs = 0L
@@ -382,6 +447,65 @@ class TelephonyTrackerService : Service() {
         return START_STICKY
     }
 
+    private fun destinationAlarmConfigFromIntent(
+        intent: Intent,
+        trainNo: Int,
+        defaultMaxRouteKm: Double
+    ): DestinationAlarmConfig? {
+        val stationCode = intent.getStringExtra(EXTRA_ALARM_STATION_CODE)
+            ?.takeIf { it.isNotBlank() } ?: return null
+        val mode = runCatching {
+            AlarmMode.valueOf(intent.getStringExtra(EXTRA_ALARM_MODE) ?: AlarmMode.DISTANCE_KM.name)
+        }.getOrDefault(AlarmMode.DISTANCE_KM)
+        val targetDistanceKm = intent.getDoubleExtra(EXTRA_ALARM_TARGET_KM, defaultMaxRouteKm)
+            .takeIf { it.isFinite() && it >= 0.0 } ?: defaultMaxRouteKm
+        val threshold = intent.getIntExtra(EXTRA_ALARM_THRESHOLD, 15).coerceAtLeast(1)
+        return DestinationAlarmConfig(
+            trainNo = trainNo,
+            stationCode = stationCode,
+            stationName = intent.getStringExtra(EXTRA_ALARM_STATION_NAME) ?: stationCode,
+            targetDistanceKm = targetDistanceKm,
+            mode = mode,
+            threshold = threshold
+        )
+    }
+
+    private fun updateDestinationAlarm(config: DestinationAlarmConfig?) {
+        val sessionKey = activeAlarmSessionKey ?: return
+        if (config == null || !config.active) {
+            alarmConfig = null
+            destinationAlarmPreferences.clearAlarmConfig(sessionKey)
+            destinationAlarmStateHolder?.disarm()
+            alarmAlreadyFired = false
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(ALARM_NOTIFICATION_ID)
+        } else {
+            if (config.trainNo != sessionKey.trainNo) return
+            alarmConfig = config
+            destinationAlarmPreferences.saveAlarmConfig(sessionKey, config)
+            destinationAlarmStateHolder?.arm()
+            alarmAlreadyFired = false
+        }
+        _destinationAlarmArmedState.value = destinationAlarmStateHolder?.isArmed?.value == true
+    }
+
+    private fun clearDestinationAlarmSession() {
+        val sessionKey = activeAlarmSessionKey
+        if (sessionKey != null) {
+            destinationAlarmStateHolder?.cancel()
+            destinationAlarmPreferences.endSession(sessionKey)
+        } else {
+            destinationAlarmPreferences.endActiveSession()
+        }
+        activeAlarmSessionKey = null
+        destinationAlarmStateHolder = null
+        alarmConfig = null
+        alarmAlreadyFired = false
+        _destinationAlarmArmedState.value = false
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .cancel(ALARM_NOTIFICATION_ID)
+    }
+
     private fun restoreAfterStickyRestart(flags: Int, startId: Int): Int {
         // Live-status sharing remains session-only; the persisted GPS preference is respected.
         shareLiveStatusEnabled = false
@@ -452,7 +576,12 @@ class TelephonyTrackerService : Service() {
                 // A new explicit ACTION_START may already have arrived while the DB fallback ran.
                 if (_state.value.isTracking && _state.value.trainNo > 0) return@withContext
                 onStartCommand(
-                    startIntent(applicationContext, restoredTrain.first, restoredTrain.second),
+                    startIntent(
+                        applicationContext,
+                        restoredTrain.first,
+                        restoredTrain.second,
+                        restoreAlarmSession = true
+                    ),
                     flags,
                     startId
                 )
@@ -1194,6 +1323,7 @@ class TelephonyTrackerService : Service() {
             }
             telephonyCallback = null
         }
+        clearDestinationAlarmSession()
         _state.value = LiveTrackingState(isTracking = false)
     }
 
