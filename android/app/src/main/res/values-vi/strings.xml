@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Ngày khởi hành</string>
     <string name="chart_prepared_departure_time">Giờ khởi hành</string>
     <string name="chart_prepared_fallback_label">Chuyến đi đã lưu</string>
+    <string name="live_track_no_train_selected">Chưa chọn tàu</string>
+    <string name="live_track_search_train">Tìm tàu</string>
 </resources>

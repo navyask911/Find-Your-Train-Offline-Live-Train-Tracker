@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Vertrekdatum</string>
     <string name="chart_prepared_departure_time">Vertrektijd</string>
     <string name="chart_prepared_fallback_label">Opgeslagen reis</string>
+    <string name="live_track_no_train_selected">Geen trein geselecteerd</string>
+    <string name="live_track_search_train">Zoek een trein</string>
 </resources>

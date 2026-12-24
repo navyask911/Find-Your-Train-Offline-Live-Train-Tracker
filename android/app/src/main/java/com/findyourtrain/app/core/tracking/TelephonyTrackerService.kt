@@ -46,7 +46,6 @@ import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
-import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +57,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -159,6 +157,7 @@ class TelephonyTrackerService : Service() {
 
         const val ACTION_START = "com.findyourtrain.app.ACTION_START_TRACKING"
         const val ACTION_STOP = "com.findyourtrain.app.ACTION_STOP_TRACKING"
+        const val ACTION_CLEAR = "com.findyourtrain.app.ACTION_CLEAR_TRACKING"
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
         const val ACTION_SET_SHARE_LIVE_STATUS = "com.findyourtrain.app.ACTION_SET_SHARE_LIVE_STATUS"
         const val ACTION_SET_INSIDE_TRAIN = "com.findyourtrain.app.ACTION_SET_INSIDE_TRAIN"
@@ -207,6 +206,11 @@ class TelephonyTrackerService : Service() {
             }
         }
 
+        fun clearTrackingIntent(context: Context): Intent =
+            Intent(context, TelephonyTrackerService::class.java).apply {
+                action = ACTION_CLEAR
+            }
+
         fun setInsideTrainIntent(context: Context, enabled: Boolean): Intent =
             Intent(context, TelephonyTrackerService::class.java).apply {
                 action = ACTION_SET_INSIDE_TRAIN
@@ -250,7 +254,16 @@ class TelephonyTrackerService : Service() {
         when (intent.action) {
             ACTION_STOP -> {
                 stopTracking()
-                stopSelf()
+                stopSelf(startId)
+            }
+
+            ACTION_CLEAR -> {
+                ActiveTrainSelectionPreferences(applicationContext).clearSelection()
+                stopTracking(flushPendingSharing = false)
+                PingSyncScheduler.cancelPending(applicationContext)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf(startId)
+                return START_NOT_STICKY
             }
 
             ACTION_MANUAL_REPORT -> {
@@ -322,7 +335,10 @@ class TelephonyTrackerService : Service() {
 
             ACTION_START -> {
                 val requestedTrainNo = intent.getIntExtra(EXTRA_TRAIN_NO, 0)
-                if (requestedTrainNo <= 0) {
+                val selectedTrainNo = ActiveTrainSelectionPreferences(applicationContext)
+                    .readSelection()?.trainNo
+                if (requestedTrainNo <= 0 || selectedTrainNo != requestedTrainNo) {
+                    Log.w(TAG, "Ignored tracking start without an explicit matching train selection.")
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
@@ -507,7 +523,15 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun restoreAfterStickyRestart(flags: Int, startId: Int): Int {
-        // Live-status sharing remains session-only; the persisted GPS preference is respected.
+        val selectedTrainNo = ActiveTrainSelectionPreferences(applicationContext)
+            .readSelection()?.trainNo?.takeIf { it > 0 }
+        if (selectedTrainNo == null) {
+            clearDestinationAlarmSession()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
         shareLiveStatusEnabled = false
         insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
         val hasLocationPermission =
@@ -546,25 +570,18 @@ class TelephonyTrackerService : Service() {
         serviceScope.launch {
             val restoredTrain = withContext(Dispatchers.IO) {
                 runCatching {
-                    val trainNo = UserDataDatabase.getInstance(applicationContext)
-                        .dao()
-                        .observeActiveLiveTrains()
-                        .first()
-                        .firstOrNull()
-                        ?.trainNo
-                        ?: return@runCatching null
-                    if (trainNo <= 0) return@runCatching null
-                    val route = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                    val route = timetableDb.dao().getScheduleWithPlatforms(selectedTrainNo)
                     val routeKm = route.lastOrNull()?.distanceKm
                         ?.takeIf { it.isFinite() && it > 0.0 }
                         ?: 499.6
-                    trainNo to routeKm
+                    selectedTrainNo to routeKm
                 }.getOrNull()
             }
 
             if (restoredTrain == null) {
                 withContext(Dispatchers.Main.immediate) {
                     if (!_state.value.isTracking) {
+                        clearDestinationAlarmSession()
                         stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf(startId)
                     }
@@ -573,15 +590,21 @@ class TelephonyTrackerService : Service() {
             }
 
             withContext(Dispatchers.Main.immediate) {
-                // A new explicit ACTION_START may already have arrived while the DB fallback ran.
+                val currentSelection = ActiveTrainSelectionPreferences(applicationContext).readSelection()?.trainNo
+                if (currentSelection != selectedTrainNo) {
+                    // A newer explicitly selected train may already own this service and its alarm session.
+                    val currentlyTrackingTrain = _state.value.trainNo.takeIf { _state.value.isTracking }
+                    if (currentSelection != null && currentlyTrackingTrain == currentSelection) {
+                        return@withContext
+                    }
+                    clearDestinationAlarmSession()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                    return@withContext
+                }
                 if (_state.value.isTracking && _state.value.trainNo > 0) return@withContext
                 onStartCommand(
-                    startIntent(
-                        applicationContext,
-                        restoredTrain.first,
-                        restoredTrain.second,
-                        restoreAlarmSession = true
-                    ),
+                    startIntent(applicationContext, restoredTrain.first, restoredTrain.second, restoreAlarmSession = true),
                     flags,
                     startId
                 )
@@ -589,6 +612,7 @@ class TelephonyTrackerService : Service() {
         }
         return START_STICKY
     }
+
 
     @SuppressLint("MissingPermission")
     private fun registerCellListener() {
@@ -1296,10 +1320,14 @@ class TelephonyTrackerService : Service() {
         )
     }
 
-    private fun stopTracking() {
+    private fun stopTracking(flushPendingSharing: Boolean = true) {
         val hadSessionConsent = shareLiveStatusEnabled
         shareLiveStatusEnabled = false
-        if (hadSessionConsent) PingSyncScheduler.enqueue(applicationContext, urgent = true)
+        if (hadSessionConsent && flushPendingSharing &&
+            ActiveTrainSelectionPreferences(applicationContext).readSelection() != null
+        ) {
+            PingSyncScheduler.enqueue(applicationContext, urgent = true)
+        }
         lastLiveLocationTimestampMs = 0L
         lastGpsTimestampMs = 0L
         lastCellMetadata = null

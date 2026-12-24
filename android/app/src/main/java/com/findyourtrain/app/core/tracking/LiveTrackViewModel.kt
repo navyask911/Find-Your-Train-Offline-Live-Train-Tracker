@@ -1,0 +1,125 @@
+package com.findyourtrain.app.core.tracking
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.findyourtrain.app.core.work.PingSyncScheduler
+import com.findyourtrain.app.data.user.SavedLiveTrainEntity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+interface LiveTrackSelectionStorage {
+    fun readSelection(): SavedLiveTrainEntity?
+    fun persistSelection(train: SavedLiveTrainEntity)
+    fun clearSelection()
+}
+
+interface LiveTrackSessionController {
+    fun stopActiveTrackingAndCancelWork()
+}
+
+class LiveTrackViewModel(
+    private val selectionStorage: LiveTrackSelectionStorage,
+    private val sessionController: LiveTrackSessionController
+) : ViewModel() {
+    private val _activeTrain = MutableStateFlow(
+        selectionStorage.readSelection()?.takeIf { it.trainNo > 0 && !it.isCompleted }
+    )
+    val activeTrain: StateFlow<SavedLiveTrainEntity?> = _activeTrain.asStateFlow()
+
+    @Synchronized
+    fun selectTrain(train: SavedLiveTrainEntity) {
+        require(train.trainNo > 0) { "A selected train must have a positive train number." }
+        val explicit = train.copy(isCompleted = false)
+        selectionStorage.persistSelection(explicit)
+        _activeTrain.value = explicit
+    }
+
+    @Synchronized
+    fun clear() {
+        selectionStorage.clearSelection()
+        _activeTrain.value = null
+        sessionController.stopActiveTrackingAndCancelWork()
+    }
+
+    class Factory(context: Context) : ViewModelProvider.Factory {
+        private val appContext = context.applicationContext
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (!modelClass.isAssignableFrom(LiveTrackViewModel::class.java)) {
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+            return LiveTrackViewModel(
+                ActiveTrainSelectionPreferences(appContext),
+                AndroidLiveTrackSessionController(appContext)
+            ) as T
+        }
+    }
+}
+
+/** Stores only the explicit active train pointer; it never reads or uploads user_data.db. */
+class ActiveTrainSelectionPreferences(context: Context) : LiveTrackSelectionStorage {
+    private val prefs = context.applicationContext.getSharedPreferences(
+        PREFERENCES_NAME,
+        Context.MODE_PRIVATE
+    )
+
+    @Synchronized
+    override fun readSelection(): SavedLiveTrainEntity? {
+        val trainNo = prefs.getInt(KEY_TRAIN_NO, 0)
+        if (trainNo <= 0) return null
+        val now = System.currentTimeMillis()
+        return SavedLiveTrainEntity(
+            trainNo = trainNo,
+            addedAt = prefs.getLong(KEY_ADDED_AT, now),
+            lastOpenedAt = prefs.getLong(KEY_LAST_OPENED_AT, now),
+            isCompleted = prefs.getBoolean(KEY_IS_COMPLETED, false)
+        )
+    }
+
+    @Synchronized
+    override fun persistSelection(train: SavedLiveTrainEntity) {
+        require(train.trainNo > 0) { "A selected train must have a positive train number." }
+        prefs.edit()
+            .putInt(KEY_TRAIN_NO, train.trainNo)
+            .putLong(KEY_ADDED_AT, train.addedAt)
+            .putLong(KEY_LAST_OPENED_AT, train.lastOpenedAt)
+            .putBoolean(KEY_IS_COMPLETED, false)
+            .commit()
+    }
+
+    @Synchronized
+    override fun clearSelection() {
+        prefs.edit().clear().commit()
+    }
+
+    companion object {
+        private const val PREFERENCES_NAME = "active_live_train_selection"
+        private const val KEY_TRAIN_NO = "train_no"
+        private const val KEY_ADDED_AT = "added_at"
+        private const val KEY_LAST_OPENED_AT = "last_opened_at"
+        private const val KEY_IS_COMPLETED = "is_completed"
+    }
+}
+
+private class AndroidLiveTrackSessionController(private val context: Context) : LiveTrackSessionController {
+    override fun stopActiveTrackingAndCancelWork() {
+        try {
+            if (TelephonyTrackerService.state.value.isTracking) {
+                // Deliver CLEAR to the already-running service; do not launch new tracking.
+                context.startService(TelephonyTrackerService.clearTrackingIntent(context))
+            } else {
+                DestinationAlarmPreferences(context).endActiveSession()
+                val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                notifications.cancel(TelephonyTrackerService.TRACKING_NOTIFICATION_ID)
+                notifications.cancel(TelephonyTrackerService.ALARM_NOTIFICATION_ID)
+                context.stopService(Intent(context, TelephonyTrackerService::class.java))
+            }
+        } finally {
+            PingSyncScheduler.cancelPending(context)
+        }
+    }
+}

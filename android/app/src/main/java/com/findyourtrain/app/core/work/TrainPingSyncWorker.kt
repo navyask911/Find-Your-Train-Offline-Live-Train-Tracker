@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.findyourtrain.app.core.sync.PingSyncMode
+import com.findyourtrain.app.core.tracking.ActiveTrainSelectionPreferences
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.sync.TrainPingBatchCodec
 import com.findyourtrain.app.core.util.UserSettingsStore
@@ -17,8 +18,10 @@ class TrainPingSyncWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val dao = TrainPingDatabase.getInstance(applicationContext).dao()
         return try {
+            val selectionStorage = ActiveTrainSelectionPreferences(applicationContext)
+            if (selectionStorage.readSelection() == null) return Result.success()
+            val dao = TrainPingDatabase.getInstance(applicationContext).dao()
             val settings = UserSettingsStore(applicationContext).load()
             val mode = PingSyncMode.fromKey(settings.pingSyncMode)
             if (mode == PingSyncMode.OFF) {
@@ -39,6 +42,7 @@ class TrainPingSyncWorker(
 
             // Bound each invocation; WorkManager reschedules remaining rows via retry.
             repeat(MAX_BATCHES_PER_RUN) {
+                if (selectionStorage.readSelection() == null) return Result.success()
                 val currentSettings = UserSettingsStore(applicationContext).load()
                 if (PingSyncMode.fromKey(currentSettings.pingSyncMode) == PingSyncMode.OFF) {
                     dao.clearOutbox()
@@ -51,6 +55,7 @@ class TrainPingSyncWorker(
                 val rows = dao.oldestBatch(TrainPingBatchCodec.MAX_ROWS_PER_BATCH)
                 if (rows.isEmpty()) return Result.success()
                 val batch = TrainPingBatchCodec.encode(rows)
+                if (selectionStorage.readSelection() == null) return Result.success()
                 if (!client.sendTrainPingBatch(batch, pingRateLimitToken)) return Result.retry()
                 // Stable per-ping IDs make the same batch idempotent when a network
                 // failure happens after the server commits but before local deletion.

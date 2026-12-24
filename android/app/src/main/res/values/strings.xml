@@ -78,4 +78,6 @@
     <string name="chart_prepared_departure_date">Departure date</string>
     <string name="chart_prepared_departure_time">Departure time</string>
     <string name="chart_prepared_fallback_label">Saved trip</string>
+    <string name="live_track_no_train_selected">No train selected</string>
+    <string name="live_track_search_train">Search a train</string>
 </resources>

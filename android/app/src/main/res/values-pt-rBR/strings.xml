@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">Data de partida</string>
     <string name="chart_prepared_departure_time">Horário de partida</string>
     <string name="chart_prepared_fallback_label">Viagem salva</string>
+    <string name="live_track_no_train_selected">Nenhum trem selecionado</string>
+    <string name="live_track_search_train">Pesquisar um trem</string>
 </resources>

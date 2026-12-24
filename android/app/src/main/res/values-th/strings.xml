@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">วันที่ออกเดินทาง</string>
     <string name="chart_prepared_departure_time">เวลาออกเดินทาง</string>
     <string name="chart_prepared_fallback_label">การเดินทางที่บันทึกไว้</string>
+    <string name="live_track_no_train_selected">ยังไม่ได้เลือกรถไฟ</string>
+    <string name="live_track_search_train">ค้นหารถไฟ</string>
 </resources>

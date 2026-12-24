@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">ನಿರ್ಗಮನ ದಿನಾಂಕ</string>
     <string name="chart_prepared_departure_time">ನಿರ್ಗಮನ ಸಮಯ</string>
     <string name="chart_prepared_fallback_label">ಉಳಿಸಿದ ಪ್ರಯಾಣ</string>
+    <string name="live_track_no_train_selected">ಯಾವುದೇ ರೈಲನ್ನು ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ</string>
+    <string name="live_track_search_train">ರೈಲನ್ನು ಹುಡುಕಿ</string>
 </resources>

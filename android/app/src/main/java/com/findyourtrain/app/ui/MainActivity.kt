@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,9 +51,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.ChartPreparedNotificationAction
+import com.findyourtrain.app.core.tracking.LiveTrackViewModel
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.updater.DatabaseUpdater
 import com.findyourtrain.app.core.updater.VerifiedTowersSnapshotUpdater
@@ -76,6 +78,7 @@ import com.findyourtrain.app.core.util.UserSettingsStore
 import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.towers.TowersDatabase
+import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.screens.LiveTrackerScreen
 import com.findyourtrain.app.ui.screens.SavedPnrsScreen
@@ -85,7 +88,6 @@ import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -248,29 +250,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val serviceState = TelephonyTrackerService.state.value
-        if (serviceState.isTracking && serviceState.trainNo > 0) {
-            requestLiveTracker(serviceState.trainNo)
-            return
-        }
-
-        lifecycleScope.launch {
-            val savedTrainNo = withContext(Dispatchers.IO) {
-                runCatching {
-                    UserDataDatabase.getInstance(applicationContext)
-                        .dao()
-                        .observeActiveLiveTrains()
-                        .first()
-                        .firstOrNull()
-                        ?.trainNo
-                }.getOrNull()
-            }
-            val recoveredTrainNo = savedTrainNo?.takeIf { it > 0 }
-                ?: TelephonyTrackerService.state.value.let { state ->
-                    state.trainNo.takeIf { state.isTracking && it > 0 }
-                }
-            if (recoveredTrainNo != null) requestLiveTracker(recoveredTrainNo)
-        }
     }
 
     private fun requestLiveTracker(trainNo: Int) {
@@ -295,9 +274,12 @@ private fun FindYourTrainApp(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
+    val liveTrackViewModel: LiveTrackViewModel = viewModel(
+        factory = remember(context) { LiveTrackViewModel.Factory(context.applicationContext) }
+    )
+    val activeTrain by liveTrackViewModel.activeTrain.collectAsState()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var activeTab by remember { mutableStateOf(BottomTab.SEARCH) }
-    var selectedTrainNo by remember { mutableIntStateOf(12609) }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPositionHelp by remember { mutableStateOf(false) }
@@ -307,13 +289,23 @@ private fun FindYourTrainApp(
     var updateMessage by remember { mutableStateOf("Check the latest offline database bundle.") }
     var updateGeneratedAt by remember { mutableStateOf<String?>(null) }
 
+    fun selectTrain(trainNo: Int) {
+        if (trainNo <= 0) return
+        val now = System.currentTimeMillis()
+        val previous = activeTrain?.takeIf { it.trainNo == trainNo }
+        liveTrackViewModel.selectTrain(
+            SavedLiveTrainEntity(
+                trainNo = trainNo,
+                addedAt = previous?.addedAt ?: now,
+                lastOpenedAt = now,
+                isCompleted = false
+            )
+        )
+        activeTab = BottomTab.LIVE
+    }
+
     LaunchedEffect(notificationRequest?.requestId) {
-        notificationRequest?.let { request ->
-            if (request.trainNo > 0) {
-                selectedTrainNo = request.trainNo
-                activeTab = BottomTab.LIVE
-            }
-        }
+        notificationRequest?.trainNo?.takeIf { it > 0 }?.let(::selectTrain)
     }
 
     ModalNavigationDrawer(
@@ -477,30 +469,23 @@ private fun FindYourTrainApp(
                     BottomTab.SEARCH -> SearchScreen(
                         timetableDb = timetableDb,
                         userDb = userDb,
-                        onSelectTrain = { trainNo ->
-                            selectedTrainNo = trainNo
-                            activeTab = BottomTab.LIVE
-                        },
+                        onSelectTrain = ::selectTrain,
                         onOpenPnrs = { activeTab = BottomTab.PNRS }
                     )
                     BottomTab.LIVE -> LiveTrackerScreen(
-                        trainNo = selectedTrainNo,
+                        activeTrain = activeTrain,
                         timetableDb = timetableDb,
-                        userDb = userDb
+                        userDb = userDb,
+                        onSearchTrain = { activeTab = BottomTab.SEARCH },
+                        onClearSelection = { liveTrackViewModel.clear() }
                     )
                     BottomTab.PNRS -> SavedPnrsScreen(
                         userDb = userDb,
-                        onTrackTrain = { trainNo ->
-                            selectedTrainNo = trainNo
-                            activeTab = BottomTab.LIVE
-                        }
+                        onTrackTrain = ::selectTrain
                     )
                     BottomTab.UPDATES -> UpdatesAboutScreen(
                         userDb = userDb,
-                        onOpenTrain = { trainNo ->
-                            selectedTrainNo = trainNo
-                            activeTab = BottomTab.LIVE
-                        },
+                        onOpenTrain = ::selectTrain,
                         onOpenSettings = { showSettings = true }
                     )
                 }

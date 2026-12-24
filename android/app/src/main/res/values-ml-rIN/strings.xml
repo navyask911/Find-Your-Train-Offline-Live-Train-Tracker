@@ -72,4 +72,6 @@
     <string name="chart_prepared_departure_date">പുറപ്പെടുന്ന തീയതി</string>
     <string name="chart_prepared_departure_time">പുറപ്പെടുന്ന സമയം</string>
     <string name="chart_prepared_fallback_label">സംരക്ഷിച്ച യാത്ര</string>
+    <string name="live_track_no_train_selected">ട്രെയിൻ തിരഞ്ഞെടുത്തിട്ടില്ല</string>
+    <string name="live_track_search_train">ട്രെയിൻ തിരയുക</string>
 </resources>
