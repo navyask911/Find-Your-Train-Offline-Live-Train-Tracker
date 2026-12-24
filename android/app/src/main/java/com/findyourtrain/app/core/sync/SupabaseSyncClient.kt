@@ -36,6 +36,23 @@ data class PlatformReportSubmission(
     val count: Int
 )
 
+/**
+ * Resolve the current platform consensus using aggregate-only RPC rows.
+ * The strongest qualifying count wins; the newest report breaks a tie.
+ * Raw platform_reports rows and reporter hashes are never queried.
+ */
+fun selectPlatformConsensus(
+    reports: List<RecentPlatformReport>
+): RecentPlatformReport? = reports.asSequence()
+    .filter {
+        it.reportCount >= 3 &&
+            SupabaseApiContract.normalizePlatformNumber(it.platformNo) != null
+    }
+    .maxWithOrNull(
+        compareBy<RecentPlatformReport> { it.reportCount }
+            .thenBy { it.lastReportedAtMs }
+    )
+
 private val PING_RATE_LIMIT_TOKEN_PATTERN = Regex("^[a-fA-F0-9]{64}$")
 
 /**
