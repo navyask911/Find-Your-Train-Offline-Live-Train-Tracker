@@ -29,7 +29,7 @@
     <string name="arrived">पहुँची</string>
     <string name="departed">रवाना</string>
     <string name="share_live_status">I\'m on this train (Share live status)</string>
-    <string name="wrong_platform">गलत?</string>
+    <string name="wrong_platform">प्लेटफ़ॉर्म अपडेट करें</string>
     <string name="verified">सत्यापित</string>
     <string name="estimated">Est.</string>
     <string name="active_trips">सक्रिय यात्राएँ</string>

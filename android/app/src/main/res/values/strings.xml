@@ -35,7 +35,7 @@
     <string name="share_live_status_accept">Share live status</string>
     <string name="share_live_status_cancel">Not now</string>
     <string name="community_position">Community GPS (opt-in)</string>
-    <string name="wrong_platform">Wrong?</string>
+    <string name="wrong_platform">Update platform</string>
     <string name="verified">Verified</string>
     <string name="estimated">Est.</string>
     <string name="active_trips">Active Trips</string>
