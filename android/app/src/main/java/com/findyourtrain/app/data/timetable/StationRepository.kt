@@ -9,6 +9,12 @@ import java.util.Locale
  * spelling variants are expanded into station-name/code searches.
  */
 class StationRepository(private val dao: TimetableDao) {
+    suspend fun searchTrains(query: String): List<TrainEntity> {
+        val normalized = StationSearchTerms.trainLikeQuery(query) ?: return emptyList()
+        // TimetableDao.searchTrains retains its bound LIKE lookup on train_no and name.
+        return dao.searchTrains(normalized)
+    }
+
     suspend fun searchStations(query: String, limit: Int = 8): List<StationEntity> {
         val variants = StationSearchTerms.queryVariants(query)
         if (variants.isEmpty()) return emptyList()
@@ -25,8 +31,10 @@ class StationRepository(private val dao: TimetableDao) {
                 }
                 ftsRows.forEach { found.putIfAbsent(it.code.uppercase(Locale.ROOT), it) }
             }
+            val likePrefix = StationSearchTerms.stationLikeFallbackQuery(variant)
             val fallbackRows = try {
-                dao.searchStationsFallback(variant, limit * 2)
+                if (likePrefix == null) emptyList()
+                else dao.searchStationsFallback(likePrefix, limit * 2)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -82,7 +90,7 @@ object StationSearchTerms {
     )
 
     fun queryVariants(query: String): List<String> {
-        val normalized = query.trim()
+        val normalized = sanitizeLikeQuery(query)
         if (normalized.codePointCount(0, normalized.length) < 2) return emptyList()
         val upper = normalized.uppercase(Locale.ROOT)
         val aliasGroup = aliases.firstOrNull { group ->
@@ -108,14 +116,33 @@ object StationSearchTerms {
             .replace(Regex("(?i)\\bJN\\b"), "Jn")
     }
 
-    /** Safe FTS5 token-prefix query, for example "TUM" -> "tum*". */
+    private val reservedFtsOperators = setOf("AND", "OR", "NOT", "NEAR")
+
+    /**
+     * Normalize user input before a bound LIKE/prefix query. Punctuation is
+     * neutralized rather than interpreted as SQL LIKE wildcards.
+     */
+    fun sanitizeLikeQuery(query: String): String =
+        query.trim()
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), "")
+            .replace(Regex("\\s+"), " ")
+
+    /** Preserve a numeric train number verbatim for the DAO's bound LIKE query. */
+    fun trainLikeQuery(query: String): String? =
+        sanitizeLikeQuery(query).takeIf { it.isNotBlank() }
+
+    /** Preserve short station codes for the DAO's indexed prefix-LIKE fallback. */
+    fun stationLikeFallbackQuery(query: String): String? =
+        sanitizeLikeQuery(query).takeIf { it.isNotBlank() }
+
+    /**
+     * Safe FTS5 token-prefix query. Operators and punctuation from user input
+     * are removed; e.g. `TK* OR (MYS-NEAR)` becomes `tk* AND mys*`.
+     */
     fun fts5PrefixQuery(query: String): String =
         query.trim()
-            .split(Regex("\\s+"))
-            .map { token ->
-                token.replace(Regex("[^\\p{L}\\p{N}]"), "")
-                    .lowercase(Locale.ROOT)
-            }
-            .filter { it.isNotBlank() }
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .map { it.lowercase(Locale.ROOT) }
+            .filter { it.isNotBlank() && it.uppercase(Locale.ROOT) !in reservedFtsOperators }
             .joinToString(" AND ") { token -> "$token*" }
 }

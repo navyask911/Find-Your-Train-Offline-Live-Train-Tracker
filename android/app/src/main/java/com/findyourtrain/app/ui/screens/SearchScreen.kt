@@ -120,6 +120,7 @@ fun SearchScreen(
     val fromSuggestions by stationSearchViewModel.fromSuggestions.collectAsState()
     val toSuggestions by stationSearchViewModel.toSuggestions.collectAsState()
     val trainQuery by stationSearchViewModel.trainQuery.collectAsState()
+    val trainResults by stationSearchViewModel.trainResults.collectAsState()
     val activeTab by stationSearchViewModel.activeTab.collectAsState()
     var fromFocused by remember { mutableStateOf(false) }
     var toFocused by remember { mutableStateOf(false) }
@@ -133,7 +134,6 @@ fun SearchScreen(
     var toQuery by remember { mutableStateOf("") }
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
-    var trainResults by remember { mutableStateOf<List<TrainEntity>>(emptyList()) }
     var hasPerformedRouteSearch by remember { mutableStateOf(false) }
     var lookupErrorMessage by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -242,26 +242,6 @@ fun SearchScreen(
                 lookupErrorMessage = "The offline timetable search could not be completed."
             }
         }
-    }
-
-    suspend fun loadTrainResults(query: String) {
-        try {
-            trainResults = timetableDb.dao().searchTrains(query)
-            lookupErrorMessage = null
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            trainResults = emptyList()
-            lookupErrorMessage = "The offline train database could not be searched."
-        }
-    }
-
-    fun performSearch() {
-        scope.launch { loadTrainResults(trainQuery.trim()) }
-    }
-
-    LaunchedEffect(trainQuery, activeTab) {
-        if (activeTab == 1) loadTrainResults(trainQuery.trim())
     }
 
     LazyColumn(
@@ -554,7 +534,7 @@ fun SearchScreen(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(
                                 onSearch = {
-                                    performSearch()
+                                    stationSearchViewModel.refreshTrainSearch()
                                     hideKeyboard()
                                 }
                             ),
@@ -564,7 +544,7 @@ fun SearchScreen(
                         )
                         Button(
                             onClick = {
-                                performSearch()
+                                stationSearchViewModel.refreshTrainSearch()
                                 hideKeyboard()
                             },
                             modifier = Modifier
@@ -707,7 +687,7 @@ fun SearchScreen(
         } else if (trainResults.isEmpty()) {
             item {
                 OfficialNtesEmptyState(
-                    message = lookupErrorMessage ?: if (trainQuery.isBlank()) {
+                    message = if (trainQuery.isBlank()) {
                         "No offline train records are available right now."
                     } else {
                         "No matching train was found in the offline database."
