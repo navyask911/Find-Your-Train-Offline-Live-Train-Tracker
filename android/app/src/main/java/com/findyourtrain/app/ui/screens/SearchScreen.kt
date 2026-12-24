@@ -1,6 +1,8 @@
 package com.findyourtrain.app.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -94,6 +96,7 @@ import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -124,6 +127,8 @@ fun SearchScreen(
     val activeTab by stationSearchViewModel.activeTab.collectAsState()
     var fromFocused by remember { mutableStateOf(false) }
     var toFocused by remember { mutableStateOf(false) }
+    var fromSuggestionsSettled by remember { mutableStateOf(false) }
+    var toSuggestionsSettled by remember { mutableStateOf(false) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var nearbyLoading by remember { mutableStateOf(false) }
     var nearbyStations by remember { mutableStateOf<List<NearbyStation>>(emptyList()) }
@@ -135,11 +140,55 @@ fun SearchScreen(
     var selectedDayBit by remember { mutableStateOf<Int?>(null) } // 1<<0 Mon .. 1<<6 Sun
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
     var hasPerformedRouteSearch by remember { mutableStateOf(false) }
+    var routeSearchLoading by remember { mutableStateOf(false) }
     var lookupErrorMessage by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
+
+    LaunchedEffect(fromQuery) {
+        fromSuggestionsSettled = false
+        if (fromQuery.trim().length >= 2) {
+            delay(300)
+            fromSuggestionsSettled = true
+        }
+    }
+    LaunchedEffect(toQuery) {
+        toSuggestionsSettled = false
+        if (toQuery.trim().length >= 2) {
+            delay(300)
+            toSuggestionsSettled = true
+        }
+    }
+
+    fun copyQueryAndOpenOfficialNtes(query: String) {
+        val currentQuery = query.trim()
+        if (currentQuery.isBlank()) return
+
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(
+                    context.getString(R.string.search_ntes_clip_label),
+                    currentQuery
+                )
+            )
+            Toast.makeText(
+                context,
+                R.string.search_ntes_query_copied,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        if (!ExternalBrowserLauncher.openOfficialNtes(context)) {
+            Toast.makeText(
+                context,
+                R.string.search_ntes_browser_unavailable,
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     suspend fun loadNearbyStations() {
         nearbyLoading = true
@@ -211,6 +260,9 @@ fun SearchScreen(
     val recentSearches by userDb.dao().observeRecentSearches().collectAsState(initial = emptyList())
     fun performRouteSearch() {
         collapseHero()
+        hasPerformedRouteSearch = false
+        routeResults = emptyList()
+        lookupErrorMessage = null
         val from = fromQuery.trim().uppercase()
         val to = toQuery.trim().uppercase()
         if (from.isBlank() || to.isBlank() || from == to) {
@@ -219,6 +271,7 @@ fun SearchScreen(
         }
         errorMsg = null
         hasPerformedRouteSearch = true
+        routeSearchLoading = true
         lookupErrorMessage = null
         scope.launch {
             try {
@@ -240,8 +293,31 @@ fun SearchScreen(
             } catch (_: Exception) {
                 routeResults = emptyList()
                 lookupErrorMessage = "The offline timetable search could not be completed."
+            } finally {
+                routeSearchLoading = false
             }
         }
+    }
+
+    val ntesFallbackQuery = when {
+        activeTab == 0 &&
+            fromSuggestionsSettled &&
+            fromQuery.trim().length >= 2 &&
+            fromSuggestions.isEmpty() -> fromQuery.trim()
+        activeTab == 0 &&
+            toSuggestionsSettled &&
+            toQuery.trim().length >= 2 &&
+            toSuggestions.isEmpty() -> toQuery.trim()
+        activeTab == 0 &&
+            hasPerformedRouteSearch &&
+            !routeSearchLoading &&
+            lookupErrorMessage == null &&
+            routeResults.isEmpty() &&
+            fromQuery.isNotBlank() &&
+            toQuery.isNotBlank() -> "${fromQuery.trim()} → ${toQuery.trim()}"
+        activeTab == 1 && trainQuery.isNotBlank() && trainResults.isEmpty() ->
+            trainQuery.trim()
+        else -> null
     }
 
     LazyColumn(
@@ -385,6 +461,7 @@ fun SearchScreen(
                             value = fromQuery,
                             onValueChange = {
                                 fromQuery = it
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(it)
                                 errorMsg = null
                             },
@@ -400,6 +477,7 @@ fun SearchScreen(
                         if (fromFocused && fromQuery.trim().length >= 2 && fromSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(fromSuggestions) { station ->
                                 fromQuery = station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(station.code)
                                 fromFocused = false
                                 errorMsg = null
@@ -414,6 +492,7 @@ fun SearchScreen(
                                     val tmp = fromQuery
                                     fromQuery = toQuery
                                     toQuery = tmp
+                                    hasPerformedRouteSearch = false
                                     stationSearchViewModel.updateFromQuery(fromQuery)
                                     stationSearchViewModel.updateToQuery(toQuery)
                                 }
@@ -425,6 +504,7 @@ fun SearchScreen(
                             value = toQuery,
                             onValueChange = {
                                 toQuery = it
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateToQuery(it)
                                 errorMsg = null
                             },
@@ -440,6 +520,7 @@ fun SearchScreen(
                         if (toFocused && toQuery.trim().length >= 2 && toSuggestions.isNotEmpty()) {
                             StationSuggestionDropdown(toSuggestions) { station ->
                                 toQuery = station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateToQuery(station.code)
                                 toFocused = false
                                 errorMsg = null
@@ -466,6 +547,7 @@ fun SearchScreen(
                         if (nearbyStations.isNotEmpty()) {
                             NearbyStationList(nearbyStations) { nearby ->
                                 fromQuery = nearby.station.code
+                                hasPerformedRouteSearch = false
                                 stationSearchViewModel.updateFromQuery(nearby.station.code)
                             }
                         }
@@ -561,6 +643,17 @@ fun SearchScreen(
             }
         }
 
+        val queryToCopy = ntesFallbackQuery
+        if (queryToCopy != null) {
+            item {
+                NtesNotFoundCard(
+                    onSearchOnNtes = {
+                        copyQueryAndOpenOfficialNtes(queryToCopy)
+                    }
+                )
+            }
+        }
+
         if (recentSearches.isNotEmpty()) {
             item {
                 Row(
@@ -616,11 +709,13 @@ fun SearchScreen(
         if (activeTab == 0) {
             if (visibleRouteResults.isEmpty()) {
                 item {
-                    if (hasPerformedRouteSearch) {
-                        OfficialNtesEmptyState(
-                            message = lookupErrorMessage ?: "No matching offline trains were found for this route."
+                    if (hasPerformedRouteSearch && lookupErrorMessage != null) {
+                        Text(
+                            text = lookupErrorMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    } else {
+                    } else if (!hasPerformedRouteSearch) {
                         Text(
                             text = "Tap Find Trains to query bundled offline schedules via SQLite FTS5.",
                             style = MaterialTheme.typography.bodySmall,
@@ -685,14 +780,14 @@ fun SearchScreen(
                 }
             }
         } else if (trainResults.isEmpty()) {
-            item {
-                OfficialNtesEmptyState(
-                    message = if (trainQuery.isBlank()) {
-                        "No offline train records are available right now."
-                    } else {
-                        "No matching train was found in the offline database."
-                    }
-                )
+            if (trainQuery.isBlank()) {
+                item {
+                    Text(
+                        text = "Enter a train number or name to search the offline timetable.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         } else {
             items(trainResults, key = { it.trainNo }) { train ->
@@ -858,27 +953,40 @@ private fun NearbyStationList(
 
 
 @Composable
-private fun OfficialNtesEmptyState(message: String) {
-    val context = LocalContext.current
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+private fun NtesNotFoundCard(
+    onSearchOnNtes: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
-        Button(
-            onClick = {
-                if (!ExternalBrowserLauncher.open(context, ExternalBrowserLauncher.OFFICIAL_NTES_URL)) {
-                    Toast.makeText(context, "No browser is available to open the NTES website.", Toast.LENGTH_LONG).show()
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Check on Official NTES")
+            Text(
+                text = stringResource(R.string.search_ntes_not_found_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.search_ntes_not_found_message),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(
+                onClick = onSearchOnNtes,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.search_ntes_button))
+            }
         }
     }
 }

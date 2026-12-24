@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">保存した旅程</string>
     <string name="live_track_no_train_selected">列車が選択されていません</string>
     <string name="live_track_search_train">列車を検索</string>
+    <string name="search_ntes_not_found_title">オフラインの検索結果がありません</string>
+    <string name="search_ntes_not_found_message">オフラインで一致する結果がありません。NTES公式照会ページを確認してください。</string>
+    <string name="search_ntes_button">公式NTESで検索</string>
+    <string name="search_ntes_query_copied">検索内容をコピーしました。NTES公式ページに貼り付けてください。</string>
+    <string name="search_ntes_clip_label">NTES検索内容</string>
+    <string name="search_ntes_browser_unavailable">NTES公式ページを開けるブラウザーがありません。</string>
 </resources>

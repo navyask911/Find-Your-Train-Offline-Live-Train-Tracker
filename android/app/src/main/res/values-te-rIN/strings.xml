@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">సేవ్ చేసిన ప్రయాణం</string>
     <string name="live_track_no_train_selected">రైలు ఎంపిక కాలేదు</string>
     <string name="live_track_search_train">రైలును వెతకండి</string>
+    <string name="search_ntes_not_found_title">ఆఫ్‌లైన్ ఫలితాలు కనబడలేదు</string>
+    <string name="search_ntes_not_found_message">ఆఫ్‌లైన్‌లో సరిపోలిక లేదు. అధికారిక NTES విచారణ పేజీని చూడండి.</string>
+    <string name="search_ntes_button">అధికారిక NTESలో వెతకండి</string>
+    <string name="search_ntes_query_copied">శోధన కాపీ అయింది. అధికారిక NTES పేజీలో అతికించండి.</string>
+    <string name="search_ntes_clip_label">NTES శోధన</string>
+    <string name="search_ntes_browser_unavailable">అధికారిక NTES పేజీని తెరవడానికి బ్రౌజర్ లేదు.</string>
 </resources>

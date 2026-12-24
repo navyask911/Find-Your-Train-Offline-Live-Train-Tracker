@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Gespeicherte Reise</string>
     <string name="live_track_no_train_selected">Kein Zug ausgewählt</string>
     <string name="live_track_search_train">Zug suchen</string>
+    <string name="search_ntes_not_found_title">Keine Offline-Ergebnisse gefunden</string>
+    <string name="search_ntes_not_found_message">Offline wurde kein Treffer gefunden. Prüfen Sie die offizielle NTES-Auskunft.</string>
+    <string name="search_ntes_button">Auf der offiziellen NTES-Seite suchen</string>
+    <string name="search_ntes_query_copied">Suchanfrage kopiert. Fügen Sie sie auf der offiziellen NTES-Seite ein.</string>
+    <string name="search_ntes_clip_label">NTES-Suchanfrage</string>
+    <string name="search_ntes_browser_unavailable">Keine Browser-App zum Öffnen der offiziellen NTES-Seite verfügbar.</string>
 </resources>

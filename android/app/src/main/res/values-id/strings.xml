@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Perjalanan tersimpan</string>
     <string name="live_track_no_train_selected">Belum ada kereta yang dipilih</string>
     <string name="live_track_search_train">Cari kereta</string>
+    <string name="search_ntes_not_found_title">Hasil offline tidak ditemukan</string>
+    <string name="search_ntes_not_found_message">Tidak ada kecocokan offline. Periksa halaman resmi NTES.</string>
+    <string name="search_ntes_button">Cari di NTES Resmi</string>
+    <string name="search_ntes_query_copied">Pencarian disalin. Tempelkan di halaman resmi NTES.</string>
+    <string name="search_ntes_clip_label">Kueri pencarian NTES</string>
+    <string name="search_ntes_browser_unavailable">Tidak ada aplikasi browser untuk membuka halaman resmi NTES.</string>
 </resources>

@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">সংরক্ষিত যাত্রা</string>
     <string name="live_track_no_train_selected">কোনো ট্রেন নির্বাচন করা হয়নি</string>
     <string name="live_track_search_train">ট্রেন খুঁজুন</string>
+    <string name="search_ntes_not_found_title">অফলাইনে কোনো ফলাফল পাওয়া যায়নি</string>
+    <string name="search_ntes_not_found_message">অফলাইনে কোনো মিল পাওয়া যায়নি। অফিসিয়াল NTES অনুসন্ধান পৃষ্ঠা দেখুন।</string>
+    <string name="search_ntes_button">অফিসিয়াল NTES-এ খুঁজুন</string>
+    <string name="search_ntes_query_copied">অনুসন্ধান কপি হয়েছে। অফিসিয়াল NTES পৃষ্ঠায় পেস্ট করুন।</string>
+    <string name="search_ntes_clip_label">NTES অনুসন্ধান</string>
+    <string name="search_ntes_browser_unavailable">অফিসিয়াল NTES পৃষ্ঠা খোলার জন্য কোনো ব্রাউজার নেই।</string>
 </resources>

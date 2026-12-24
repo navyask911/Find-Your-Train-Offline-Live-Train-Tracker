@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">رحلة محفوظة</string>
     <string name="live_track_no_train_selected">لم يتم اختيار قطار</string>
     <string name="live_track_search_train">ابحث عن قطار</string>
+    <string name="search_ntes_not_found_title">لم يتم العثور على نتائج دون اتصال</string>
+    <string name="search_ntes_not_found_message">لم نعثر على تطابق دون اتصال. راجع صفحة الاستعلام الرسمية لـ NTES.</string>
+    <string name="search_ntes_button">البحث على NTES الرسمي</string>
+    <string name="search_ntes_query_copied">تم نسخ البحث. الصقه في صفحة NTES الرسمية.</string>
+    <string name="search_ntes_clip_label">استعلام بحث NTES</string>
+    <string name="search_ntes_browser_unavailable">لا يتوفر متصفح لفتح صفحة NTES الرسمية.</string>
 </resources>

@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Viagem salva</string>
     <string name="live_track_no_train_selected">Nenhum trem selecionado</string>
     <string name="live_track_search_train">Pesquisar um trem</string>
+    <string name="search_ntes_not_found_title">Nenhum resultado offline encontrado</string>
+    <string name="search_ntes_not_found_message">Nenhuma correspondência offline. Consulte a página oficial de consulta NTES.</string>
+    <string name="search_ntes_button">Pesquisar no NTES oficial</string>
+    <string name="search_ntes_query_copied">Pesquisa copiada. Cole-a na página oficial do NTES.</string>
+    <string name="search_ntes_clip_label">Pesquisa NTES</string>
+    <string name="search_ntes_browser_unavailable">Não há navegador disponível para abrir a página oficial do NTES.</string>
 </resources>

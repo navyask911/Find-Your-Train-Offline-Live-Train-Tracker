@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">സംരക്ഷിച്ച യാത്ര</string>
     <string name="live_track_no_train_selected">ട്രെയിൻ തിരഞ്ഞെടുത്തിട്ടില്ല</string>
     <string name="live_track_search_train">ട്രെയിൻ തിരയുക</string>
+    <string name="search_ntes_not_found_title">ഓഫ്‌ലൈൻ ഫലങ്ങളൊന്നും കണ്ടെത്തിയില്ല</string>
+    <string name="search_ntes_not_found_message">ഓഫ്‌ലൈനിൽ പൊരുത്തം കണ്ടെത്തിയില്ല. ഔദ്യോഗിക NTES അന്വേഷണ പേജ് പരിശോധിക്കുക.</string>
+    <string name="search_ntes_button">ഔദ്യോഗിക NTES-ൽ തിരയുക</string>
+    <string name="search_ntes_query_copied">തിരയൽ പകർത്തി. ഔദ്യോഗിക NTES പേജിൽ ഒട്ടിക്കുക.</string>
+    <string name="search_ntes_clip_label">NTES തിരയൽ</string>
+    <string name="search_ntes_browser_unavailable">ഔദ്യോഗിക NTES പേജ് തുറക്കാൻ ബ്രൗസർ ലഭ്യമല്ല.</string>
 </resources>

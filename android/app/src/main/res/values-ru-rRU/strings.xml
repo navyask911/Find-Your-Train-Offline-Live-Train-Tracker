@@ -74,4 +74,10 @@
     <string name="chart_prepared_fallback_label">Сохранённая поездка</string>
     <string name="live_track_no_train_selected">Поезд не выбран</string>
     <string name="live_track_search_train">Найти поезд</string>
+    <string name="search_ntes_not_found_title">Офлайн-результаты не найдены</string>
+    <string name="search_ntes_not_found_message">Совпадений офлайн не найдено. Проверьте официальную страницу NTES.</string>
+    <string name="search_ntes_button">Искать на официальном NTES</string>
+    <string name="search_ntes_query_copied">Запрос скопирован. Вставьте его на официальной странице NTES.</string>
+    <string name="search_ntes_clip_label">Поисковый запрос NTES</string>
+    <string name="search_ntes_browser_unavailable">Нет браузера для открытия официальной страницы NTES.</string>
 </resources>
