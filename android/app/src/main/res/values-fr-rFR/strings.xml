@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">Dans le train ?</string>
+    <string name="inside_train_desc">N’utilisez le GPS que lorsque vous êtes à bord d’un train. Désactivé : suivi par antennes cellulaires uniquement, sans coordonnées GPS ; activé : les contrôles de voie ferrée et de vitesse restent appliqués.</string>
 </resources>

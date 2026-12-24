@@ -3,6 +3,7 @@ package com.findyourtrain.app.core.sync
 import android.content.Context
 import android.util.Log
 import androidx.room.withTransaction
+import com.findyourtrain.app.core.tracking.InsideTrainGate
 import com.findyourtrain.app.core.util.UserSettingsStore
 import com.findyourtrain.app.core.work.PingSyncScheduler
 import com.findyourtrain.app.data.pings.TrainPingDatabase
@@ -56,11 +57,20 @@ class TrainPingRepository(context: Context) {
         val mode = PingSyncMode.fromKey(UserSettingsStore(appContext).load().pingSyncMode)
         if (mode == PingSyncMode.OFF) return@withLock false
 
-        val rejection = TrainPingSanityPolicy.rejectionReason(
-            impliedSpeedKmh = impliedSpeedKmh,
+        val gpsCoordinates = InsideTrainGate.coordinatesOrNull(
             latitude = latitude,
             longitude = longitude,
-            corridorDistanceMeters = corridorDistanceMeters
+            insideTrainEnabled = UserSettingsStore(appContext).load().insideTrainEnabled
+        )
+        val uploadLatitude = gpsCoordinates?.latitude
+        val uploadLongitude = gpsCoordinates?.longitude
+        val uploadCorridorDistance = if (gpsCoordinates != null) corridorDistanceMeters else null
+
+        val rejection = TrainPingSanityPolicy.rejectionReason(
+            impliedSpeedKmh = impliedSpeedKmh,
+            latitude = uploadLatitude,
+            longitude = uploadLongitude,
+            corridorDistanceMeters = uploadCorridorDistance
         )
         if (rejection != null) {
             // Reject locally before updating admission state or inserting an outbox row.
@@ -81,8 +91,8 @@ class TrainPingRepository(context: Context) {
                     lac = lac,
                     mnc = mnc,
                     observedAtMs = observedAtMs,
-                    latitude = latitude,
-                    longitude = longitude,
+                    latitude = uploadLatitude,
+                    longitude = uploadLongitude,
                     verifiedSampleCount = verifiedSampleCount ?: 0,
                     driftVerification = driftVerification
                 ),
@@ -125,6 +135,7 @@ class TrainPingRepository(context: Context) {
     }
 
     suspend fun clearPending() = mutex.withLock { dao.clearOutbox() }
+    suspend fun stripPendingGpsCoordinates() = mutex.withLock { dao.stripGpsCoordinates() }
 
     private fun TrainPingObservationStateEntity.toAdmissionState() = PingAdmissionState(
         lastCid = lastCid,

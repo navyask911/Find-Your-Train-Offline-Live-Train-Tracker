@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">क्या आप ट्रेन में हैं?</string>
+    <string name="inside_train_desc">GPS का उपयोग केवल ट्रेन में यात्रा करते समय करें। बंद होने पर ट्रैकिंग केवल सेल टावर से होती है और GPS निर्देशांक एकत्र या अपलोड नहीं होते; चालू होने पर भी रेल कॉरिडोर और गति की जाँच लागू रहती है।</string>
 </resources>

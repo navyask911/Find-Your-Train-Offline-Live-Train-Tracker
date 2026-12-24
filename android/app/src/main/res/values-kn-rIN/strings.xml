@@ -61,4 +61,6 @@
     <string name="tracking_channel_name">Live Train Tracking</string>
     <string name="alarm_channel_name">Destination Alarms</string>
     <string name="pnr_reminder_channel_name">PNR Journey Reminders</string>
+    <string name="inside_train_label">ನೀವು ರೈಲಿನೊಳಗಿದ್ದೀರಾ?</string>
+    <string name="inside_train_desc">ರೈಲಿನಲ್ಲಿ ಪ್ರಯಾಣಿಸುವಾಗ ಮಾತ್ರ GPS ಬಳಸಿ. ಆಫ್ ಮಾಡಿದಾಗ ಸೆಲ್ ಟವರ್‌ಗಳ ಮೂಲಕ ಮಾತ್ರ ಟ್ರ್ಯಾಕಿಂಗ್ ನಡೆಯುತ್ತದೆ ಮತ್ತು GPS ನಿರ್ದೇಶಾಂಕಗಳನ್ನು ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ ಅಥವಾ ಅಪ್‌ಲೋಡ್ ಮಾಡುವುದಿಲ್ಲ; ಆನ್ ಮಾಡಿದರೂ ರೈಲು ಮಾರ್ಗ ಮತ್ತು ವೇಗ ಪರಿಶೀಲನೆಗಳು ಅನ್ವಯಿಸುತ್ತವೆ.</string>
 </resources>

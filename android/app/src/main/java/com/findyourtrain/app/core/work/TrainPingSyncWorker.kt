@@ -19,11 +19,13 @@ class TrainPingSyncWorker(
     override suspend fun doWork(): Result {
         val dao = TrainPingDatabase.getInstance(applicationContext).dao()
         return try {
-            val mode = PingSyncMode.fromKey(UserSettingsStore(applicationContext).load().pingSyncMode)
+            val settings = UserSettingsStore(applicationContext).load()
+            val mode = PingSyncMode.fromKey(settings.pingSyncMode)
             if (mode == PingSyncMode.OFF) {
                 dao.clearOutbox()
                 return Result.success()
             }
+            if (!settings.insideTrainEnabled) dao.stripGpsCoordinates()
 
             dao.deleteOlderThan(System.currentTimeMillis() - MAX_OUTBOX_AGE_MS)
             if (dao.outboxCount() == 0) return Result.success()
@@ -37,12 +39,15 @@ class TrainPingSyncWorker(
 
             // Bound each invocation; WorkManager reschedules remaining rows via retry.
             repeat(MAX_BATCHES_PER_RUN) {
-                if (PingSyncMode.fromKey(UserSettingsStore(applicationContext).load().pingSyncMode) ==
-                    PingSyncMode.OFF
-                ) {
+                val currentSettings = UserSettingsStore(applicationContext).load()
+                if (PingSyncMode.fromKey(currentSettings.pingSyncMode) == PingSyncMode.OFF) {
                     dao.clearOutbox()
                     return Result.success()
                 }
+                // A rider can switch GPS off while this worker is active. Scrub
+                // any still-queued fix before selecting the next upload batch.
+                if (!currentSettings.insideTrainEnabled) dao.stripGpsCoordinates()
+
                 val rows = dao.oldestBatch(TrainPingBatchCodec.MAX_ROWS_PER_BATCH)
                 if (rows.isEmpty()) return Result.success()
                 val batch = TrainPingBatchCodec.encode(rows)
