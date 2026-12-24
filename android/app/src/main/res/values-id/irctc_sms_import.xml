@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Impor pemesanan dari SMS IRCTC</string>
+    <string name="irctc_sms_import_hint">Tempel SMS pemesanan IRCTC Anda. PNR, nomor kereta, dan tanggal perjalanan diproses hanya di perangkat ini.</string>
+    <string name="irctc_sms_parse_save">Baca dan Simpan</string>
+    <string name="irctc_sms_invalid_pnr">PNR 10 digit yang valid tidak ditemukan. Periksa SMS yang ditempel lalu coba lagi.</string>
+    <string name="irctc_sms_saved">PNR disimpan di perangkat ini.</string>
+    <string name="irctc_sms_import_label">Pemesanan IRCTC</string>
+</resources>

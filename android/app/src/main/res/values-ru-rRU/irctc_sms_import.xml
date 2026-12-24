@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Импорт бронирования из SMS IRCTC</string>
+    <string name="irctc_sms_import_hint">Вставьте SMS о бронировании IRCTC. PNR, номер поезда и дата поездки обрабатываются только на этом устройстве.</string>
+    <string name="irctc_sms_parse_save">Распознать и сохранить</string>
+    <string name="irctc_sms_invalid_pnr">Не найден корректный 10-значный PNR. Проверьте вставленное SMS и повторите попытку.</string>
+    <string name="irctc_sms_saved">PNR сохранён на этом устройстве.</string>
+    <string name="irctc_sms_import_label">Бронирование IRCTC</string>
+</resources>

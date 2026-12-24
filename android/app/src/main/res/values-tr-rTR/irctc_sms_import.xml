@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS mesajından rezervasyon aktar</string>
+    <string name="irctc_sms_import_hint">IRCTC rezervasyon SMS mesajını yapıştırın. PNR, tren numarası ve yolculuk tarihi yalnızca bu cihazda işlenir.</string>
+    <string name="irctc_sms_parse_save">Ayrıştır ve Kaydet</string>
+    <string name="irctc_sms_invalid_pnr">Geçerli 10 haneli PNR bulunamadı. Yapıştırdığınız SMS mesajını kontrol edip tekrar deneyin.</string>
+    <string name="irctc_sms_saved">PNR bu cihaza kaydedildi.</string>
+    <string name="irctc_sms_import_label">IRCTC Rezervasyonu</string>
+</resources>

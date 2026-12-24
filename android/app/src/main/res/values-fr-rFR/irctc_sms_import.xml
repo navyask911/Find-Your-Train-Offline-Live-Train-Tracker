@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Importer une réservation depuis un SMS IRCTC</string>
+    <string name="irctc_sms_import_hint">Collez le SMS de réservation IRCTC. Le PNR, le numéro du train et la date du voyage sont analysés uniquement sur cet appareil.</string>
+    <string name="irctc_sms_parse_save">Analyser et enregistrer</string>
+    <string name="irctc_sms_invalid_pnr">Aucun PNR valide à 10 chiffres trouvé. Vérifiez le SMS collé et réessayez.</string>
+    <string name="irctc_sms_saved">PNR enregistré sur cet appareil.</string>
+    <string name="irctc_sms_import_label">Réservation IRCTC</string>
+</resources>

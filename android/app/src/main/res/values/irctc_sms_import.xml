@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Import booking from IRCTC SMS</string>
+    <string name="irctc_sms_import_hint">Paste your IRCTC booking SMS. The PNR, train number, and journey date are parsed only on this device.</string>
+    <string name="irctc_sms_parse_save">Parse &amp; Save</string>
+    <string name="irctc_sms_invalid_pnr">A valid 10-digit PNR was not found. Check the pasted SMS and try again.</string>
+    <string name="irctc_sms_saved">PNR saved on this device.</string>
+    <string name="irctc_sms_import_label">IRCTC Booking</string>
+</resources>

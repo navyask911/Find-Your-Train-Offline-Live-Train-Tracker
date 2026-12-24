@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS에서 예약 가져오기</string>
+    <string name="irctc_sms_import_hint">IRCTC 예약 SMS를 붙여 넣으세요. PNR, 열차 번호, 여행 날짜는 이 기기에서만 분석됩니다.</string>
+    <string name="irctc_sms_parse_save">분석 및 저장</string>
+    <string name="irctc_sms_invalid_pnr">유효한 10자리 PNR을 찾을 수 없습니다. 붙여 넣은 SMS를 확인하고 다시 시도하세요.</string>
+    <string name="irctc_sms_saved">PNR이 이 기기에 저장되었습니다.</string>
+    <string name="irctc_sms_import_label">IRCTC 예약</string>
+</resources>

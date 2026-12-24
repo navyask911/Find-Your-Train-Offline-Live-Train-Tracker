@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS से बुकिंग इंपोर्ट करें</string>
+    <string name="irctc_sms_import_hint">अपना IRCTC बुकिंग SMS पेस्ट करें। PNR, ट्रेन नंबर और यात्रा की तारीख केवल इसी डिवाइस पर पढ़े जाते हैं।</string>
+    <string name="irctc_sms_parse_save">पार्स करें और सेव करें</string>
+    <string name="irctc_sms_invalid_pnr">10 अंकों का मान्य PNR नहीं मिला। पेस्ट किए गए SMS की जाँच करके फिर कोशिश करें।</string>
+    <string name="irctc_sms_saved">PNR इसी डिवाइस पर सेव हो गया।</string>
+    <string name="irctc_sms_import_label">IRCTC बुकिंग</string>
+</resources>

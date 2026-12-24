@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">Boeking importeren uit IRCTC-sms</string>
+    <string name="irctc_sms_import_hint">Plak je IRCTC-boekings-sms. Het PNR, treinnummer en de reisdatum worden alleen op dit apparaat verwerkt.</string>
+    <string name="irctc_sms_parse_save">Parsen en opslaan</string>
+    <string name="irctc_sms_invalid_pnr">Geen geldig PNR van 10 cijfers gevonden. Controleer het geplakte sms-bericht en probeer het opnieuw.</string>
+    <string name="irctc_sms_saved">PNR is op dit apparaat opgeslagen.</string>
+    <string name="irctc_sms_import_label">IRCTC-boeking</string>
+</resources>

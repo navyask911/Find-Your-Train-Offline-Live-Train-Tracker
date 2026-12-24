@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS నుండి బుకింగ్‌ను దిగుమతి చేయండి</string>
+    <string name="irctc_sms_import_hint">మీ IRCTC బుకింగ్ SMS‌ను అతికించండి. PNR, రైలు నంబర్, ప్రయాణ తేదీ ఈ పరికరంలోనే విశ్లేషించబడతాయి.</string>
+    <string name="irctc_sms_parse_save">పార్స్ చేసి సేవ్ చేయండి</string>
+    <string name="irctc_sms_invalid_pnr">చెల్లుబాటు అయ్యే 10 అంకెల PNR కనుగొనబడలేదు. అతికించిన SMS‌ను తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="irctc_sms_saved">PNR ఈ పరికరంలో సేవ్ చేయబడింది.</string>
+    <string name="irctc_sms_import_label">IRCTC బుకింగ్</string>
+</resources>

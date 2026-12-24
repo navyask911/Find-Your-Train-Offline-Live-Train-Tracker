@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS-ൽ നിന്ന് ബുക്കിംഗ് ഇറക്കുമതി ചെയ്യുക</string>
+    <string name="irctc_sms_import_hint">നിങ്ങളുടെ IRCTC ബുക്കിംഗ് SMS ഒട്ടിക്കുക. PNR, ട്രെയിൻ നമ്പർ, യാത്രാ തീയതി എന്നിവ ഈ ഉപകരണത്തിൽ മാത്രം പരിശോധിക്കും.</string>
+    <string name="irctc_sms_parse_save">പാഴ്സ് ചെയ്ത് സേവ് ചെയ്യുക</string>
+    <string name="irctc_sms_invalid_pnr">സാധുവായ 10 അക്ക PNR കണ്ടെത്താനായില്ല. ഒട്ടിച്ച SMS പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="irctc_sms_saved">PNR ഈ ഉപകരണത്തിൽ സേവ് ചെയ്തു.</string>
+    <string name="irctc_sms_import_label">IRCTC ബുക്കിംഗ്</string>
+</resources>

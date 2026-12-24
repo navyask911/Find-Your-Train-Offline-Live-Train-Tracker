@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="irctc_sms_import_title">IRCTC SMS-இலிருந்து முன்பதிவை இறக்குமதி செய்க</string>
+    <string name="irctc_sms_import_hint">உங்கள் IRCTC முன்பதிவு SMS-ஐ ஒட்டவும். PNR, ரயில் எண் மற்றும் பயணத் தேதி இந்தச் சாதனத்தில் மட்டுமே பகுப்பாய்வு செய்யப்படும்.</string>
+    <string name="irctc_sms_parse_save">பகுத்து சேமிக்கவும்</string>
+    <string name="irctc_sms_invalid_pnr">சரியான 10 இலக்க PNR கிடைக்கவில்லை. ஒட்டிய SMS-ஐ சரிபார்த்து மீண்டும் முயற்சிக்கவும்.</string>
+    <string name="irctc_sms_saved">PNR இந்தச் சாதனத்தில் சேமிக்கப்பட்டது.</string>
+    <string name="irctc_sms_import_label">IRCTC முன்பதிவு</string>
+</resources>
