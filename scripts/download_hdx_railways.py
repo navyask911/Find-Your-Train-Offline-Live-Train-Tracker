@@ -132,7 +132,9 @@ def main() -> int:
         actual = download(item, target)
         record = {
             "category": category,
+            "resource_id": item.get("id"),
             "resource_name": item.get("name") or item.get("title"),
+            "resource_format": item.get("format"),
             "source_url": item.get("url"),
             "path": actual.name,
             "size_bytes": actual.stat().st_size,
@@ -143,6 +145,7 @@ def main() -> int:
 
     manifest = {
         "dataset": "HOTOSM India Railways via Humanitarian Data Exchange",
+        "dataset_id": "hotosm_ind_railways",
         "dataset_url": "https://data.humdata.org/dataset/hotosm_ind_railways",
         "license": "OpenStreetMap / HOT data via HDX, ODbL",
         "downloaded_at_utc": datetime.now(timezone.utc).isoformat(),
