@@ -1,0 +1,131 @@
+name: Timetable patch sync (manual skeleton)
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch_version:
+        description: Version label for the local timetable overlay
+        required: true
+        default: "1.0.0"
+        type: string
+      dataset:
+        description: Open-data source used to prepare the normalized patch bundle
+        required: true
+        default: datameet
+        type: choice
+        options:
+          - datameet
+          - osm-hdx
+          - indian-railways-open-data
+      execute_packaging:
+        description: Enable packaging only after a normalized source bundle and signing secret are configured
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  package-patch:
+    if: ${{ inputs.execute_packaging }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the manually selected source branch
+        uses: actions/checkout@v4
+
+      - name: Validate and version normalized open-data patch bundle
+        env:
+          PATCH_VERSION: ${{ inputs.patch_version }}
+          DATASET_SOURCE: ${{ inputs.dataset }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+
+          source_file = pathlib.Path("datasets/timetable-patches/patches.json")
+          if not source_file.is_file():
+              raise SystemExit(
+                  "Missing datasets/timetable-patches/patches.json. "
+                  "Prepare a reviewed normalized bundle from the selected open dataset first."
+              )
+
+          version = os.environ["PATCH_VERSION"].strip()
+          if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", version):
+              raise SystemExit("Invalid patch_version.")
+          source = os.environ["DATASET_SOURCE"]
+          document = json.loads(source_file.read_text(encoding="utf-8"))
+          rows = document.get("patches")
+          if not isinstance(rows, list) or len(rows) > 250000:
+              raise SystemExit("The source bundle must contain a patches array (max 250000 rows).")
+
+          seen = set()
+          for row in rows:
+              if not isinstance(row, dict):
+                  raise SystemExit("Every patch row must be an object.")
+              train_no = row.get("train_no")
+              stop_seq = row.get("stop_seq")
+              station_code = row.get("station_code")
+              if type(train_no) is not int or train_no <= 0:
+                  raise SystemExit("train_no must be a positive integer.")
+              if type(stop_seq) is not int or not 1 <= stop_seq <= 10000:
+                  raise SystemExit("stop_seq must be between 1 and 10000.")
+              if not isinstance(station_code, str) or not re.fullmatch(r"[A-Za-z0-9]{2,8}", station_code):
+                  raise SystemExit("station_code must be 2-8 alphanumeric characters.")
+              key = (train_no, stop_seq, station_code.upper())
+              if key in seen:
+                  raise SystemExit("Duplicate train/stop/station key.")
+              seen.add(key)
+
+              for field in ("arrival_min", "departure_min"):
+                  value = row.get(field)
+                  if value is not None and (type(value) is not int or not 0 <= value <= 2879):
+                      raise SystemExit(f"{field} must be an integer in 0..2879.")
+              hint = row.get("platform_hint")
+              if hint is not None and (not isinstance(hint, str) or not hint.strip() or len(hint.strip()) > 24):
+                  raise SystemExit("platform_hint must be a non-empty string of at most 24 characters.")
+              if not any(row.get(field) is not None for field in ("arrival_min", "departure_min", "platform_hint")):
+                  raise SystemExit("Each patch must override at least one value.")
+
+          output = {
+              "schema_version": 1,
+              "patch_version": version,
+              "source": source,
+              "patches": rows,
+          }
+          pathlib.Path("dist").mkdir(exist_ok=True)
+          output_file = pathlib.Path("dist/timetable_patches.json")
+          output_file.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          if output_file.stat().st_size > 8 * 1024 * 1024:
+              raise SystemExit("Generated timetable_patches.json exceeds the app's 8 MiB safety limit.")
+          PY
+
+      - name: Sign versioned patch with maintainer-provided key
+        env:
+          TIMETABLE_PATCH_SIGNING_PRIVATE_KEY: ${{ secrets.TIMETABLE_PATCH_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TIMETABLE_PATCH_SIGNING_PRIVATE_KEY" ]; then
+            echo "Set TIMETABLE_PATCH_SIGNING_PRIVATE_KEY before enabling packaging." >&2
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$TIMETABLE_PATCH_SIGNING_PRIVATE_KEY" > "$RUNNER_TEMP/timetable-patch-private.pem"
+          openssl pkey -in "$RUNNER_TEMP/timetable-patch-private.pem" -noout
+          openssl dgst -sha256 \
+            -sign "$RUNNER_TEMP/timetable-patch-private.pem" \
+            -out dist/timetable_patches.json.sig \
+            dist/timetable_patches.json
+          rm -f "$RUNNER_TEMP/timetable-patch-private.pem"
+
+      - name: Upload signed versioned overlay artifact (no repository push)
+        uses: actions/upload-artifact@v4
+        with:
+          name: timetable-patches-${{ inputs.patch_version }}
+          path: |
+            dist/timetable_patches.json
+            dist/timetable_patches.json.sig
+          if-no-files-found: error
+          retention-days: 7

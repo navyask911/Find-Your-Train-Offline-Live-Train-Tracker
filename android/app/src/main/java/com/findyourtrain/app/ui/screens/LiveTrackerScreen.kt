@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.geometry.Offset
+import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -86,6 +87,7 @@ import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
@@ -239,6 +241,9 @@ private fun LiveTrackerContent(
     onClearSelection: () -> Unit
 ) {
     val context = LocalContext.current
+    val timetablePatchOverlay = remember(context) {
+        TimetablePatchOverlay.load(File(context.filesDir, TimetablePatchOverlay.FILE_NAME))
+    }
     val scope = rememberCoroutineScope()
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
     val syncClient = remember(context) { SupabaseSyncClient() }
@@ -309,7 +314,7 @@ private fun LiveTrackerContent(
                 if (consensus != null) {
                     // Read the latest local platform before comparing; a Compose
                     // effect may hold a target captured before another refresh.
-                    val currentStops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                    val currentStops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
                     val currentTarget = currentStops.firstOrNull {
                         it.stationCode.equals(requestedTarget.stationCode, ignoreCase = true)
                     } ?: requestedTarget
@@ -352,7 +357,7 @@ private fun LiveTrackerContent(
                             lastVerifiedAt = consensus.lastReportedAtMs
                         )
                     )
-                    stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                    stops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
                 }
 
                 val stationPrefix = "$trainNo:${requestedTarget.stationCode}:"
@@ -400,7 +405,7 @@ private fun LiveTrackerContent(
                     isCompleted = false
                 )
             )
-            stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+            stops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
             trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127
             val rawLayout = timetableDb.dao().getCoachLayout(trainNo)?.composition
                 ?: "ENG,GEN,S1,S2,B1,A1,GEN"
@@ -1345,7 +1350,7 @@ private fun LiveTrackerContent(
                                             lastVerifiedAt = System.currentTimeMillis()
                                         )
                                     )
-                                    stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                                    stops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
                                     statusFeedback = "Community verified PF ${result.platformNo} for ${target.stationCode} (${result.count} reports)."
                                     pickerTarget = null
                                 } else {
@@ -1373,7 +1378,7 @@ private fun LiveTrackerContent(
                                             lastVerifiedAt = decision.lastVerifiedAt
                                         )
                                     )
-                                    stops = timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                                    stops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
                                     statusFeedback = "Saved PF ${decision.platformNo} locally for ${target.stationCode}."
                                 } else {
                                     val nextCount = priorPending + 1
