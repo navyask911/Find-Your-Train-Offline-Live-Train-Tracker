@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">अंतिम स्टेशन</string>
     <string name="stop_halt_pass_through">बिना रुके गुजरना</string>
     <string name="stop_halt_duration">%1$d मिनट ठहराव</string>
+    <string name="journey_progress_summary">%1$d%% पूरा · %2$d/%3$d स्टेशन · दिन %4$d</string>
+    <string name="journey_progress_distance">मार्ग की दूरी: %1$.1f किमी</string>
 </resources>

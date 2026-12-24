@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Ga cuối</string>
     <string name="stop_halt_pass_through">Đi qua không dừng</string>
     <string name="stop_halt_duration">Dừng %1$d phút</string>
+    <string name="journey_progress_summary">Đã hoàn thành %1$d%% · %2$d/%3$d điểm dừng · Ngày %4$d</string>
+    <string name="journey_progress_distance">Tổng quãng đường: %1$.1f km</string>
 </resources>

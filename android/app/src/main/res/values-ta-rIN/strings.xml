@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">இறுதி நிலையம்</string>
     <string name="stop_halt_pass_through">நிற்காமல் கடந்து செல்லும்</string>
     <string name="stop_halt_duration">%1$d நிமிட நிறுத்தம்</string>
+    <string name="journey_progress_summary">%1$d%% முடிந்தது · %2$d/%3$d நிறுத்தங்கள் · நாள் %4$d</string>
+    <string name="journey_progress_distance">பாதை தூரம்: %1$.1f கிமீ</string>
 </resources>

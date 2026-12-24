@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">Son istasyon</string>
     <string name="stop_halt_pass_through">Durmadan geçiş</string>
     <string name="stop_halt_duration">%1$d dk duraklama</string>
+    <string name="journey_progress_summary">%1$d%% tamamlandı · %2$d/%3$d durak · Gün %4$d</string>
+    <string name="journey_progress_distance">Rota mesafesi: %1$.1f km</string>
 </resources>

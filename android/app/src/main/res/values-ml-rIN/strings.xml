@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">അവസാന സ്റ്റേഷൻ</string>
     <string name="stop_halt_pass_through">നിർത്താതെ കടന്നുപോകുന്നു</string>
     <string name="stop_halt_duration">%1$d മിനിറ്റ് നിർത്തൽ</string>
+    <string name="journey_progress_summary">%1$d%% പൂർത്തിയായി · %2$d/%3$d സ്റ്റോപ്പുകൾ · ദിവസം %4$d</string>
+    <string name="journey_progress_distance">റൂട്ടിന്റെ ദൂരം: %1$.1f കി.മീ.</string>
 </resources>

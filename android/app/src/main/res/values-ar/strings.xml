@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">المحطة النهائية</string>
     <string name="stop_halt_pass_through">مرور فقط</string>
     <string name="stop_halt_duration">توقف %1$d دقيقة</string>
+    <string name="journey_progress_summary">مكتمل %1$d%% · %2$d/%3$d محطات · اليوم %4$d</string>
+    <string name="journey_progress_distance">مسافة المسار: %1$.1f كم</string>
 </resources>

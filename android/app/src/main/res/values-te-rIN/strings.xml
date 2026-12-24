@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">చివరి స్టేషన్</string>
     <string name="stop_halt_pass_through">ఆగకుండా వెళ్లడం</string>
     <string name="stop_halt_duration">%1$d నిమిషాల ఆగింపు</string>
+    <string name="journey_progress_summary">%1$d%% పూర్తయింది · %2$d/%3$d స్టాప్‌లు · రోజు %4$d</string>
+    <string name="journey_progress_distance">మార్గ దూరం: %1$.1f కి.మీ.</string>
 </resources>

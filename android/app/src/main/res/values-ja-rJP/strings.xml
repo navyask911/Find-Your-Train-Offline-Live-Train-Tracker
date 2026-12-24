@@ -100,4 +100,6 @@
     <string name="stop_halt_terminus">終着駅</string>
     <string name="stop_halt_pass_through">通過</string>
     <string name="stop_halt_duration">%1$d分停車</string>
+    <string name="journey_progress_summary">%1$d%% 完了 · %2$d/%3$d 駅 · %4$d日目</string>
+    <string name="journey_progress_distance">路線距離: %1$.1f km</string>
 </resources>
