@@ -31,11 +31,11 @@ class RailGeometryBundledAssetIntegrationTest {
             }
 
             val metadata = index.metadataJson
-            assertTrue(metadata.contains("\\"schema_version\\":2"))
-            assertTrue(metadata.contains("\\"generated_at\\":"))
-            assertTrue(metadata.contains("\\"source\\":"))
-            assertTrue(metadata.contains("\\"license\\":\\"ODbL\\""))
-            assertTrue(metadata.contains("\\"attribution\\":"))
+            assertTrue(metadata.contains("\"schema_version\":2"))
+            assertTrue(metadata.contains("\"generated_at\":"))
+            assertTrue(metadata.contains("\"source\":"))
+            assertTrue(metadata.contains("\"license\":\"ODbL\""))
+            assertTrue(metadata.contains("\"attribution\":"))
 
             // OpenStreetMap node 2669084978 is KSR Bengaluru City railway station
             // (railway=station, public_transport=station), not the nearby Majestic metro.
