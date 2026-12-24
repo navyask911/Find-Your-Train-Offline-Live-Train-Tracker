@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Arama kopyalandı. Resmî NTES sayfasına yapıştırın.</string>
     <string name="search_ntes_clip_label">NTES arama sorgusu</string>
     <string name="search_ntes_browser_unavailable">Resmî NTES sayfasını açacak tarayıcı uygulaması yok.</string>
+    <string name="learned_towers_title">Öğrenilen Baz İstasyonları</string>
+    <string name="learned_towers_count">Bu cihazda saklanan: %1$d</string>
+    <string name="learned_towers_last_learned">Son öğrenme: %1$s</string>
+    <string name="learned_towers_never">Hiçbir zaman</string>
+    <string name="auto_learn_towers_label">Yeni baz istasyonlarını otomatik öğren</string>
+    <string name="auto_learn_towers_desc">“Trende misiniz?” açıkken eksik hücresel baz istasyonlarını yerel olarak öğrenin. GPS koordinatları yalnızca demir yolu koridorunda güncel ve doğru konum varsa kaydedilir.</string>
+    <string name="learned_towers_clear">Temizle</string>
+    <string name="learned_towers_export">CSV dışa aktar</string>
+    <string name="learned_towers_exported">Öğrenilen baz istasyonları seçilen dosyaya aktarıldı.</string>
+    <string name="learned_towers_export_failed">Öğrenilen baz istasyonları dışa aktarılamadı.</string>
+    <string name="learned_towers_cleared">Öğrenilen baz istasyonları bu cihazdan silindi.</string>
 </resources>

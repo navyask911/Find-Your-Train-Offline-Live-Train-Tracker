@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">തിരയൽ പകർത്തി. ഔദ്യോഗിക NTES പേജിൽ ഒട്ടിക്കുക.</string>
     <string name="search_ntes_clip_label">NTES തിരയൽ</string>
     <string name="search_ntes_browser_unavailable">ഔദ്യോഗിക NTES പേജ് തുറക്കാൻ ബ്രൗസർ ലഭ്യമല്ല.</string>
+    <string name="learned_towers_title">പഠിച്ച ടവറുകൾ</string>
+    <string name="learned_towers_count">ഈ ഉപകരണത്തിൽ സൂക്ഷിച്ചത്: %1$d</string>
+    <string name="learned_towers_last_learned">അവസാനം പഠിച്ചത്: %1$s</string>
+    <string name="learned_towers_never">ഒരിക്കലുമില്ല</string>
+    <string name="auto_learn_towers_label">പുതിയ ടവറുകൾ സ്വയമേവ പഠിക്കുക</string>
+    <string name="auto_learn_towers_desc">“ട്രെയിനിനുള്ളിലാണോ?” ഓണായിരിക്കുമ്പോൾ ലഭ്യമല്ലാത്ത സെൽ ടവറുകൾ ഉപകരണത്തിൽ തന്നെ പഠിക്കുക. റെയിൽ കോറിഡോറിനുള്ളിലെ പുതുമയുള്ളതും കൃത്യവുമായ ലൊക്കേഷൻ ലഭിക്കുമ്പോൾ മാത്രമേ GPS കോർഡിനേറ്റുകൾ സൂക്ഷിക്കൂ.</string>
+    <string name="learned_towers_clear">മായ്ക്കുക</string>
+    <string name="learned_towers_export">CSV എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="learned_towers_exported">പഠിച്ച ടവറുകൾ തിരഞ്ഞെടുത്ത ഫയലിലേക്ക് എക്സ്പോർട്ട് ചെയ്തു.</string>
+    <string name="learned_towers_export_failed">പഠിച്ച ടവറുകൾ എക്സ്പോർട്ട് ചെയ്യാനായില്ല.</string>
+    <string name="learned_towers_cleared">ഈ ഉപകരണത്തിൽ നിന്ന് പഠിച്ച ടവറുകൾ മായ്ച്ചു.</string>
 </resources>

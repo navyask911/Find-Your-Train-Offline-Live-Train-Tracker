@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Запрос скопирован. Вставьте его на официальной странице NTES.</string>
     <string name="search_ntes_clip_label">Поисковый запрос NTES</string>
     <string name="search_ntes_browser_unavailable">Нет браузера для открытия официальной страницы NTES.</string>
+    <string name="learned_towers_title">Изученные вышки</string>
+    <string name="learned_towers_count">Сохранено на этом устройстве: %1$d</string>
+    <string name="learned_towers_last_learned">Последнее обучение: %1$s</string>
+    <string name="learned_towers_never">Никогда</string>
+    <string name="auto_learn_towers_label">Автоматически изучать новые вышки</string>
+    <string name="auto_learn_towers_desc">Когда включён режим «В поезде?», локально изучаются отсутствующие сотовые вышки. Координаты GPS сохраняются только при свежем и точном местоположении в железнодорожном коридоре.</string>
+    <string name="learned_towers_clear">Очистить</string>
+    <string name="learned_towers_export">Экспорт CSV</string>
+    <string name="learned_towers_exported">Изученные вышки экспортированы в выбранный файл.</string>
+    <string name="learned_towers_export_failed">Не удалось экспортировать изученные вышки.</string>
+    <string name="learned_towers_cleared">Изученные вышки удалены с этого устройства.</string>
 </resources>

@@ -164,6 +164,7 @@ class MainActivity : AppCompatActivity() {
                             settings = settings,
                             onSettingsChange = { updated ->
                                 val insideTrainChanged = settings.insideTrainEnabled != updated.insideTrainEnabled
+                                val autoLearnChanged = settings.autoLearnTowers != updated.autoLearnTowers
                                 settings = updated
                                 settingsStore.save(updated)
                                 if (insideTrainChanged && TelephonyTrackerService.state.value.isTracking) {
@@ -171,6 +172,14 @@ class MainActivity : AppCompatActivity() {
                                         TelephonyTrackerService.setInsideTrainIntent(
                                             applicationContext,
                                             updated.insideTrainEnabled
+                                        )
+                                    )
+                                }
+                                if (autoLearnChanged && TelephonyTrackerService.state.value.isTracking) {
+                                    applicationContext.startService(
+                                        TelephonyTrackerService.setAutoLearnTowersIntent(
+                                            applicationContext,
+                                            updated.autoLearnTowers && updated.insideTrainEnabled
                                         )
                                     )
                                 }

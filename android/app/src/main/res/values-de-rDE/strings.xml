@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Suchanfrage kopiert. Fügen Sie sie auf der offiziellen NTES-Seite ein.</string>
     <string name="search_ntes_clip_label">NTES-Suchanfrage</string>
     <string name="search_ntes_browser_unavailable">Keine Browser-App zum Öffnen der offiziellen NTES-Seite verfügbar.</string>
+    <string name="learned_towers_title">Gelernte Funkzellen</string>
+    <string name="learned_towers_count">Lokal auf diesem Gerät: %1$d</string>
+    <string name="learned_towers_last_learned">Zuletzt gelernt: %1$s</string>
+    <string name="learned_towers_never">Nie</string>
+    <string name="auto_learn_towers_label">Neue Funkzellen automatisch lernen</string>
+    <string name="auto_learn_towers_desc">Wenn „Im Zug?“ aktiviert ist, fehlende Funkzellen lokal lernen. GPS-Daten werden nur bei einer aktuellen, genauen Position im Bahnkorridor gespeichert.</string>
+    <string name="learned_towers_clear">Löschen</string>
+    <string name="learned_towers_export">CSV exportieren</string>
+    <string name="learned_towers_exported">Gelernte Funkzellen wurden in die ausgewählte Datei exportiert.</string>
+    <string name="learned_towers_export_failed">Gelernte Funkzellen konnten nicht exportiert werden.</string>
+    <string name="learned_towers_cleared">Gelernte Funkzellen wurden von diesem Gerät gelöscht.</string>
 </resources>

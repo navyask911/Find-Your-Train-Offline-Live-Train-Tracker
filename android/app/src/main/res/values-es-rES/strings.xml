@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Búsqueda copiada. Pégala en la página oficial de NTES.</string>
     <string name="search_ntes_clip_label">Búsqueda de NTES</string>
     <string name="search_ntes_browser_unavailable">No hay ningún navegador disponible para abrir la página oficial de NTES.</string>
+    <string name="learned_towers_title">Torres aprendidas</string>
+    <string name="learned_towers_count">Guardadas en este dispositivo: %1$d</string>
+    <string name="learned_towers_last_learned">Último aprendizaje: %1$s</string>
+    <string name="learned_towers_never">Nunca</string>
+    <string name="auto_learn_towers_label">Aprender torres nuevas automáticamente</string>
+    <string name="auto_learn_towers_desc">Cuando «¿Dentro del tren?» esté activado, aprende localmente las torres celulares que falten. Las coordenadas GPS solo se guardan con una ubicación reciente y precisa dentro del corredor ferroviario.</string>
+    <string name="learned_towers_clear">Borrar</string>
+    <string name="learned_towers_export">Exportar CSV</string>
+    <string name="learned_towers_exported">Las torres aprendidas se exportaron al archivo seleccionado.</string>
+    <string name="learned_towers_export_failed">No se pudieron exportar las torres aprendidas.</string>
+    <string name="learned_towers_cleared">Se borraron las torres aprendidas de este dispositivo.</string>
 </resources>

@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">தேடல் நகலெடுக்கப்பட்டது. அதிகாரப்பூர்வ NTES பக்கத்தில் ஒட்டவும்.</string>
     <string name="search_ntes_clip_label">NTES தேடல்</string>
     <string name="search_ntes_browser_unavailable">அதிகாரப்பூர்வ NTES பக்கத்தைத் திறக்க உலாவி இல்லை.</string>
+    <string name="learned_towers_title">கற்றுக்கொண்ட கோபுரங்கள்</string>
+    <string name="learned_towers_count">இந்தச் சாதனத்தில் சேமிக்கப்பட்டவை: %1$d</string>
+    <string name="learned_towers_last_learned">கடைசியாகக் கற்றது: %1$s</string>
+    <string name="learned_towers_never">ஒருபோதும் இல்லை</string>
+    <string name="auto_learn_towers_label">புதிய கோபுரங்களைத் தானாகக் கற்றுக்கொள்</string>
+    <string name="auto_learn_towers_desc">“ரயிலுக்குள்?” இயக்கப்பட்டிருக்கும்போது காணப்படாத செல் கோபுரங்களைச் சாதனத்திலேயே கற்றுக்கொள்ளுங்கள். ரயில் பாதை வரம்பிற்குள் அண்மைய மற்றும் துல்லியமான இடம் இருந்தால் மட்டுமே GPS ஆயத்தொலைவுகள் சேமிக்கப்படும்.</string>
+    <string name="learned_towers_clear">அழி</string>
+    <string name="learned_towers_export">CSV ஏற்றுமதி</string>
+    <string name="learned_towers_exported">கற்றுக்கொண்ட கோபுரங்கள் தேர்ந்தெடுத்த கோப்பிற்கு ஏற்றுமதி செய்யப்பட்டன.</string>
+    <string name="learned_towers_export_failed">கற்றுக்கொண்ட கோபுரங்களை ஏற்றுமதி செய்ய முடியவில்லை.</string>
+    <string name="learned_towers_cleared">இந்தச் சாதனத்திலிருந்து கற்றுக்கொண்ட கோபுரங்கள் அழிக்கப்பட்டன.</string>
 </resources>

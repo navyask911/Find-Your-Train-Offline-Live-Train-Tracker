@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">অনুসন্ধান কপি হয়েছে। অফিসিয়াল NTES পৃষ্ঠায় পেস্ট করুন।</string>
     <string name="search_ntes_clip_label">NTES অনুসন্ধান</string>
     <string name="search_ntes_browser_unavailable">অফিসিয়াল NTES পৃষ্ঠা খোলার জন্য কোনো ব্রাউজার নেই।</string>
+    <string name="learned_towers_title">শেখা টাওয়ার</string>
+    <string name="learned_towers_count">এই ডিভাইসে সংরক্ষিত: %1$d</string>
+    <string name="learned_towers_last_learned">সর্বশেষ শেখা: %1$s</string>
+    <string name="learned_towers_never">কখনও নয়</string>
+    <string name="auto_learn_towers_label">নতুন টাওয়ার স্বয়ংক্রিয়ভাবে শিখুন</string>
+    <string name="auto_learn_towers_desc">“Inside Train?” চালু থাকলে অনুপস্থিত সেল টাওয়ার স্থানীয়ভাবে শিখুন। GPS স্থানাঙ্ক কেবল রেল করিডরের মধ্যে নতুন ও নির্ভুল অবস্থান পেলে সংরক্ষিত হয়।</string>
+    <string name="learned_towers_clear">মুছুন</string>
+    <string name="learned_towers_export">CSV রপ্তানি</string>
+    <string name="learned_towers_exported">শেখা টাওয়ার নির্বাচিত ফাইলে রপ্তানি করা হয়েছে।</string>
+    <string name="learned_towers_export_failed">শেখা টাওয়ার রপ্তানি করা যায়নি।</string>
+    <string name="learned_towers_cleared">এই ডিভাইস থেকে শেখা টাওয়ার মুছে ফেলা হয়েছে।</string>
 </resources>

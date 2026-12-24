@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Đã sao chép nội dung tìm kiếm. Hãy dán vào trang NTES chính thức.</string>
     <string name="search_ntes_clip_label">Truy vấn tìm kiếm NTES</string>
     <string name="search_ntes_browser_unavailable">Không có ứng dụng trình duyệt để mở trang NTES chính thức.</string>
+    <string name="learned_towers_title">Trạm phát đã học</string>
+    <string name="learned_towers_count">Được lưu trên thiết bị này: %1$d</string>
+    <string name="learned_towers_last_learned">Lần học gần nhất: %1$s</string>
+    <string name="learned_towers_never">Chưa bao giờ</string>
+    <string name="auto_learn_towers_label">Tự động học trạm phát mới</string>
+    <string name="auto_learn_towers_desc">Khi bật “Đang trên tàu?”, hãy học cục bộ các trạm phát di động còn thiếu. Tọa độ GPS chỉ được lưu khi vị trí mới và chính xác nằm trong hành lang đường sắt.</string>
+    <string name="learned_towers_clear">Xóa</string>
+    <string name="learned_towers_export">Xuất CSV</string>
+    <string name="learned_towers_exported">Đã xuất các trạm phát đã học sang tệp được chọn.</string>
+    <string name="learned_towers_export_failed">Không thể xuất các trạm phát đã học.</string>
+    <string name="learned_towers_cleared">Đã xóa các trạm phát đã học khỏi thiết bị này.</string>
 </resources>

@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">已复制搜索内容。请粘贴到 NTES 官方页面。</string>
     <string name="search_ntes_clip_label">NTES 搜索内容</string>
     <string name="search_ntes_browser_unavailable">没有可用于打开 NTES 官方页面的浏览器应用</string>
+    <string name="learned_towers_title">已学习的基站</string>
+    <string name="learned_towers_count">存储在此设备上：%1$d</string>
+    <string name="learned_towers_last_learned">上次学习时间：%1$s</string>
+    <string name="learned_towers_never">从未</string>
+    <string name="auto_learn_towers_label">自动学习新基站</string>
+    <string name="auto_learn_towers_desc">开启“正在列车上？”时，在本机学习缺失的蜂窝基站。只有在铁路走廊内获得新鲜且准确的位置时，才会保存 GPS 坐标。</string>
+    <string name="learned_towers_clear">清除</string>
+    <string name="learned_towers_export">导出 CSV</string>
+    <string name="learned_towers_exported">已将已学习的基站导出到所选文件。</string>
+    <string name="learned_towers_export_failed">无法导出已学习的基站。</string>
+    <string name="learned_towers_cleared">已从此设备清除已学习的基站。</string>
 </resources>

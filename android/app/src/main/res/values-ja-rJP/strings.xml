@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">検索内容をコピーしました。NTES公式ページに貼り付けてください。</string>
     <string name="search_ntes_clip_label">NTES検索内容</string>
     <string name="search_ntes_browser_unavailable">NTES公式ページを開けるブラウザーがありません。</string>
+    <string name="learned_towers_title">学習済み基地局</string>
+    <string name="learned_towers_count">この端末に保存済み: %1$d</string>
+    <string name="learned_towers_last_learned">最終学習日時: %1$s</string>
+    <string name="learned_towers_never">なし</string>
+    <string name="auto_learn_towers_label">新しい基地局を自動学習</string>
+    <string name="auto_learn_towers_desc">「列車内ですか？」がオンの間、未登録の基地局を端末内で学習します。GPS座標は鉄道路線の範囲内で新しく正確な位置情報がある場合のみ保存されます。</string>
+    <string name="learned_towers_clear">消去</string>
+    <string name="learned_towers_export">CSVを書き出す</string>
+    <string name="learned_towers_exported">学習済み基地局を選択したファイルに書き出しました。</string>
+    <string name="learned_towers_export_failed">学習済み基地局を書き出せませんでした。</string>
+    <string name="learned_towers_cleared">この端末から学習済み基地局を消去しました。</string>
 </resources>

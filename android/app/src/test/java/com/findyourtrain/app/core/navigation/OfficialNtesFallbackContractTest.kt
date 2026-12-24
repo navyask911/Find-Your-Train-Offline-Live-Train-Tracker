@@ -33,7 +33,18 @@ class OfficialNtesFallbackContractTest {
             "search_ntes_button",
             "search_ntes_query_copied",
             "search_ntes_clip_label",
-            "search_ntes_browser_unavailable"
+            "search_ntes_browser_unavailable",
+            "learned_towers_title",
+            "learned_towers_count",
+            "learned_towers_last_learned",
+            "learned_towers_never",
+            "auto_learn_towers_label",
+            "auto_learn_towers_desc",
+            "learned_towers_clear",
+            "learned_towers_export",
+            "learned_towers_exported",
+            "learned_towers_export_failed",
+            "learned_towers_cleared"
         )
 
         folders.forEach { folder ->

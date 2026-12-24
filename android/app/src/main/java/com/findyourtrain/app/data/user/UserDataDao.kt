@@ -71,6 +71,57 @@ interface UserDataDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRecentSearch(entry: RecentSearchEntity)
 
+    @Query(
+        """
+        SELECT * FROM learned_towers
+        WHERE cell_id = :cellId AND lac = :lac AND mnc = :mnc AND mcc = :mcc
+        LIMIT 1
+        """
+    )
+    suspend fun getLearnedTower(cellId: Long, lac: Int, mnc: Int, mcc: Int): LearnedTowerEntity?
+
+    @Query(
+        """
+        INSERT INTO learned_towers (
+            cell_id, lac, mnc, mcc, lat, lon, accuracy_m,
+            first_seen_ms, last_seen_ms, seen_count
+        )
+        VALUES (
+            :cellId, :lac, :mnc, :mcc, :latitude, :longitude, :accuracyMeters,
+            :observedAtMs, :observedAtMs, :seenCount
+        )
+        ON CONFLICT(cell_id, lac, mnc, mcc) DO UPDATE SET
+            lat = COALESCE(excluded.lat, learned_towers.lat),
+            lon = COALESCE(excluded.lon, learned_towers.lon),
+            accuracy_m = COALESCE(excluded.accuracy_m, learned_towers.accuracy_m),
+            last_seen_ms = MAX(learned_towers.last_seen_ms, excluded.last_seen_ms),
+            seen_count = learned_towers.seen_count + excluded.seen_count
+        """
+    )
+    suspend fun upsertLearnedTower(
+        cellId: Long,
+        lac: Int,
+        mnc: Int,
+        mcc: Int,
+        latitude: Double?,
+        longitude: Double?,
+        accuracyMeters: Double?,
+        observedAtMs: Long,
+        seenCount: Int
+    )
+
+    @Query("SELECT COUNT(*) FROM learned_towers")
+    suspend fun getLearnedTowerCount(): Int
+
+    @Query("SELECT MAX(last_seen_ms) FROM learned_towers")
+    suspend fun getLastLearnedTowerTimestamp(): Long?
+
+    @Query("SELECT * FROM learned_towers ORDER BY last_seen_ms DESC, id DESC")
+    suspend fun getAllLearnedTowers(): List<LearnedTowerEntity>
+
+    @Query("DELETE FROM learned_towers")
+    suspend fun clearLearnedTowers()
+
     @Query("DELETE FROM saved_pnrs")
     suspend fun clearAllPnrs()
 

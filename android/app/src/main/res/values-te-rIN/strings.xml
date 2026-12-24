@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">శోధన కాపీ అయింది. అధికారిక NTES పేజీలో అతికించండి.</string>
     <string name="search_ntes_clip_label">NTES శోధన</string>
     <string name="search_ntes_browser_unavailable">అధికారిక NTES పేజీని తెరవడానికి బ్రౌజర్ లేదు.</string>
+    <string name="learned_towers_title">నేర్చుకున్న టవర్లు</string>
+    <string name="learned_towers_count">ఈ పరికరంలో నిల్వ చేసినవి: %1$d</string>
+    <string name="learned_towers_last_learned">చివరిగా నేర్చుకున్నది: %1$s</string>
+    <string name="learned_towers_never">ఎప్పుడూ లేదు</string>
+    <string name="auto_learn_towers_label">కొత్త టవర్లను ఆటోమేటిక్‌గా నేర్చుకోండి</string>
+    <string name="auto_learn_towers_desc">“రైలులో ఉన్నారా?” ఆన్‌లో ఉన్నప్పుడు లేని సెల్ టవర్లను పరికరంలోనే నేర్చుకోండి. రైలు కారిడార్‌లో తాజా మరియు ఖచ్చితమైన స్థానం ఉన్నప్పుడే GPS కోఆర్డినేట్లు సేవ్ అవుతాయి.</string>
+    <string name="learned_towers_clear">తొలగించు</string>
+    <string name="learned_towers_export">CSV ఎగుమతి</string>
+    <string name="learned_towers_exported">నేర్చుకున్న టవర్లు ఎంచుకున్న ఫైల్‌కు ఎగుమతి అయ్యాయి.</string>
+    <string name="learned_towers_export_failed">నేర్చుకున్న టవర్లను ఎగుమతి చేయలేకపోయాం.</string>
+    <string name="learned_towers_cleared">ఈ పరికరం నుంచి నేర్చుకున్న టవర్లు తొలగించబడ్డాయి.</string>
 </resources>

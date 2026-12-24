@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Recherche copiée. Collez-la sur la page officielle NTES.</string>
     <string name="search_ntes_clip_label">Recherche NTES</string>
     <string name="search_ntes_browser_unavailable">Aucun navigateur ne permet d’ouvrir la page officielle NTES.</string>
+    <string name="learned_towers_title">Antennes apprises</string>
+    <string name="learned_towers_count">Stockées sur cet appareil : %1$d</string>
+    <string name="learned_towers_last_learned">Dernier apprentissage : %1$s</string>
+    <string name="learned_towers_never">Jamais</string>
+    <string name="auto_learn_towers_label">Apprendre automatiquement les nouvelles antennes</string>
+    <string name="auto_learn_towers_desc">Lorsque « Dans le train ? » est activé, apprendre localement les antennes cellulaires manquantes. Les coordonnées GPS ne sont enregistrées qu’avec une position récente et précise dans le corridor ferroviaire.</string>
+    <string name="learned_towers_clear">Effacer</string>
+    <string name="learned_towers_export">Exporter en CSV</string>
+    <string name="learned_towers_exported">Les antennes apprises ont été exportées dans le fichier sélectionné.</string>
+    <string name="learned_towers_export_failed">Impossible d’exporter les antennes apprises.</string>
+    <string name="learned_towers_cleared">Les antennes apprises ont été effacées de cet appareil.</string>
 </resources>

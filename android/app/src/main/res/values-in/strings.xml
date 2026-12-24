@@ -80,4 +80,15 @@
     <string name="search_ntes_query_copied">Pencarian disalin. Tempelkan di halaman resmi NTES.</string>
     <string name="search_ntes_clip_label">Kueri pencarian NTES</string>
     <string name="search_ntes_browser_unavailable">Tidak ada aplikasi browser untuk membuka halaman resmi NTES.</string>
+    <string name="learned_towers_title">Menara yang Dipelajari</string>
+    <string name="learned_towers_count">Disimpan di perangkat ini: %1$d</string>
+    <string name="learned_towers_last_learned">Terakhir dipelajari: %1$s</string>
+    <string name="learned_towers_never">Belum pernah</string>
+    <string name="auto_learn_towers_label">Pelajari menara baru otomatis</string>
+    <string name="auto_learn_towers_desc">Saat “Di Dalam Kereta?” aktif, pelajari menara seluler yang belum dikenal secara lokal. Koordinat GPS hanya disimpan dengan lokasi yang baru dan akurat di koridor rel.</string>
+    <string name="learned_towers_clear">Hapus</string>
+    <string name="learned_towers_export">Ekspor CSV</string>
+    <string name="learned_towers_exported">Menara yang dipelajari telah diekspor ke file yang dipilih.</string>
+    <string name="learned_towers_export_failed">Tidak dapat mengekspor menara yang dipelajari.</string>
+    <string name="learned_towers_cleared">Menara yang dipelajari telah dihapus dari perangkat ini.</string>
 </resources>

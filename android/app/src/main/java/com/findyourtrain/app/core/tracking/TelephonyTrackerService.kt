@@ -21,10 +21,12 @@ import android.os.IBinder
 import android.os.Looper
 import android.telephony.CellIdentityGsm
 import android.telephony.CellIdentityLte
+import android.telephony.CellIdentityNr
 import android.telephony.CellIdentityWcdma
 import android.telephony.CellInfo
 import android.telephony.CellInfoGsm
 import android.telephony.CellInfoLte
+import android.telephony.CellInfoNr
 import android.telephony.CellInfoWcdma
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -46,6 +48,7 @@ import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
+import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -113,10 +116,15 @@ class TelephonyTrackerService : Service() {
     private lateinit var telephonyManager: TelephonyManager
     private lateinit var towersDb: TowersDatabase
     private lateinit var timetableDb: TimetableDatabase
+    private lateinit var userDataDb: UserDataDatabase
+    private lateinit var cellMatcher: CellMatcher
+    private lateinit var learnedTowerRecorder: LearnedTowerRecorder
     private lateinit var locationManager: LocationManager
     private var deadReckoningJob: Job? = null
     private var matureTowerVerificationJob: Job? = null
     private var matureTowerVerificationTimeoutJob: Job? = null
+    private var learnedTowerFlushJob: Job? = null
+    private var learnedTowerStopFlushJob: Job? = null
     private var telephonyCallback: TelephonyCallback? = null
     private var locationListener: LocationListener? = null
     private var routePoints: List<StationRoutePoint> = emptyList()
@@ -126,9 +134,11 @@ class TelephonyTrackerService : Service() {
     @Volatile private var lastCellMetadataTimestampMs: Long = 0L
     @Volatile private var shareLiveStatusEnabled: Boolean = false
     @Volatile private var insideTrainEnabled: Boolean = InsideTrainGate.DEFAULT_ENABLED
+    @Volatile private var autoLearnTowersEnabled: Boolean = false
     private var lastGpsLatitude: Double? = null
     private var lastGpsLongitude: Double? = null
     private var lastGpsCorridorDistanceMeters: Double? = null
+    private var lastGpsLocationForLearning: Location? = null
     private var lastGpsTimestampMs: Long = 0L
     @Volatile private var lastGpsSampleTimestampMs: Long = 0L
     @Volatile private var lastMatureTowerVerificationRequestedAtMs: Long = 0L
@@ -161,6 +171,7 @@ class TelephonyTrackerService : Service() {
         const val ACTION_MANUAL_REPORT = "com.findyourtrain.app.ACTION_MANUAL_REPORT"
         const val ACTION_SET_SHARE_LIVE_STATUS = "com.findyourtrain.app.ACTION_SET_SHARE_LIVE_STATUS"
         const val ACTION_SET_INSIDE_TRAIN = "com.findyourtrain.app.ACTION_SET_INSIDE_TRAIN"
+        const val ACTION_SET_AUTO_LEARN_TOWERS = "com.findyourtrain.app.ACTION_SET_AUTO_LEARN_TOWERS"
         const val ACTION_SET_DESTINATION_ALARM = "com.findyourtrain.app.ACTION_SET_DESTINATION_ALARM"
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
@@ -170,6 +181,7 @@ class TelephonyTrackerService : Service() {
         const val EXTRA_MANUAL_EVENT_TYPE = "extra_manual_event_type"
         const val EXTRA_SHARE_LIVE_STATUS = "extra_share_live_status"
         const val EXTRA_INSIDE_TRAIN_ENABLED = "extra_inside_train_enabled"
+        const val EXTRA_AUTO_LEARN_TOWERS_ENABLED = "extra_auto_learn_towers_enabled"
         const val EXTRA_ALARM_ARMED = "extra_alarm_armed"
         const val EXTRA_RESTORE_ALARM_SESSION = "extra_restore_alarm_session"
         const val EXTRA_ALARM_STATION_CODE = "extra_alarm_station_code"
@@ -217,6 +229,12 @@ class TelephonyTrackerService : Service() {
                 putExtra(EXTRA_INSIDE_TRAIN_ENABLED, enabled)
             }
 
+        fun setAutoLearnTowersIntent(context: Context, enabled: Boolean): Intent =
+            Intent(context, TelephonyTrackerService::class.java).apply {
+                action = ACTION_SET_AUTO_LEARN_TOWERS
+                putExtra(EXTRA_AUTO_LEARN_TOWERS_ENABLED, enabled)
+            }
+
         fun destinationAlarmIntent(
             context: Context,
             armed: Boolean,
@@ -241,8 +259,37 @@ class TelephonyTrackerService : Service() {
         telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         towersDb = TowersDatabase.getInstance(applicationContext)
         timetableDb = TimetableDatabase.getInstance(applicationContext)
+        userDataDb = UserDataDatabase.getInstance(applicationContext)
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         railGeometryAssetLoader = RailGeometryAssetLoader(applicationContext)
+        cellMatcher = CellMatcher(
+            bundledLookup = { cellId, lac, mnc -> towersDb.dao().lookupTower(cellId, lac, mnc) },
+            learnedLookup = { cellId, lac, mnc, mcc ->
+                userDataDb.dao().getLearnedTower(cellId, lac, mnc, mcc)
+            }
+        )
+        learnedTowerRecorder = LearnedTowerRecorder(
+            bundledTowerExists = { key ->
+                key.cellId in Int.MIN_VALUE.toLong()..Int.MAX_VALUE.toLong() &&
+                    towersDb.dao().lookupTower(key.cellId.toInt(), key.lac, key.mnc) != null
+            },
+            upsertLearnedTower = { tower ->
+                userDataDb.dao().upsertLearnedTower(
+                    cellId = tower.cellId,
+                    lac = tower.lac,
+                    mnc = tower.mnc,
+                    mcc = tower.mcc,
+                    latitude = tower.latitude,
+                    longitude = tower.longitude,
+                    accuracyMeters = tower.accuracyMeters,
+                    observedAtMs = tower.lastSeenMs,
+                    seenCount = tower.seenCount
+                )
+            },
+            matcherFor = { latitude, longitude ->
+                railGeometryAssetLoader.matcherFor(latitude, longitude)
+            }
+        )
         verifiedTowerCacheDb = VerifiedTowerCacheDatabase.getInstance(applicationContext)
         pingRepository = TrainPingRepository(applicationContext)
         createNotificationChannels()
@@ -309,15 +356,30 @@ class TelephonyTrackerService : Service() {
 
             ACTION_SET_INSIDE_TRAIN -> {
                 insideTrainEnabled = intent.getBooleanExtra(EXTRA_INSIDE_TRAIN_ENABLED, false)
+                autoLearnTowersEnabled = insideTrainEnabled &&
+                    UserSettingsStore(applicationContext).load().autoLearnTowers
                 if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) {
                     if (_state.value.isTracking) registerLocationListener()
+                    if (_state.value.isTracking && autoLearnTowersEnabled) startLearnedTowerBatchLoop()
                 } else {
                     stopGpsSampling()
                     clearGpsFixState()
+                    stopLearnedTowerBatchLoop(flushPending = true)
                     serviceScope.launch { pingRepository.stripPendingGpsCoordinates() }
                     if (_state.value.isTracking) updateState(isDeadReckoning = false, locationSource = "CELL-ID")
                 }
                 Log.i(TAG, "Inside Train GPS mode changed.")
+            }
+
+            ACTION_SET_AUTO_LEARN_TOWERS -> {
+                autoLearnTowersEnabled = insideTrainEnabled &&
+                    intent.getBooleanExtra(EXTRA_AUTO_LEARN_TOWERS_ENABLED, false)
+                if (_state.value.isTracking && autoLearnTowersEnabled) {
+                    startLearnedTowerBatchLoop()
+                } else {
+                    stopLearnedTowerBatchLoop(flushPending = true)
+                }
+                Log.i(TAG, "Local learned-tower recording preference changed.")
             }
 
             ACTION_SET_DESTINATION_ALARM -> {
@@ -350,7 +412,9 @@ class TelephonyTrackerService : Service() {
                 activeTrainNo = requestedTrainNo
                 _state.value = _state.value.copy(hasCheckedLocalCellCache = false)
                 shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)
-                insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
+                val localSettings = UserSettingsStore(applicationContext).load()
+                insideTrainEnabled = localSettings.insideTrainEnabled
+                autoLearnTowersEnabled = localSettings.autoLearnTowers && insideTrainEnabled
                 maxRouteKm = intent.getDoubleExtra(EXTRA_MAX_ROUTE_KM, 499.6)
 
                 val sessionKey = destinationAlarmPreferences.beginOrResumeSession(activeTrainNo)
@@ -453,11 +517,14 @@ class TelephonyTrackerService : Service() {
                     trainRunDays = timetableDb.dao().getTrainByNumber(activeTrainNo)?.runDays ?: 127
                     // GPS is sampled only after the user explicitly enables "Inside Train?".
                     if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) registerLocationListener()
+            if (autoLearnTowersEnabled && insideTrainEnabled) startLearnedTowerBatchLoop()
                     registerCellListener()
                     startMatureTowerVerificationLoop()
+                    if (autoLearnTowersEnabled && insideTrainEnabled) startLearnedTowerBatchLoop()
                 }
                 startDeadReckoningLoop()
                 updateState(isDeadReckoning = false, locationSource = "CELL-ID")
+                if (autoLearnTowersEnabled && insideTrainEnabled) startLearnedTowerBatchLoop()
             }
         }
         return START_STICKY
@@ -533,7 +600,9 @@ class TelephonyTrackerService : Service() {
         }
 
         shareLiveStatusEnabled = false
-        insideTrainEnabled = UserSettingsStore(applicationContext).load().insideTrainEnabled
+        val localSettings = UserSettingsStore(applicationContext).load()
+        insideTrainEnabled = localSettings.insideTrainEnabled
+        autoLearnTowersEnabled = localSettings.autoLearnTowers && insideTrainEnabled
         val hasLocationPermission =
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED ||
@@ -687,6 +756,7 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun handleGpsLocation(location: Location) {
+        lastGpsLocationForLearning = Location(location)
         val initialFix = InsideTrainGate.coordinatesOrNull(
             latitude = location.latitude,
             longitude = location.longitude,
@@ -907,6 +977,7 @@ class TelephonyTrackerService : Service() {
         lastGpsLatitude = null
         lastGpsLongitude = null
         lastGpsCorridorDistanceMeters = null
+        lastGpsLocationForLearning = null
         lastGpsTimestampMs = 0L
         lastGpsSampleTimestampMs = 0L
         lastLiveLocationTimestampMs = 0L
@@ -995,17 +1066,51 @@ class TelephonyTrackerService : Service() {
         lastCellMetadataTimestampMs = observedAtMs
 
         serviceScope.launch {
-            // LOCAL LOOKUP FIRST: neither RPC nor upload is performed before the
-            // bundled route map and dynamic verified-tower cache have been checked.
-            val routeTower = towersDb.dao().lookupTower(metadata.cid, metadata.lac, metadata.mnc)
+            // Bundled towers.db always wins; learned_towers is a local-only fallback.
+            val identity = LearnedTowerRecorder.identityFromCellInfo(registered)
+            val matchKey = identity?.let { CellMatcherKey(it.cellId, it.lac, it.mnc, it.mcc) }
+            val firstMatch = matchKey?.let { cellMatcher.match(it) }
+            val routeTower = (firstMatch as? CellMatcherResult.Bundled)?.tower
+                ?: if (matchKey == null) {
+                    towersDb.dao().lookupTower(metadata.cid, metadata.lac, metadata.mnc)
+                } else null
+            var learnedTower = (firstMatch as? CellMatcherResult.LocalLearned)?.tower
+
             val verifiedTower = verifiedTowerCacheDb.dao().lookup(
                 metadata.cid.toLong(), metadata.lac, metadata.mnc
             )
+            val isKnownRailHandoff = lastHandoffCellId != null &&
+                lastHandoffCellId != metadata.towerId &&
+                lastHandoffTower?.hasValidCoordinates == true &&
+                verifiedTower != null
+
+            // Only the opt-in foreground tracking session can record. Recorder writes
+            // directly to user_data.db and has no access to any network client.
+            if (insideTrainEnabled && autoLearnTowersEnabled && identity != null && routeTower == null) {
+                learnedTowerRecorder.record(
+                    cellInfo = registered,
+                    location = lastGpsLocationForLearning,
+                    insideTrainEnabled = insideTrainEnabled,
+                    knownRailHandoff = isKnownRailHandoff,
+                    nowMs = observedAtMs
+                )
+                learnedTower = userDataDb.dao().getLearnedTower(
+                    identity.cellId, identity.lac, identity.mnc, identity.mcc
+                )
+            }
+
+            val learnedTowerLocation = learnedTower?.let { tower ->
+                val latitude = tower.latitude
+                val longitude = tower.longitude
+                if (latitude != null && longitude != null) {
+                    TowerLocation(metadata.towerId, latitude, longitude)
+                } else null
+            }
             recordHandoffObservation(
                 cellId = metadata.towerId,
                 currentTower = verifiedTower?.let {
                     TowerLocation(metadata.towerId, it.latitude, it.longitude)
-                },
+                } ?: learnedTowerLocation,
                 observedAtMs = observedAtMs
             )
             _state.value = _state.value.copy(hasCheckedLocalCellCache = true)
@@ -1034,7 +1139,8 @@ class TelephonyTrackerService : Service() {
                     PingAdmissionPolicy.shouldSampleGps(verifiedTower.sampleCount, syncMode)
             if (shouldSampleGps) registerLocationListener() else stopGpsSampling()
 
-            if (shareLiveStatusEnabled) {
+            // Learned tower rows and their coordinates are never placed in the network outbox.
+            if (shareLiveStatusEnabled && learnedTower == null) {
                 val pingObservedAtMs = System.currentTimeMillis()
                 val metadataFresh = pingObservedAtMs - lastCellMetadataTimestampMs in 0L..90_000L
                 if (metadataFresh) {
@@ -1056,14 +1162,20 @@ class TelephonyTrackerService : Service() {
 
             // If the bundled route-offset map has no entry, a cached verified
             // coordinate can still be snapped to the local timetable route.
-            val cachedRouteMatch = if (routeTower == null && verifiedTower != null) {
+            val fallbackTowerLatitude = verifiedTower?.latitude ?: learnedTower?.latitude
+            val fallbackTowerLongitude = verifiedTower?.longitude ?: learnedTower?.longitude
+            val cachedRouteMatch = if (
+                routeTower == null && fallbackTowerLatitude != null && fallbackTowerLongitude != null
+            ) {
                 HybridLocationMatcher.snapToRoute(
-                    latitude = verifiedTower.latitude,
-                    longitude = verifiedTower.longitude,
+                    latitude = fallbackTowerLatitude,
+                    longitude = fallbackTowerLongitude,
                     route = routePoints
                 )
             } else null
-            if (routeTower == null && cachedRouteMatch == null && !gpsIsFresh) return@launch
+            if (routeTower == null && cachedRouteMatch == null && learnedTower == null && !gpsIsFresh) {
+                return@launch
+            }
 
             val now = System.currentTimeMillis()
             lastLiveLocationTimestampMs = now
@@ -1073,6 +1185,7 @@ class TelephonyTrackerService : Service() {
                     (lastKnownKm.coerceAtLeast(0.0) + routeTower.offsetKm).coerceIn(0.0, maxRouteKm)
                 cachedRouteMatch != null ->
                     cachedRouteMatch.routeDistanceKm.coerceIn(0.0, maxRouteKm)
+                learnedTower != null -> lastKnownKm.coerceIn(0.0, maxRouteKm)
                 else -> return@launch
             }
             if (!gpsIsFresh) lastKnownKm = resolvedKm
@@ -1107,7 +1220,11 @@ class TelephonyTrackerService : Service() {
             updateState(
                 isDeadReckoning = false,
                 overrideKm = resolvedKm,
-                locationSource = if (gpsIsFresh) "GPS" else "CELL-ID",
+                locationSource = when {
+                    learnedTower != null && routeTower == null -> "LOCAL_LEARNED"
+                    gpsIsFresh -> "GPS"
+                    else -> "CELL-ID"
+                },
                 nearestStationCode = if (gpsIsFresh) _state.value.nearestStationCode
                     else cachedRouteMatch?.nearestStationCode
             )
@@ -1321,6 +1438,8 @@ class TelephonyTrackerService : Service() {
     }
 
     private fun stopTracking(flushPendingSharing: Boolean = true) {
+        stopLearnedTowerBatchLoop(flushPending = true)
+        autoLearnTowersEnabled = false
         val hadSessionConsent = shareLiveStatusEnabled
         shareLiveStatusEnabled = false
         if (hadSessionConsent && flushPendingSharing &&
@@ -1329,6 +1448,7 @@ class TelephonyTrackerService : Service() {
             PingSyncScheduler.enqueue(applicationContext, urgent = true)
         }
         lastLiveLocationTimestampMs = 0L
+        lastGpsLocationForLearning = null
         lastGpsTimestampMs = 0L
         lastCellMetadata = null
         lastCellMetadataTimestampMs = 0L
@@ -1357,6 +1477,11 @@ class TelephonyTrackerService : Service() {
 
     override fun onDestroy() {
         stopTracking()
+        if (::learnedTowerRecorder.isInitialized) {
+            kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                learnedTowerStopFlushJob?.join()
+            }
+        }
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -1392,7 +1517,8 @@ class TelephonyTrackerService : Service() {
             get() = "$radioType:$mnc:$lac:$cid"
     }
 
-    private fun extractCellMetadata(info: CellInfo): CellMeta? = when (info) {
+    private fun extractCellMetadata(info: CellInfo): CellMeta? {
+        return when (info) {
         is CellInfoLte -> {
             val id = info.cellIdentity as CellIdentityLte
             val mnc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -1423,6 +1549,46 @@ class TelephonyTrackerService : Service() {
             if (id.cid == Int.MAX_VALUE || id.lac == Int.MAX_VALUE) null
             else CellMeta(id.cid, id.lac, mnc, info.cellSignalStrength.dbm, "GSM")
         }
-        else -> null
+        is CellInfoNr -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+            val id = info.cellIdentity as CellIdentityNr
+            val mnc = id.mncString?.toIntOrNull() ?: return null
+            if (id.nci == Long.MAX_VALUE || id.tac == Int.MAX_VALUE) null
+            else CellMeta(id.nci.toInt(), id.tac, mnc, info.cellSignalStrength.dbm, "NR")
+        }
+            else -> null
+        }
+    }
+
+    private fun startLearnedTowerBatchLoop() {
+        if (!::learnedTowerRecorder.isInitialized || !_state.value.isTracking) return
+        if (learnedTowerFlushJob?.isActive == true) return
+        learnedTowerFlushJob = serviceScope.launch {
+            learnedTowerStopFlushJob?.join()
+            while (_state.value.isTracking && insideTrainEnabled && autoLearnTowersEnabled) {
+                delay(LearnedTowerRecorder.BATCH_INTERVAL_MS)
+                val settings = UserSettingsStore(applicationContext).load()
+                if (!_state.value.isTracking || !insideTrainEnabled ||
+                    !settings.insideTrainEnabled || !settings.autoLearnTowers
+                ) break
+                learnedTowerRecorder.flushPending()
+            }
+        }
+    }
+
+    private fun stopLearnedTowerBatchLoop(flushPending: Boolean) {
+        learnedTowerFlushJob?.cancel()
+        learnedTowerFlushJob = null
+        if (!::learnedTowerRecorder.isInitialized) return
+        if (flushPending) {
+            if (learnedTowerStopFlushJob?.isActive != true) {
+                learnedTowerStopFlushJob = serviceScope.launch {
+                    learnedTowerRecorder.flushPending(force = true)
+                    learnedTowerRecorder.stop()
+                }
+            }
+        } else {
+            learnedTowerRecorder.stop()
+        }
     }
 }
