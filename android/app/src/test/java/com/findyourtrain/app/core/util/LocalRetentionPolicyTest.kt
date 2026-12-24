@@ -92,7 +92,8 @@ class LocalRetentionPolicyTest {
             items = entries,
             queryType = SearchEntry::queryType,
             queryValue = SearchEntry::queryValue,
-            searchedAtMs = SearchEntry::searchedAtMs
+            searchedAtMs = SearchEntry::searchedAtMs,
+            maxItems = 30
         )
 
         assertEquals(25, retained.size)

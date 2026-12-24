@@ -45,7 +45,7 @@ object LocalRetentionPolicy {
         searchedAtMs: (T) -> Long?,
         maxItems: Int = MAX_RECENT_SEARCHES
     ): List<T> {
-        val cap = if (maxItems < 0) MAX_RECENT_SEARCHES else maxItems
+        val cap = if (maxItems < 0) MAX_RECENT_SEARCHES else maxItems.coerceAtMost(MAX_RECENT_SEARCHES)
         if (cap == 0 || items.isEmpty()) return emptyList()
 
         val ordered = items.withIndex().sortedWith(
