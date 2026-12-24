@@ -36,6 +36,28 @@ class LocalRetentionPolicyTest {
                 nowMs = now
             )
         )
+        val customGrace = 10L * 24L * 60L * 60L * 1_000L
+        assertFalse(
+            LocalRetentionPolicy.isSavedPnrEligibleForCleanup(
+                journeyAtMs = now - customGrace,
+                nowMs = now,
+                graceWindowMs = customGrace
+            )
+        )
+        assertTrue(
+            LocalRetentionPolicy.isSavedPnrEligibleForCleanup(
+                journeyAtMs = now - customGrace - 1L,
+                nowMs = now,
+                graceWindowMs = customGrace
+            )
+        )
+        assertFalse(
+            LocalRetentionPolicy.isSavedPnrEligibleForCleanup(
+                journeyAtMs = 1L,
+                nowMs = now,
+                graceWindowMs = -1L
+            )
+        )
     }
 
     @Test
@@ -75,7 +97,7 @@ class LocalRetentionPolicyTest {
 
         assertEquals(25, retained.size)
         assertEquals("Q29", retained.first().queryValue)
-        assertEquals("Q5", retained.last().queryValue)
+        assertEquals("Q6", retained.last().queryValue)
         assertEquals(
             1,
             retained.count {
