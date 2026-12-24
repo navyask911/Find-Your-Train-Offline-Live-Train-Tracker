@@ -83,6 +83,67 @@ class OfficialNtesFallbackContractTest {
         )
     }
 
+    @Test
+    fun updatesNtesScreenUsesBareExternalActionViewHandoff() {
+        val screenSource = readProjectFile(
+            "android/app/src/main/java/com/findyourtrain/app/ui/screens/UpdatesAboutScreen.kt"
+        )
+        val browserSource = readProjectFile(
+            "android/app/src/main/java/com/findyourtrain/app/core/navigation/ExternalBrowserLauncher.kt"
+        )
+
+        assertTrue(
+            "Updates/NTES must use the dedicated external NTES launcher.",
+            screenSource.contains("ExternalBrowserLauncher.openOfficialNtes(context)")
+        )
+        assertFalse(
+            "Updates/NTES must not use the generic Custom Tabs launcher.",
+            screenSource.contains("ExternalBrowserLauncher.open(context")
+        )
+        assertTrue(
+            "The NTES destination must remain the exact bare landing URL.",
+            browserSource.contains("const val OFFICIAL_NTES_URL = \"https://enquiry.indianrail.gov.in/ntes/\"")
+        )
+        assertTrue(
+            "The fixed NTES launcher must use Intent.ACTION_VIEW.",
+            browserSource.contains("Intent(Intent.ACTION_VIEW, Uri.parse(OFFICIAL_NTES_URL))")
+        )
+        assertTrue(
+            "A missing external browser must be handled safely.",
+            browserSource.contains("catch (_: ActivityNotFoundException)")
+        )
+    }
+
+    @Test
+    fun updatesNtesScreenHasNoEmbeddedBrowserScrapingOrAdComponents() {
+        val screenSource = readProjectFile(
+            "android/app/src/main/java/com/findyourtrain/app/ui/screens/UpdatesAboutScreen.kt"
+        )
+        val forbiddenTokens = listOf(
+            "WebView",
+            "iframe",
+            "Jsoup",
+            "HtmlUnit",
+            "HttpURLConnection",
+            "OkHttpClient",
+            "AdBannerPlaceholder",
+            "AdPlacement",
+            "AdView",
+            "InterstitialAd",
+            "RewardedAd",
+            "NativeAd",
+            "MobileAds",
+            "AdMob"
+        )
+
+        forbiddenTokens.forEach { token ->
+            assertFalse(
+                "Updates/NTES screen must not contain $token.",
+                screenSource.contains(token, ignoreCase = true)
+            )
+        }
+    }
+
     private fun readProjectFile(relativePath: String): String =
         locateProjectFile(relativePath).readText()
 

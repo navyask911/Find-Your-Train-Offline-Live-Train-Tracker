@@ -72,7 +72,7 @@ private val USEFUL_LINKS = listOf(
 )
 
 private fun openOfficialNtes(context: Context) {
-    if (!ExternalBrowserLauncher.open(context, ExternalBrowserLauncher.OFFICIAL_NTES_URL)) {
+    if (!ExternalBrowserLauncher.openOfficialNtes(context)) {
         Toast.makeText(context, "No browser is available to open the NTES website.", Toast.LENGTH_LONG).show()
     }
 }
