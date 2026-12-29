@@ -21,40 +21,58 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
     steps:
-      - name: Validate secrets and create a synthetic gzip batch
+      - name: Submit, verify, and clean up one synthetic batch
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
           import gzip
           import json
+          import math
           import os
           import secrets
-          import tempfile
           import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
           import uuid
-          from pathlib import Path
 
-          expected_url = "https://iqkglamxzvjgjuntojgg.supabase.co"
           project_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-          if project_url != expected_url:
-              raise SystemExit("SUPABASE_URL must point to the Find Your Train project.")
           publishable = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+          service_role = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+          if project_url != "https://iqkglamxzvjgjuntojgg.supabase.co":
+              raise SystemExit("SUPABASE_URL must point to Find Your Train (iqkglamxzvjgjuntojgg).")
           if not publishable.startswith("sb_publishable_"):
               raise SystemExit(
-                  "Set SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) to this project's "
-                  "sb_publishable_ key. The deployed ingestion function does not accept a legacy JWT anon key."
+                  "Set SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY) to an sb_publishable_ key; "
+                  "the deployed Edge Function rejects legacy JWT anon keys."
               )
-          service_role = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
           if not service_role or service_role == publishable:
               raise SystemExit(
-                  "Set SUPABASE_SERVICE_ROLE_KEY as a separate repository secret; it is used only to remove this test's rows."
+                  "Set SUPABASE_SERVICE_ROLE_KEY separately; it is used only to delete this run's synthetic records."
               )
+
+          anon_headers = {"apikey": publishable}
+          cleanup_headers = {"apikey": service_role, "Prefer": "return=minimal"}
+          if not service_role.startswith("sb_secret_"):
+              cleanup_headers["Authorization"] = f"Bearer {service_role}"
+
+          def request(path, method="GET", headers=None, body=None):
+              req = urllib.request.Request(
+                  project_url + path,
+                  data=body,
+                  headers=headers or {},
+                  method=method,
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return response.status, response.read().decode("utf-8")
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read().decode("utf-8", errors="replace")
 
           batch_id = str(uuid.uuid4())
           train_no = str(90000 + secrets.randbelow(10000))
-          # Keep the synthetic CID inside JavaScript's safe-integer range and
-          # well outside normal cellular CID allocations.
+          # This CID is unique-looking but remains within JavaScript's safe integer range.
           cid = 8_000_000_000_000_000 + secrets.randbelow(500_000_000_000_000)
           lat, lon = 12.3456, 77.1234
           timestamp_ms = time.time_ns() // 1_000_000
@@ -70,181 +88,134 @@ jobs:
                   "p": [[round(lat * 10000), round(lon * 10000)]],
               }],
           }
-
-          compressed_path = Path(tempfile.gettempdir()) / "fytt-supabase-smoke-batch.json.gz"
-          compressed_path.write_bytes(
-              gzip.compress(
+          attempted = False
+          try:
+              compressed = gzip.compress(
                   json.dumps(payload, separators=(",", ":")).encode("utf-8"),
                   mtime=0,
               )
-          )
-          insert_path = Path(tempfile.gettempdir()) / "fytt-supabase-smoke-insert.json"
-          insert_path.write_text(json.dumps({
-              "train_no": train_no,
-              "cid": cid,
-              "lac": 2147483000,
-              "mnc": 999,
-              "lat": lat,
-              "lon": lon,
-              "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(timestamp_ms / 1000)),
-          }), encoding="utf-8")
+              attempted = True
+              status, body = request(
+                  "/functions/v1/submit-train-pings-batch",
+                  method="POST",
+                  headers={
+                      **anon_headers,
+                      "Content-Type": "application/json",
+                      "Content-Encoding": "gzip",
+                      "X-Ping-Rate-Limit-Token": secrets.token_hex(32),
+                  },
+                  body=compressed,
+              )
+              if not 200 <= status < 300:
+                  raise RuntimeError(f"Edge Function returned HTTP {status}: {body}")
+              result = json.loads(body)
+              if isinstance(result, list) and len(result) == 1:
+                  result = result[0]
+              if (
+                  not isinstance(result, dict)
+                  or result.get("batch_id") != batch_id
+                  or result.get("duplicate") is not False
+                  or result.get("accepted") != 1
+              ):
+                  raise RuntimeError(f"Unexpected batch response: {result}")
+              print("PASS: Edge Function accepted one gzipped synthetic row.")
 
-          values = {
-              "TEST_BATCH_ID": batch_id,
-              "TEST_TRAIN_NO": train_no,
-              "TEST_CID": str(cid),
-              "TEST_LAT": str(lat),
-              "TEST_LON": str(lon),
-              "TEST_GZIP_PATH": str(compressed_path),
-              "TEST_INSERT_PATH": str(insert_path),
-              "TEST_RATE_LIMIT_TOKEN": secrets.token_hex(32),
-          }
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env_file:
-              for key, value in values.items():
-                  env_file.write(f"{key}={value}\n")
+              query = urllib.parse.urlencode({
+                  "select": "lat,lon,created_at",
+                  "train_no": f"eq.{train_no}",
+              })
+              status, body = request(
+                  f"/rest/v1/train_pings?{query}",
+                  headers=anon_headers,
+              )
+              if status != 200:
+                  raise RuntimeError(f"Anonymous train_pings SELECT returned HTTP {status}: {body}")
+              rows = json.loads(body)
+              if not any(
+                  row.get("created_at")
+                  and row.get("lat") is not None
+                  and row.get("lon") is not None
+                  and math.isclose(float(row["lat"]), lat, abs_tol=1e-7)
+                  and math.isclose(float(row["lon"]), lon, abs_tol=1e-7)
+                  for row in rows
+              ):
+                  raise RuntimeError("The four-column anonymous SELECT did not return the synthetic coordinate.")
+              print("PASS: Anonymous SELECT returned the synthetic coordinate.")
 
-          print(f"Prepared one synthetic batch: train_no={train_no}, batch_id={batch_id}")
+              insert_body = json.dumps({
+                  "train_no": train_no,
+                  "cid": cid,
+                  "lac": 2147483000,
+                  "mnc": 999,
+                  "lat": lat,
+                  "lon": lon,
+                  "created_at": time.strftime(
+                      "%Y-%m-%dT%H:%M:%SZ", time.gmtime(timestamp_ms / 1000)
+                  ),
+              }).encode("utf-8")
+              status, body = request(
+                  "/rest/v1/train_pings",
+                  method="POST",
+                  headers={**anon_headers, "Content-Type": "application/json", "Prefer": "return=minimal"},
+                  body=insert_body,
+              )
+              if status not in (401, 403):
+                  raise RuntimeError(f"Anonymous train_pings INSERT should be denied; got HTTP {status}: {body}")
+              print(f"PASS: Anonymous INSERT rejected with HTTP {status}.")
+
+              query = urllib.parse.urlencode({"select": "cid", "limit": "1"})
+              status, body = request(
+                  f"/rest/v1/verified_towers?{query}",
+                  headers=anon_headers,
+              )
+              if status not in (401, 403):
+                  raise RuntimeError(f"Anonymous verified_towers SELECT should be denied; got HTTP {status}: {body}")
+              print(f"PASS: Anonymous verified_towers SELECT rejected with HTTP {status}.")
+          finally:
+              if attempted:
+                  # Restrict deletion to this random train number, CID, coordinate,
+                  # and batch UUID; service credentials never leave this step.
+                  ping_query = urllib.parse.urlencode({
+                      "train_no": f"eq.{train_no}",
+                      "cid": f"eq.{cid}",
+                      "lat": f"eq.{lat}",
+                      "lon": f"eq.{lon}",
+                  })
+                  receipt_query = urllib.parse.urlencode({"batch_id": f"eq.{batch_id}"})
+                  cleanup_errors = []
+                  for path in (
+                      f"/rest/v1/train_pings?{ping_query}",
+                      f"/rest/v1/train_ping_batch_receipts?{receipt_query}",
+                  ):
+                      status, body = request(
+                          path,
+                          method="DELETE",
+                          headers=cleanup_headers,
+                      )
+                      if not 200 <= status < 300:
+                          cleanup_errors.append(f"DELETE {path.split('?')[0]} returned HTTP {status}: {body}")
+
+                  if not cleanup_errors:
+                      ping_query = urllib.parse.urlencode({
+                          "select": "id",
+                          "train_no": f"eq.{train_no}",
+                          "cid": f"eq.{cid}",
+                          "lat": f"eq.{lat}",
+                          "lon": f"eq.{lon}",
+                      })
+                      receipt_query = urllib.parse.urlencode({
+                          "select": "batch_id",
+                          "batch_id": f"eq.{batch_id}",
+                      })
+                      for path in (
+                          f"/rest/v1/train_pings?{ping_query}",
+                          f"/rest/v1/train_ping_batch_receipts?{receipt_query}",
+                      ):
+                          status, body = request(path, headers=cleanup_headers)
+                          if status != 200 or json.loads(body):
+                              cleanup_errors.append(f"Cleanup verification failed for {path.split('?')[0]}.")
+
+                  if cleanup_errors:
+                      raise RuntimeError("; ".join(cleanup_errors))
+                  print("PASS: Removed and verified cleanup of only this run's synthetic row(s) and receipt.")
           PY
-
-      - name: Submit one gzipped synthetic batch through the Edge Function
-        shell: bash
-        run: |
-          set -euo pipefail
-          response="$RUNNER_TEMP/submit-response.json"
-          status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
-            --request POST "$SUPABASE_URL/functions/v1/submit-train-pings-batch" \
-            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            --header "Content-Type: application/json" \
-            --header "Content-Encoding: gzip" \
-            --header "X-Ping-Rate-Limit-Token: $TEST_RATE_LIMIT_TOKEN" \
-            --data-binary "@$TEST_GZIP_PATH")"
-
-          if [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
-            echo "Edge Function returned HTTP $status:"
-            cat "$response"
-            exit 1
-          fi
-
-          python - "$response" "$TEST_BATCH_ID" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          if isinstance(result, list) and len(result) == 1:
-              result = result[0]
-          if not isinstance(result, dict):
-              raise SystemExit("Unexpected Edge Function response.")
-          if result.get("batch_id") != sys.argv[2]:
-              raise SystemExit("The Edge Function response batch_id did not match the test batch.")
-          if result.get("duplicate") is not False or result.get("accepted") != 1:
-              raise SystemExit(f"The synthetic row was not accepted exactly once: {result}")
-          print("Edge Function accepted exactly one synthetic row.")
-          PY
-
-      - name: Verify the synthetic coordinate through anonymous REST SELECT
-        shell: bash
-        run: |
-          set -euo pipefail
-          response="$RUNNER_TEMP/train-pings-read.json"
-          status="$(curl --silent --show-error --output "$response" --write-out '%{http_code}' \
-            --get "$SUPABASE_URL/rest/v1/train_pings" \
-            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            --data-urlencode "select=lat,lon,created_at" \
-            --data-urlencode "train_no=eq.$TEST_TRAIN_NO")"
-
-          if [[ "$status" != "200" ]]; then
-            echo "Anonymous train_pings SELECT returned HTTP $status:"
-            cat "$response"
-            exit 1
-          fi
-
-          python - "$response" "$TEST_LAT" "$TEST_LON" <<'PY'
-          import json
-          import math
-          import sys
-          from pathlib import Path
-
-          rows = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          expected_lat, expected_lon = float(sys.argv[2]), float(sys.argv[3])
-          matched = any(
-              row.get("created_at")
-              and row.get("lat") is not None
-              and row.get("lon") is not None
-              and math.isclose(float(row["lat"]), expected_lat, abs_tol=1e-7)
-              and math.isclose(float(row["lon"]), expected_lon, abs_tol=1e-7)
-              for row in rows
-          )
-          if not matched:
-              raise SystemExit("The synthetic coordinate was not returned by the four-column anonymous SELECT.")
-          print("Anonymous SELECT returned the synthetic coordinate.")
-          PY
-
-      - name: Verify direct anonymous writes and verified-tower reads are denied
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          insert_response="$RUNNER_TEMP/anon-insert-response.txt"
-          insert_status="$(curl --silent --show-error --output "$insert_response" --write-out '%{http_code}' \
-            --request POST "$SUPABASE_URL/rest/v1/train_pings" \
-            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            --header "Content-Type: application/json" \
-            --header "Prefer: return=minimal" \
-            --data-binary "@$TEST_INSERT_PATH")"
-
-          case "$insert_status" in
-            401|403) echo "Anonymous INSERT rejected as expected (HTTP $insert_status)." ;;
-            *)
-              echo "Anonymous INSERT must be rejected with HTTP 401/403; received $insert_status:"
-              cat "$insert_response"
-              exit 1
-              ;;
-          esac
-
-          tower_response="$RUNNER_TEMP/anon-verified-towers-response.txt"
-          tower_status="$(curl --silent --show-error --output "$tower_response" --write-out '%{http_code}' \
-            --get "$SUPABASE_URL/rest/v1/verified_towers" \
-            --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            --data-urlencode "select=cid" \
-            --data-urlencode "limit=1")"
-
-          case "$tower_status" in
-            401|403) echo "Anonymous verified_towers SELECT rejected as expected (HTTP $tower_status)." ;;
-            *)
-              echo "Anonymous verified_towers SELECT must be rejected with HTTP 401/403; received $tower_status:"
-              cat "$tower_response"
-              exit 1
-              ;;
-          esac
-
-      - name: Remove only this run's synthetic ping rows and receipt
-        if: ${{ always() && env.TEST_BATCH_ID != '' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          # Legacy service_role JWTs need Authorization; modern sb_secret keys
-          # are API keys and must be sent only through apikey.
-          cleanup_headers=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY")
-          if [[ "$SUPABASE_SERVICE_ROLE_KEY" != sb_secret_* ]]; then
-            cleanup_headers+=(-H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
-          fi
-
-          ping_url="$SUPABASE_URL/rest/v1/train_pings?train_no=eq.$TEST_TRAIN_NO&cid=eq.$TEST_CID&lat=eq.$TEST_LAT&lon=eq.$TEST_LON"
-          receipt_url="$SUPABASE_URL/rest/v1/train_ping_batch_receipts?batch_id=eq.$TEST_BATCH_ID"
-
-          ping_status="$(curl --silent --show-error --output "$RUNNER_TEMP/delete-pings-response.txt" --write-out '%{http_code}' \
-            --request DELETE "$ping_url" "${cleanup_headers[@]}" \
-            --header "Prefer: return=minimal")"
-          receipt_status="$(curl --silent --show-error --output "$RUNNER_TEMP/delete-receipt-response.txt" --write-out '%{http_code}' \
-            --request DELETE "$receipt_url" "${cleanup_headers[@]}" \
-            --header "Prefer: return=minimal")"
-
-          if [[ ! "$ping_status" =~ ^2[0-9][0-9]$ || ! "$receipt_status" =~ ^2[0-9][0-9]$ ]]; then
-            echo "Synthetic cleanup failed (train_pings HTTP $ping_status, receipt HTTP $receipt_status)."
-            cat "$RUNNER_TEMP/delete-pings-response.txt" "$RUNNER_TEMP/delete-receipt-response.txt"
-            exit 1
-          fi
-
-          echo "Removed only the matching synthetic train_pings row(s) and this batch's receipt."
