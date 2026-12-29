@@ -2,6 +2,14 @@ name: Supabase Smoke Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-smoke-test.yml"
+  schedule:
+    - cron: "15 2 * * *"
 
 permissions:
   contents: read
