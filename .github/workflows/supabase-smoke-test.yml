@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: supabase-smoke-test-\${{ github.ref }}
+  group: supabase-smoke-test-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -16,9 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SUPABASE_URL: \${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: \${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
     steps:
       - name: Validate secrets and create a synthetic gzip batch
@@ -219,7 +219,7 @@ jobs:
           esac
 
       - name: Remove only this run's synthetic ping rows and receipt
-        if: \${{ always() && env.TEST_BATCH_ID != '' }}
+        if: ${{ always() && env.TEST_BATCH_ID != '' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -235,10 +235,10 @@ jobs:
           receipt_url="$SUPABASE_URL/rest/v1/train_ping_batch_receipts?batch_id=eq.$TEST_BATCH_ID"
 
           ping_status="$(curl --silent --show-error --output "$RUNNER_TEMP/delete-pings-response.txt" --write-out '%{http_code}' \
-            --request DELETE "$ping_url" "\${cleanup_headers[@]}" \
+            --request DELETE "$ping_url" "${cleanup_headers[@]}" \
             --header "Prefer: return=minimal")"
           receipt_status="$(curl --silent --show-error --output "$RUNNER_TEMP/delete-receipt-response.txt" --write-out '%{http_code}' \
-            --request DELETE "$receipt_url" "\${cleanup_headers[@]}" \
+            --request DELETE "$receipt_url" "${cleanup_headers[@]}" \
             --header "Prefer: return=minimal")"
 
           if [[ ! "$ping_status" =~ ^2[0-9][0-9]$ || ! "$receipt_status" =~ ^2[0-9][0-9]$ ]]; then
