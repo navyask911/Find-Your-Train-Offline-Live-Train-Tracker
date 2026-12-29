@@ -92,6 +92,5 @@ This policy may be revised when app behavior, data processing or applicable requ
 
 **Grievance & Compliance Officer**  
 **VibeSyncro Technologies Pvt Ltd**  
-**Email:** [INSERT A MONITORED PRIVACY / GRIEVANCE EMAIL ADDRESS BEFORE PUBLICATION]
+**Email:** admin@vibesyncro.com
 
-The email address above is a publication placeholder and must be replaced with a monitored contact address before the policy is submitted to Google Play.
