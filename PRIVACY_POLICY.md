@@ -56,7 +56,6 @@ The Android app declares these permissions:
 | `FOREGROUND_SERVICE` | Runs the user-started tracking foreground service. |
 | `FOREGROUND_SERVICE_LOCATION` | Declares the tracking service as a location-type foreground service. |
 | `POST_NOTIFICATIONS` | Ongoing tracking notification, destination alerts and local PNR reminders on Android 13 and later. |
-| `INTERNET` | HTTPS communication as described above. |
 
 Android may display runtime permission prompts. Location and notification features may be unavailable if you deny the corresponding permission or disable notifications in system settings.
 
