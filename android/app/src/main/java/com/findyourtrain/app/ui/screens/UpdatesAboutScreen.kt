@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -123,6 +124,7 @@ fun UpdatesAboutScreen(
     onOpenSettings: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val updater = remember { DatabaseUpdater(context) }
 
@@ -295,6 +297,9 @@ fun UpdatesAboutScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
+                        Text("Privacy Policy")
+                    }
                 }
             }
         }
@@ -305,7 +310,7 @@ fun UpdatesAboutScreen(
         AlertDialog(
             onDismissRequest = { showComplianceDialog = false },
             icon = { Icon(Icons.Default.Info, contentDescription = null) },
-            title = { Text("About official NTES links") },
+            title = { Text("About external NTES links") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("This app is privately maintained and is not affiliated with Indian Railways, IRCTC, or CRIS.")

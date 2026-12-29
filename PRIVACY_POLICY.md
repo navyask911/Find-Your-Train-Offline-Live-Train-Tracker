@@ -1,98 +1,96 @@
-# 🔒 Privacy Policy — Find Your Train
+# Privacy Policy — Find Your Train
 
-**Last updated:** 22 December 2026
+**Last updated:** 29 December 2026
 
-> **Proprietary notice:** © 2026 VibeSyncro Technologies Pvt Ltd. All rights reserved. Find Your Train is a privately maintained app. Find Your Train is not affiliated with, endorsed by, or an official app of Indian Railways, IRCTC, CRIS, or NTES.
+**Published policy URL:** https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/blob/main/PRIVACY_POLICY.md
 
-> **Indian Railways & NTES disclaimer:** All timetables, routes, station details, PNR handoffs, and estimated train locations are provided "as is" for informational convenience only. Users rely on railway data at their own sole risk. Always verify departures, platforms, delays, cancellations, and PNR status on official Indian Railways/NTES channels.
+© 2026 VibeSyncro Technologies Pvt Ltd. All rights reserved. Find Your Train is privately maintained and is not affiliated with, endorsed by, or an official app of Indian Railways, IRCTC, CRIS, or NTES.
+
+All timetables, routes, station details, PNR handoffs and estimated train locations are provided for informational convenience only. Always verify departures, platforms, delays, cancellations and PNR status through official Indian Railways channels.
 
 ## 1. Scope
 
-This policy describes the current Android release of Find Your Train. Personal journey records remain on the device. GPS and Cell-ID route matching is performed locally; only the limited live-status fields described below are transmitted when the rider explicitly opts in. Manual station and platform reports are separate, user-initiated submissions.
+This policy describes the Android app. Saved PNRs, saved trains and recent searches stay on the device. GPS and Cell-ID matching are performed locally. The app transmits limited live-status data only after a separate session opt-in, and sends manual station/platform reports only after the user taps the corresponding action.
 
-## 2. Data Storage Summary
+## 2. Data storage and transmission
 
-| Data | Local On-Device (`user_data.db`) | Supabase (Optional) | External Browser |
-|---|---|---|---|
-| Saved PNRs | Stored in `saved_pnrs`. The local reminder scheduler also records WorkManager scheduling metadata. | **Not sent.** No current Android call site sends a PNR to Supabase; the helper methods do not accept PNR data. | The app copies the PNR digits to the Android clipboard and opens the fixed official enquiry page. The user pastes and submits the PNR. |
-| Saved / active live trains | Train number and local journey-selection state are stored in `saved_live_trains`. | **Not sent.** Saved live-train records and their local history are never uploaded or remotely read. | Not opened or sent by this feature. |
-| Recent searches | Stored in `recent_searches`; the list can be cleared in the app. | **Not sent.** Recent searches are never supplied to the Supabase helper. | Not opened or sent by this feature. |
-| Crowdsourced live pings | No remote upload unless the rider explicitly enables **Share live status** for the current tracking session. | With consent, sends the selected train number and current CID/LAC/MNC; a recent GPS coordinate pair may also be included. Uploads are throttled. | Not used. |
-| Manual station reports | The Arrived/Departed tap updates local tracking progress. | The explicit tap sends train number, station code and event type. It does not send a PNR or a GPS coordinate. | Not used. |
-| Platform reports | The accepted platform consensus is stored in the local timetable database. | Platform taps submit train/station/platform plus a per-install, daily rotating SHA-256 pseudonym. Reads use `get_recent_platform_reports`, which returns only grouped counts and latest timestamps; it never returns `reporter_hash`. | Not used. |
-| Offline timetable & tower databases | Stored in separate app-private `timetable.db` and `towers.db` files, not in `user_data.db`. | Not sent. | Not used. |
-| PNR status lookup | The saved PNR remains in `saved_pnrs`; the app does not request or retrieve PNR status itself. | **No PNR data is sent.** | The user opens the official Indian Railways PNR page, pastes the copied number and submits it manually. |
-| NTES links | Shortcut labels and destinations are part of the app UI; no personal journey data is required to open them. | Not sent. | NTES opens in the user's external browser. |
+| Data | On-device use | Remote processing |
+|---|---|---|
+| Saved PNRs | Stored in app-private `user_data.db`; local reminder scheduling uses WorkManager. | Not sent to Find Your Train's Supabase project. A PNR can be copied to the clipboard when you choose Copy or an external enquiry handoff. You paste and submit it yourself in your browser. |
+| Saved/active trains and recent searches | Stored in `user_data.db`. | Not uploaded or remotely read by the app. |
+| Live train pings | Cell/GPS readings are first processed locally and held in a separate upload outbox. | Only after you enable **Share live status**, the app can send the selected train number, Cell IDs (CID/LAC/MNC), observation timestamps and, when available and enabled, a fresh GPS latitude/longitude pair. |
+| Arrived/Departed reports | Created only when you tap Arrived or Departed. | Sends the selected train number, station code and event label. It does not include GPS coordinates or a PNR. |
+| Platform reports | Created only when you select a platform. A random local salt is used to derive a daily rotating SHA-256 pseudonym. | Sends train number, station code, platform number and that daily pseudonym. The salt and hardware identifiers are not sent. Reads return aggregate platform counts and timestamps, not reporter hashes. |
+| Offline timetable/tower data | Stored in separate app-private databases. | Public database update downloads are fetched over HTTPS. Personal journey records are not part of those update bundles. |
 
-### Live-sharing consent
+The app does not send PNRs, Android ID, IMEI, phone numbers, call state, contacts, SMS content, saved train selections or recent search history to its Supabase project. The Android app does not include an analytics or crash-reporting SDK.
 
-Live status sharing is **off by default** and is not enabled by the legacy `share_live_status_default` preference. The rider must explicitly accept the in-app disclosure for each tracking session. Turning the control off stops subsequent live-ping uploads. Platform confirmations and Arrived/Departed reports are separate, explicit actions in their respective controls. A random local salt used to derive daily platform-report hashes is stored in app-private SharedPreferences, outside `user_data.db`; no Android ID, IMEI, phone number, account, or raw device identifier is sent.
+The live-ping Edge Function uses the caller IP address and a daily rotating per-install token for short-lived in-memory rate limiting. The function code does not persist either value for that rate-limit operation. Hosting providers may separately process connection metadata to operate and secure their services under their own privacy terms.
 
-## 3. Remote Reports and Data We Do Not Send
+## 3. Consent and controls
 
-This section describes remote collection and transmission. The app still stores saved PNRs, saved/active trains, recent searches and the local settings described above.
+Live sharing is off by default. You must accept the in-app **Share live status** disclosure for each tracking session before live pings can be queued. Turning the control off clears pending local pings and cancels pending upload work. It does not retract reports already accepted by the server.
 
-- Saved PNRs in `saved_pnrs`, saved/active trains in `saved_live_trains`, and recent searches in `recent_searches` remain in app-private on-device storage. They are never uploaded to Supabase.
-- The app does not transmit a PNR string to Supabase or append a PNR to the official enquiry URL.
-- The app can copy a saved PNR to the Android clipboard when the user taps **Copy** or requests the external enquiry handoff. For the handoff, the app opens the fixed official enquiry URL; the user then pastes and submits the PNR on the official railway website, which handles that submitted enquiry under its own terms.
-- Only after the rider explicitly enables **Share live status** for the current tracking session, the app may send the selected train number and current cell identifiers (CID, LAC and MNC). A recent GPS latitude/longitude pair is included only when available and fresh. Uploads are throttled and stop when the control is switched off.
-- Tapping **Arrived** or **Departed** sends the selected train number, station code and event type as a manual report. This does not send coordinates.
-- Tapping a platform option submits the train number, station code and selected platform with a daily rotating SHA-256 pseudonym derived from a random per-install local salt. The salt is not transmitted. The aggregate read RPC returns platform counts and timestamps only; clients never query or receive `reporter_hash`.
-- The current Android project does not include an analytics or Crashlytics SDK. PNR values are not sent to analytics or crash-reporting services by this app.
-- Personal journey databases are not included in the public timetable/tower database update process.
+The separate **Inside Train?** setting controls whether GPS sampling is allowed. When off, tracking uses Cell-ID and the offline timetable without adding GPS coordinates to live pings. Platform and Arrived/Departed reports are separate actions that you initiate.
 
-## 4. On-Device Location and Tracking
+## 4. Location and active tracking
 
-When tracking is used and the relevant Android permissions are granted, the app can read cellular information made available by Android and use device GPS location. It matches cell identifiers against the local `towers.db` dataset and uses the offline timetable to estimate train progress when a fresh location fix or cell match is unavailable.
+When you start a train-tracking session, Find Your Train runs a location-type foreground service and displays an ongoing notification with a **Stop** action. The active session can continue in the background while you switch apps or lock your screen; it continues until you tap Stop in the app or in that notification, or Android stops the service. The app does not request the `ACCESS_BACKGROUND_LOCATION` permission. Location permission is requested before tracking, and GPS sampling occurs only when **Inside Train?** is enabled.
 
-GPS and Cell-ID matching against local datasets are performed on the device. They are not uploaded unless the rider separately enables **Share live status** for that tracking session. When enabled, the app sends train number and current CID/LAC/MNC; a fresh GPS coordinate pair may be attached. Switching the control off stops subsequent uploads. A community position read is used only as an optional fallback and does not write local journey records to Supabase.
+Cell-ID and GPS matching against the bundled offline tower and timetable data is performed on-device. Neither the active train selection nor local PNR records are uploaded. Live ping transmission is governed separately by **Share live status** consent.
 
-## 5. PNR and NTES Hyperlinking Policy
+## 5. PNR and NTES handoff
 
-PNR and NTES handoffs use Android's external browser intent, `Intent.ACTION_VIEW`. The PNR handoff copies the supplied PNR digits to the clipboard and opens the fixed official PNR enquiry URL; it does not insert the PNR into that URL.
-
-The app does not embed official railway pages in an in-app WebView or iframe, scrape their HTML, automate captcha entry, or automate form submission. Users complete the official enquiry themselves in the external browser. The Updates/NTES screen contains no banner, interstitial, rewarded or promotional advertising.
+PNR and NTES pages open in your device's external browser using Android's `Intent.ACTION_VIEW`. For a PNR handoff, the app copies the digits to the clipboard and opens the fixed official enquiry page; you paste and submit the PNR yourself. The app does not embed railway pages in a WebView or iframe, scrape their content, automate captcha entry or submit railway forms.
 
 ## 6. Permissions
 
-The Android manifest declares the following permissions:
+The Android app declares these permissions:
 
-| Permission | Purpose in the app |
+| Permission | Purpose |
 |---|---|
-| `INTERNET` | Retrieves the public offline-database manifest and compressed database updates over HTTPS. PNR and NTES pages are opened separately by the external browser. |
-| `ACCESS_COARSE_LOCATION` | Supports approximate location permission and Android cellular-information access used for on-device tracking. |
-| `ACCESS_FINE_LOCATION` | Allows precise GPS location when granted; the fix is used for on-device train-position estimation. |
-| `ACCESS_BACKGROUND_LOCATION` | Supports location tracking while an enabled tracking session continues when the app is not in the foreground. |
-| `FOREGROUND_SERVICE` | Allows the tracking service to run as an Android foreground service. |
-| `FOREGROUND_SERVICE_LOCATION` | Declares the foreground service as a location-type service on Android versions that require it. |
-| `READ_PHONE_STATE` | Supports access to cellular information used for Cell-ID matching. The app does not use it to read call state or phone numbers. |
-| `POST_NOTIFICATIONS` | Allows tracking/destination alerts and locally scheduled PNR departure reminders to be shown. |
+| `INTERNET` | HTTPS database updates and optional remote reports/live pings. |
+| `ACCESS_COARSE_LOCATION` | Approximate location and Android cellular-information access for on-device tracking. |
+| `ACCESS_FINE_LOCATION` | GPS fixes for on-device train-position estimation when **Inside Train?** is enabled. |
+| `READ_PHONE_STATE` | CellInfo/Cell-ID updates. The app does not use it to read call state or phone numbers. |
+| `FOREGROUND_SERVICE` | Runs the user-started tracking foreground service. |
+| `FOREGROUND_SERVICE_LOCATION` | Declares the tracking service as a location-type foreground service. |
+| `POST_NOTIFICATIONS` | Ongoing tracking notification, destination alerts and local PNR reminders on Android 13 and later. |
 
-Permissions are subject to Android version behaviour and user choice. Location-based functions may be unavailable when permissions are denied or device location services are disabled.
+Android may display runtime permission prompts. Location and notification features may be unavailable if you deny the corresponding permission or disable notifications in system settings.
 
-## 7. Data Retention and Deletion
+## 7. Retention and deletion requests
 
-- Saved PNR entries can be deleted individually using the **Delete** action or cleared through the PNR history control in Settings.
-- Recent searches can be cleared from the Search screen.
-- Saved live trains can be marked complete or removed.
-- PNR journeys older than 48 hours appear in the local **Past Trips** view. This is a local archive view based on journey date, not a remote upload.
-- PNR departure reminders are scheduled locally with WorkManager. The PNR is not uploaded as part of the reminder.
-- Uninstalling the app removes its app-private databases and locally stored app data, subject to the device operating system's behaviour. Android Auto Backup is disabled in the manifest.
+The Supabase project applies the following configured raw-data retention periods:
 
-## 8. Security and Storage
+- **Live train pings:** raw `train_pings` rows are normally removed after 48 hours by the scheduled cleanup, once covered by the committed roll-up. A separate fail-safe removes any remaining raw ping rows older than 14 days if normal cleanup has not removed them. The derived `verified_towers` table contains aggregated Cell-ID/tower observations rather than individual train-ping records; the current schema does not configure a fixed automatic expiry for those aggregate rows.
+- **Arrived/Departed reports:** raw `manual_reports` rows are removed after 48 hours.
+- **Platform reports:** raw `platform_reports` rows, including their daily rotating pseudonymous reporter value, are removed after 30 days.
+- **Batch receipts:** technical idempotency receipts for accepted live-ping batches are removed after 30 days.
 
-Personal journey information is stored in the application's private storage using a standard Room/SQLite database named `user_data.db`. **This release does not implement SQLCipher or another app-level database encryption layer for that database.** The app keeps timetable and tower databases separate from personal records and disables Android Auto Backup through `android:allowBackup="false"`.
+These periods describe the configured database cleanup jobs. They are not a promise that derived aggregate tower rows or infrastructure connection logs are deleted on the same schedule.
 
-Database-update downloads use HTTPS and are checked against SHA-256 values from the release manifest before database replacement. No mobile application can guarantee absolute security on a rooted, compromised or otherwise insecure device.
+To request deletion of remote report data that may relate to your submission, email the Grievance & Compliance Officer using the address below. Use the subject **Find Your Train — Data Deletion Request** and include the report type, train number, station/platform where applicable, and approximate submission date/time so we can try to locate it. Do not include your PNR, password, phone number or other unnecessary personal information.
 
-## 9. Children's Privacy
+Reports are submitted without user accounts or direct personal identifiers. We will review requests and delete identifiable raw records that can still be located and are within our control. We may be unable to isolate a particular contribution after it has been aggregated, de-identified or automatically expired. Turning off live sharing deletes the not-yet-uploaded local ping queue, but cannot delete remote records already accepted; use the contact process above for those requests.
 
-Find Your Train is a general travel utility and is not specifically directed to children. Parents or guardians should supervise a child's use of device location permissions, clipboard features and external railway websites.
+Local saved PNRs can be deleted individually or cleared from Settings. Recent searches can be cleared from the Search screen. Saved live trains can be completed or removed. Uninstalling the app removes its app-private databases and local app data, subject to Android's normal device behavior. Android Auto Backup is disabled.
 
-## 10. Changes to This Policy
+## 8. Security
 
-This policy may be revised when the app, its data flows or applicable requirements change. The **Last updated** date at the top will be changed when a revised policy is published.
+Remote API and database-update connections use HTTPS. Downloaded update files are checked against SHA-256 values before database replacement. Personal journey information is stored in the app-private sandbox in standard Room/SQLite storage; this release does not add SQLCipher or another app-level database encryption layer. Android Auto Backup is disabled. No mobile app can guarantee absolute security on a rooted, compromised or otherwise insecure device.
 
-## 11. Contact
+## 9. Children's privacy
 
-Grievance & Compliance Officer — VibeSyncro Technologies Pvt Ltd
+Find Your Train is a general travel utility and is not specifically directed to children. Parents or guardians should supervise a child's use of location permissions, clipboard features and external railway websites.
+
+## 10. Changes
+
+This policy may be revised when app behavior, data processing or applicable requirements change. The date at the top will be updated when the policy is revised.
+
+## 11. Contact and grievances
+
+**Grievance & Compliance Officer**  
+**VibeSyncro Technologies Pvt Ltd**  
+**Email:** admin@vibesyncro.com
+
