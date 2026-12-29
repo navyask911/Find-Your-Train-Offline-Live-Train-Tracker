@@ -651,25 +651,46 @@ private fun LiveTrackerContent(
         }
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            statusFeedback = "Notification permission was denied. Tracking can still run, but notification alerts may be hidden."
+        }
+        startTrackingNow()
+    }
+
+    fun requestNotificationPermissionThenStart() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startTrackingNow()
+        }
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (locationProvider.hasLocationPermission()) {
-            startTrackingNow()
+            requestNotificationPermissionThenStart()
         } else {
             statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; offline timetable estimates can still be shown."
         }
     }
 
-    // Entering a train's live screen automatically requests the best on-device source.
-    // The service prioritizes GPS, Cell-ID, then the offline IST timetable; no local PNR data is involved.
+    // Entering a train's live screen follows the selected train with an active location
+    // foreground service. Ask for notification permission before starting that service.
     LaunchedEffect(trainNo, stops.size, trackingState.trainNo, trackingState.isTracking) {
         if (trainNo > 0 && stops.isNotEmpty() &&
             trackingState.trainNo != trainNo && autoStartAttemptedTrainNo != trainNo
         ) {
             autoStartAttemptedTrainNo = trainNo
             if (locationProvider.hasLocationPermission()) {
-                startTrackingNow()
+                requestNotificationPermissionThenStart()
             } else {
                 showLocationDisclosure = true
             }
@@ -893,7 +914,7 @@ private fun LiveTrackerContent(
                                 val hasLocationPermission =
                                     locationProvider.hasLocationPermission()
                                 if (hasLocationPermission) {
-                                    startTrackingNow()
+                                    requestNotificationPermissionThenStart()
                                 } else {
                                     showLocationDisclosure = true
                                 }
@@ -1538,6 +1559,7 @@ private fun LiveTrackerContent(
                 Text(
                     "Find Your Train first tries on-device GPS, then local Cell-ID matching against towers.db. " +
                         "If neither is fresh it uses the offline IST timetable. " +
+                        "After you start tracking, the active location foreground service can continue in the background while you are on a train, including when you switch apps or lock the screen, until you tap Stop in the app or the ongoing tracking notification. " +
                         "Android may also ask for Phone permission solely for Cell-ID updates; call state and phone numbers are not read. " +
                         "Saved PNRs and saved trains stay on this device. Live train/cell data is shared only when you separately enable Share live status."
                 )
