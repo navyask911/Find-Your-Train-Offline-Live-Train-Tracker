@@ -1,12 +1,17 @@
 package com.findyourtrain.app.ui.screens
 
+import android.Manifest
+import android.app.DatePickerDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.app.DatePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.IrctcSmsParser
 import com.findyourtrain.app.core.pnr.IrctcSmsParseResult
@@ -62,6 +68,28 @@ fun SavedPnrsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(
+                context,
+                "Notifications are disabled; scheduled PNR reminders may not appear.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    fun requestReminderNotificationPermission() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     val cutoff = System.currentTimeMillis() - UserDataDatabase.ARCHIVE_THRESHOLD_MS
 
     val activePnrs by userDb.dao().observeActivePnrs(cutoff).collectAsState(initial = emptyList())
@@ -230,6 +258,7 @@ fun SavedPnrsScreen(
                                                 label = savedLabel,
                                                 departureAtMs = departureAtMs
                                             )
+                                            requestReminderNotificationPermission()
                                             smsImportText = ""
                                             smsImportError = null
                                             smsImportMessage = context.getString(R.string.irctc_sms_saved)
@@ -467,6 +496,7 @@ fun SavedPnrsScreen(
                                 label = labelText.ifBlank { "Saved Trip" },
                                 departureAtMs = journeyMs
                             )
+                            requestReminderNotificationPermission()
                         }
                         showAddDialog = false
                     }
