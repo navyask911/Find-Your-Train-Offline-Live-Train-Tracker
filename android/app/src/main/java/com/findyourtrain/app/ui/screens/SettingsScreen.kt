@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +74,8 @@ import com.findyourtrain.app.core.util.LocaleHelper
 import com.findyourtrain.app.core.util.UserSettingsData
 import com.findyourtrain.app.ui.theme.SignalGreen
 import com.findyourtrain.app.ui.theme.ThemeMode
+
+internal const val PRIVACY_POLICY_URL = "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/blob/main/PRIVACY_POLICY.md"
 
 private data class AlarmPreset(val label: String, val mode: String, val threshold: Int)
 
@@ -96,6 +99,7 @@ fun SettingsDialog(
     var localeMenuExpanded by remember { mutableStateOf(false) }
     var feedback by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val learnedTowerDao = remember(context) { UserDataDatabase.getInstance(context).dao() }
     var learnedTowerCount by remember { mutableStateOf(0) }
@@ -642,6 +646,9 @@ fun SettingsDialog(
                             Spacer(modifier = Modifier.padding(2.dp))
                             Text(stringResource(R.string.clear_pnr_btn), maxLines = 1)
                         }
+                    }
+                    TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
+                        Text("Privacy Policy")
                     }
                     if (feedback != null) {
                         Text(
