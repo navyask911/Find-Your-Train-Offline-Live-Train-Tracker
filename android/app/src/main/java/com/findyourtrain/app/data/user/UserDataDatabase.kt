@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SavedPnrEntity::class,
         RecentSearchEntity::class,
         SavedLiveTrainEntity::class,
-        LearnedTowerEntity::class
+        LearnedTowerEntity::class,
+        TrainObservationEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class UserDataDatabase : RoomDatabase() {
@@ -76,6 +77,39 @@ abstract class UserDataDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS train_observations (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        train_no INTEGER NOT NULL,
+                        station_code TEXT NOT NULL,
+                        stop_sequence INTEGER NOT NULL,
+                        observed_arrival_ms INTEGER,
+                        observed_departure_ms INTEGER,
+                        source TEXT NOT NULL,
+                        confidence_score REAL NOT NULL,
+                        recorded_at_ms INTEGER NOT NULL,
+                        days_of_run INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_train_observations_stop " +
+                        "ON train_observations(train_no, station_code, stop_sequence)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS idx_train_observations_days " +
+                        "ON train_observations(train_no, days_of_run)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS idx_train_observations_recorded " +
+                        "ON train_observations(recorded_at_ms)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: UserDataDatabase? = null
 
@@ -86,7 +120,7 @@ abstract class UserDataDatabase : RoomDatabase() {
                     UserDataDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

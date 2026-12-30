@@ -54,15 +54,46 @@ interface TimetableDao {
     @Query("SELECT * FROM stations ORDER BY name ASC")
     suspend fun getAllStations(): List<StationEntity>
 
-    @Query("SELECT * FROM trains ORDER BY train_no ASC")
+    @Query(
+        """
+        SELECT t.* FROM trains t
+        WHERE NOT EXISTS (
+            SELECT 1 FROM train_aliases hidden
+            WHERE hidden.alias_train_no = t.train_no
+        )
+        ORDER BY t.train_no ASC
+        """
+    )
     suspend fun getAllTrains(): List<TrainEntity>
 
     @Query(
         """
-        SELECT * FROM trains
-        WHERE CAST(train_no AS TEXT) LIKE '%' || :query || '%'
-           OR LOWER(name) LIKE '%' || LOWER(:query) || '%'
-        ORDER BY train_no ASC
+        SELECT t.* FROM trains t
+        WHERE NOT EXISTS (
+                SELECT 1 FROM train_aliases hidden
+                WHERE hidden.alias_train_no = t.train_no
+            )
+          AND (
+                CAST(t.train_no AS TEXT) LIKE '%' || :query || '%'
+                OR LOWER(t.name) LIKE '%' || LOWER(:query) || '%'
+                OR EXISTS (
+                    SELECT 1 FROM train_aliases a
+                    WHERE a.canonical_train_no = t.train_no
+                      AND CAST(a.alias_train_no AS TEXT) LIKE '%' || :query || '%'
+                )
+            )
+        ORDER BY
+            CASE
+                WHEN CAST(t.train_no AS TEXT) = :query THEN 0
+                WHEN EXISTS (
+                    SELECT 1 FROM train_aliases a
+                    WHERE a.canonical_train_no = t.train_no
+                      AND CAST(a.alias_train_no AS TEXT) = :query
+                ) THEN 1
+                WHEN CAST(t.train_no AS TEXT) LIKE :query || '%' THEN 2
+                ELSE 3
+            END,
+            t.train_no ASC
         LIMIT 30
         """
     )
@@ -89,6 +120,10 @@ interface TimetableDao {
         WHERE UPPER(s_from.code) = UPPER(:fromCode)
           AND UPPER(s_to.code) = UPPER(:toCode)
           AND sch_from.stop_seq < sch_to.stop_seq
+          AND NOT EXISTS (
+              SELECT 1 FROM train_aliases hidden
+              WHERE hidden.alias_train_no = t.train_no
+          )
         ORDER BY (sch_from.departure_min % 1440) ASC
         """
     )
@@ -114,7 +149,10 @@ interface TimetableDao {
         JOIN stations st ON st.id = sch.station_id
         LEFT JOIN platform_data pd
             ON pd.train_no = sch.train_no AND pd.station_code = st.code
-        WHERE sch.train_no = :trainNo
+        WHERE sch.train_no = COALESCE(
+            (SELECT canonical_train_no FROM train_aliases WHERE alias_train_no = :trainNo),
+            :trainNo
+        )
         ORDER BY sch.stop_seq ASC
         """
     )
@@ -139,18 +177,50 @@ interface TimetableDao {
         LEFT JOIN platform_data pd
             ON pd.train_no = sch.train_no AND pd.station_code = st.code
         WHERE UPPER(st.code) = UPPER(:stationCode)
+          AND NOT EXISTS (
+              SELECT 1 FROM train_aliases hidden
+              WHERE hidden.alias_train_no = t.train_no
+          )
         ORDER BY sch.departure_min ASC, sch.train_no ASC, sch.stop_seq ASC
         """
     )
     suspend fun getStationDepartures(stationCode: String): List<StationDepartureCandidate>
 
-    @Query("SELECT * FROM trains WHERE train_no = :trainNo LIMIT 1")
+    @Query(
+        """
+        SELECT * FROM trains
+        WHERE train_no = COALESCE(
+            (SELECT canonical_train_no FROM train_aliases WHERE alias_train_no = :trainNo),
+            :trainNo
+        )
+        LIMIT 1
+        """
+    )
     suspend fun getTrainByNumber(trainNo: Int): TrainEntity?
 
-    @Query("SELECT * FROM coach_layouts WHERE train_no = :trainNo LIMIT 1")
+    @Query(
+        """
+        SELECT * FROM coach_layouts
+        WHERE train_no = COALESCE(
+            (SELECT canonical_train_no FROM train_aliases WHERE alias_train_no = :trainNo),
+            :trainNo
+        )
+        LIMIT 1
+        """
+    )
     suspend fun getCoachLayout(trainNo: Int): CoachLayoutEntity?
 
-    @Query("SELECT * FROM platform_data WHERE train_no = :trainNo AND station_code = :stationCode LIMIT 1")
+    @Query(
+        """
+        SELECT * FROM platform_data
+        WHERE train_no = COALESCE(
+            (SELECT canonical_train_no FROM train_aliases WHERE alias_train_no = :trainNo),
+            :trainNo
+        )
+          AND station_code = :stationCode
+        LIMIT 1
+        """
+    )
     suspend fun getPlatformData(trainNo: Int, stationCode: String): PlatformDataEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

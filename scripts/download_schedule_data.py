@@ -17,8 +17,14 @@ SOURCES = {
     "schedules.json": "https://raw.githubusercontent.com/datameet/railways/master/schedules.json",
 }
 
+ALL_INDIA_SOURCES = {
+    "stations.json": "https://raw.githubusercontent.com/prasenjit-27/Indian-Railway-Data/main/stations.json",
+    "trains.json": "https://raw.githubusercontent.com/prasenjit-27/Indian-Railway-Data/main/trains.json",
+}
+
 
 def fetch(url: str, target: Path) -> dict:
+    target.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(url, headers={"User-Agent": "FindYourTrain-OfflineDataBuilder/1.0"})
     temp = target.with_suffix(target.suffix + ".part")
     digest = hashlib.sha256()
@@ -74,10 +80,38 @@ def main() -> int:
     (args.output_dir / "schedule_source_manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
     )
+
+    all_india_dir = args.output_dir / "indian-railway-data"
+    all_india_files = [
+        fetch(url, all_india_dir / name)
+        for name, url in ALL_INDIA_SOURCES.items()
+    ]
+    all_india_manifest = {
+        "dataset": "Indian Railway Data open nationwide train master and complete ordered routes",
+        "source": "https://github.com/prasenjit-27/Indian-Railway-Data",
+        "license": "MIT (as declared by the source repository)",
+        "license_url": "https://github.com/prasenjit-27/Indian-Railway-Data/blob/main/LICENSE",
+        "schema_url": "https://github.com/prasenjit-27/Indian-Railway-Data#data-schemas--structure",
+        "note": (
+            "Community-contributed snapshot, not a live railway authority feed. "
+            "The importer validates route integrity and preserves a longer existing route."
+        ),
+        "files": all_india_files,
+    }
+    (all_india_dir / "source_manifest.json").write_text(
+        json.dumps(all_india_manifest, indent=2) + "\n", encoding="utf-8"
+    )
     for item in files:
         print(f"[schedules] Downloaded {item['path']}: {item['size_bytes']:,} bytes (sha256={item['sha256']})")
+    for item in all_india_files:
+        print(
+            f"[all-india] Downloaded {item['path']}: "
+            f"{item['size_bytes']:,} bytes (sha256={item['sha256']})"
+        )
     if {item["path"] for item in files} != set(SOURCES):
         raise RuntimeError("DataMeet download incomplete: stations.json, trains.json, and schedules.json are all required.")
+    if {item["path"] for item in all_india_files} != set(ALL_INDIA_SOURCES):
+        raise RuntimeError("All-India open dataset download incomplete: stations.json and trains.json are required.")
     return 0
 
 

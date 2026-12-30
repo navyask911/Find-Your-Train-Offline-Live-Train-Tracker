@@ -60,3 +60,29 @@ data class LearnedTowerEntity(
     @ColumnInfo(name = "last_seen_ms") val lastSeenMs: Long,
     @ColumnInfo(name = "seen_count") val seenCount: Int = 1
 )
+
+
+@Entity(
+    tableName = "train_observations",
+    indices = [
+        Index(
+            value = ["train_no", "station_code", "stop_sequence"],
+            unique = true,
+            name = "idx_train_observations_stop"
+        ),
+        Index(value = ["train_no", "days_of_run"], name = "idx_train_observations_days"),
+        Index(value = ["recorded_at_ms"], name = "idx_train_observations_recorded")
+    ]
+)
+data class TrainObservationEntity(
+    @PrimaryKey(autoGenerate = true) @ColumnInfo(name = "id") val id: Long = 0,
+    @ColumnInfo(name = "train_no") val trainNo: Int,
+    @ColumnInfo(name = "station_code") val stationCode: String,
+    @ColumnInfo(name = "stop_sequence") val stopSequence: Int,
+    @ColumnInfo(name = "observed_arrival_ms") val observedArrivalMs: Long?,
+    @ColumnInfo(name = "observed_departure_ms") val observedDepartureMs: Long?,
+    @ColumnInfo(name = "source") val source: String,
+    @ColumnInfo(name = "confidence_score") val confidenceScore: Double,
+    @ColumnInfo(name = "recorded_at_ms") val recordedAtMs: Long,
+    @ColumnInfo(name = "days_of_run") val daysOfRun: Int
+)

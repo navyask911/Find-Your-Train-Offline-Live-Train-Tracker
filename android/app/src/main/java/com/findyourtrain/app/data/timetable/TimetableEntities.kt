@@ -2,6 +2,7 @@ package com.findyourtrain.app.data.timetable
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "stations")
@@ -18,7 +19,20 @@ data class TrainEntity(
     @PrimaryKey @ColumnInfo(name = "train_no") val trainNo: Int,
     @ColumnInfo(name = "name") val name: String,
     @ColumnInfo(name = "run_days") val runDays: Int, // 7-bit bitmask: Mon=1 ... Sun=64
-    @ColumnInfo(name = "type") val type: String? // EXP, SF, MEMU, LOCAL, SHATABDI, VB
+    @ColumnInfo(name = "type") val type: String?, // EXP, SF, MEMU, LOCAL, SHATABDI, VB
+    @ColumnInfo(name = "previous_train_no") val previousTrainNo: Int? = null
+)
+
+@Entity(
+    tableName = "train_aliases",
+    indices = [Index(value = ["canonical_train_no"], name = "idx_train_aliases_canonical")]
+)
+data class TrainAliasEntity(
+    @PrimaryKey @ColumnInfo(name = "alias_train_no") val aliasTrainNo: Int,
+    @ColumnInfo(name = "canonical_train_no") val canonicalTrainNo: Int,
+    @ColumnInfo(name = "effective_from") val effectiveFrom: String?,
+    @ColumnInfo(name = "effective_to") val effectiveTo: String?,
+    @ColumnInfo(name = "source_url") val sourceUrl: String
 )
 
 @Entity(

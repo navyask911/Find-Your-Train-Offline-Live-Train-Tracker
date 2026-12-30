@@ -4,18 +4,21 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [
         StationEntity::class,
         TrainEntity::class,
+        TrainAliasEntity::class,
         ScheduleStopEntity::class,
         CoachLayoutEntity::class,
         PlatformDataEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class TimetableDatabase : RoomDatabase() {
@@ -23,6 +26,27 @@ abstract class TimetableDatabase : RoomDatabase() {
 
     companion object {
         const val DB_NAME = "timetable.db"
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE trains ADD COLUMN previous_train_no INTEGER")
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS train_aliases (
+                        alias_train_no INTEGER NOT NULL PRIMARY KEY,
+                        canonical_train_no INTEGER NOT NULL,
+                        effective_from TEXT,
+                        effective_to TEXT,
+                        source_url TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS idx_train_aliases_canonical " +
+                        "ON train_aliases(canonical_train_no)"
+                )
+            }
+        }
 
         @Volatile
         private var INSTANCE: TimetableDatabase? = null
@@ -35,6 +59,7 @@ abstract class TimetableDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context): TimetableDatabase {
             val builder = Room.databaseBuilder(context, TimetableDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : Callback() {
                     override fun onCreate(connection: SQLiteConnection) {
                         super.onCreate(connection)
@@ -47,7 +72,6 @@ abstract class TimetableDatabase : RoomDatabase() {
                         createFts5Table(connection)
                     }
                 })
-                .fallbackToDestructiveMigration()
 
             // Android's framework SQLite does not guarantee FTS5. The bundled driver
             // ships a consistent SQLite build with FTS5 enabled for every supported device.

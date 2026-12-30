@@ -21,7 +21,7 @@ class RoomSchemaExportTest {
             DatabaseSource(
                 sourcePath = "src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt",
                 className = "com.findyourtrain.app.data.user.UserDataDatabase",
-                version = 3
+                version = 4
             )
         )
 
@@ -55,11 +55,13 @@ class RoomSchemaExportTest {
         assertTrue("user_data.db source is missing.", sourceFile.isFile)
         val source = sourceFile.readText()
         assertTrue("user_data.db must migrate version 2 to 3.", source.contains("Migration(2, 3)"))
+        assertTrue("user_data.db must migrate version 3 to 4.", source.contains("Migration(3, 4)"))
         assertTrue(
             "Both historical migrations must be registered.",
-            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3)")
+            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)")
         )
         assertTrue("user_data.db must retain saved PNRs and live trains.", source.contains("LearnedTowerEntity::class"))
+        assertTrue("user_data.db must include local-only train observations.", source.contains("TrainObservationEntity::class"))
         assertTrue("user_data.db must not use a destructive migration fallback.",
             !source.contains("fallbackToDestructiveMigration")
         )
@@ -70,4 +72,18 @@ class RoomSchemaExportTest {
         val className: String,
         val version: Int
     )
+    @Test
+    fun timetableDatabaseAddsAliasesWithoutDestructiveMigration() {
+        val sourceFile = File("src/main/java/com/findyourtrain/app/data/timetable/TimetableDatabase.kt")
+        assertTrue("timetable.db source is missing.", sourceFile.isFile)
+        val source = sourceFile.readText()
+        assertTrue("timetable.db must be schema version 2.", source.contains("version = 2"))
+        assertTrue("timetable.db must migrate version 1 to 2.", source.contains("Migration(1, 2)"))
+        assertTrue("timetable.db must register the alias migration.", source.contains(".addMigrations(MIGRATION_1_2)"))
+        assertTrue("timetable.db must not discard existing schedules.", !source.contains("fallbackToDestructiveMigration"))
+        val entities = File("src/main/java/com/findyourtrain/app/data/timetable/TimetableEntities.kt").readText()
+        assertTrue("TrainEntity must store previous_train_no.", entities.contains("previous_train_no"))
+        assertTrue("TrainAliasEntity must be present.", entities.contains("data class TrainAliasEntity"))
+    }
+
 }

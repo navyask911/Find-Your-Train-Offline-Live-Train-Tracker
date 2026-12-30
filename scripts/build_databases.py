@@ -143,34 +143,44 @@ def parse_time_to_min(raw: object, default_day_offset: int = 0) -> Optional[int]
 
 
 def parse_run_days(raw: object) -> int:
+    """Mon=1..Sun=64. Unknown/missing source metadata is 0, never assumed daily."""
     if raw is None:
-        return 127
+        return 0
     if isinstance(raw, dict):
-        raw = [day for day, enabled in raw.items() if bool(enabled)]
+        mask = 0
+        for index, day in enumerate(DAY_BIT_ORDER):
+            value = raw.get(day, raw.get(day.title(), raw.get(day.upper())))
+            if value is True or str(value).strip().lower() in {"1", "true", "yes", "y"}:
+                mask |= 1 << index
+        return mask
     if isinstance(raw, (list, tuple, set)):
-        if raw and all(isinstance(value, bool) for value in raw):
-            mask = sum((1 << index) for index, enabled in enumerate(raw[:7]) if enabled)
-            return mask or 127
+        if len(raw) == 7 and all(isinstance(value, bool) for value in raw):
+            return sum((1 << index) for index, enabled in enumerate(raw) if enabled)
         raw = ",".join(str(value) for value in raw)
     if isinstance(raw, int):
-        return raw if 0 < raw <= 127 else 127
+        return raw if 0 <= raw <= 127 else 0
     text = str(raw).strip().lower()
+    if not text:
+        return 0
     if text.isdigit():
         val = int(text)
-        return val if 0 < val <= 127 else 127
+        return val if 0 <= val <= 127 else 0
     if text in {"daily", "all", "every day", "1111111"}:
         return 127
     if len(text) == 7 and set(text).issubset({"0", "1"}):
-        mask = 0
-        for idx, ch in enumerate(text):
-            if ch == "1":
-                mask |= 1 << idx
-        return mask or 127
-    mask = 0
-    for idx, day in enumerate(DAY_BIT_ORDER):
-        if day in text:
-            mask |= 1 << idx
-    return mask or 127
+        return sum((1 << idx) for idx, char in enumerate(text) if char == "1")
+    if len(text) == 7 and set(text.upper()).issubset(set("MTWTFSS")):
+        # Positional MTWTFSS spelling, including the repeated Tue/Thu and Sat/Sun initials.
+        return 127
+    day_aliases = {
+        "monday": "mon", "mon": "mon", "tuesday": "tue", "tue": "tue",
+        "wednesday": "wed", "wed": "wed", "thursday": "thu", "thu": "thu",
+        "friday": "fri", "fri": "fri", "saturday": "sat", "sat": "sat",
+        "sunday": "sun", "sun": "sun",
+    }
+    tokens = re.findall(r"[a-z]+", text)
+    normalized = {day_aliases[token] for token in tokens if token in day_aliases}
+    return sum((1 << idx) for idx, day in enumerate(DAY_BIT_ORDER) if day in normalized)
 
 
 # ---------------------------------------------------------------------------
@@ -915,6 +925,7 @@ def create_timetable_schema(conn: sqlite3.Connection) -> None:
         PRAGMA page_size = 4096;
 
         DROP TABLE IF EXISTS stations_fts;
+        DROP TABLE IF EXISTS train_aliases;
         DROP TABLE IF EXISTS stations;
         DROP TABLE IF EXISTS trains;
         DROP TABLE IF EXISTS schedules;
@@ -933,8 +944,20 @@ def create_timetable_schema(conn: sqlite3.Connection) -> None:
             train_no INTEGER PRIMARY KEY NOT NULL,
             name TEXT NOT NULL,
             run_days INTEGER NOT NULL,
-            type TEXT
+            type TEXT,
+            previous_train_no INTEGER
         );
+
+        CREATE TABLE train_aliases (
+            alias_train_no INTEGER NOT NULL PRIMARY KEY,
+            canonical_train_no INTEGER NOT NULL,
+            effective_from TEXT,
+            effective_to TEXT,
+            source_url TEXT NOT NULL
+        );
+
+        CREATE INDEX idx_train_aliases_canonical
+            ON train_aliases(canonical_train_no);
 
         CREATE TABLE schedules (
             train_no INTEGER NOT NULL,
@@ -969,7 +992,7 @@ def create_timetable_schema(conn: sqlite3.Connection) -> None:
             INSERT INTO stations_fts(rowid, code, name) VALUES (new.id, new.code, new.name);
         END;
 
-        PRAGMA user_version = 1;
+        PRAGMA user_version = 2;
         """
     )
     conn.commit()
@@ -2544,8 +2567,9 @@ def write_manifest(
         "cell_towers_note": "Only real geolocated MCC 404/405, compatible local/public CSV, or eligible opt-in crowd observations are accepted.",
         "data_provenance": {
             "stations": "DataMeet stations.json (CC0 community dataset)",
-            "trains": "DataMeet trains.json (CC0 community dataset)",
-            "schedules": "DataMeet schedules.json (CC0 community dataset)",
+            "trains": "DataMeet trains.json (CC0) plus Indian-Railway-Data (MIT); see data/indian-railway-data/source_manifest.json",
+            "schedules": "DataMeet schedules.json (CC0) plus completeOrderedRoute from Indian-Railway-Data (MIT)",
+            "train_number_aliases": "Reviewed SWR/SR and reputable press notices in datasets/train_aliases.json",
             "railway_geometry": "HOT/OSM India railway linework via HDX (ODbL)",
             "cell_towers": cell_towers_source,
             "demo_data": False,
@@ -2555,6 +2579,11 @@ def write_manifest(
         "tower_data_quality": tower_quality_stats or {},
         "rail_corridor": rail_geometry_meta or {},
     }
+    all_india_manifest_path = Path("data/indian-railway-data/source_manifest.json")
+    if all_india_manifest_path.is_file():
+        manifest["all_india_open_data"] = json.loads(
+            all_india_manifest_path.read_text(encoding="utf-8")
+        )
     # Include the generated source row counts in the same manifest as the
     # compressed database checksums, so each release identifies its data scale.
     tt_conn = sqlite3.connect(str(out_dir / "timetable.db"))
@@ -2563,6 +2592,7 @@ def write_manifest(
             "stations": int(tt_conn.execute("SELECT count(*) FROM stations").fetchone()[0]),
             "stations_fts": int(tt_conn.execute("SELECT count(*) FROM stations_fts").fetchone()[0]),
             "trains": int(tt_conn.execute("SELECT count(*) FROM trains").fetchone()[0]),
+            "train_aliases": int(tt_conn.execute("SELECT count(*) FROM train_aliases").fetchone()[0]),
             "schedules": int(tt_conn.execute("SELECT count(*) FROM schedules").fetchone()[0]),
         }
     finally:
@@ -2656,6 +2686,29 @@ def main() -> int:
         "--trains",
         type=Path,
         help="Optional DataMeet trains.json GeoJSON master (train number, name, type, and any available run-day fields).",
+    )
+    parser.add_argument(
+        "--all-india-trains",
+        type=Path,
+        default=Path("data/indian-railway-data/trains.json"),
+        help="Open MIT all-India train master with completeOrderedRoute stops; required unless --skip-all-india-ingestion is used.",
+    )
+    parser.add_argument(
+        "--all-india-stations",
+        type=Path,
+        default=Path("data/indian-railway-data/stations.json"),
+        help="Companion open station directory for coordinates and station names.",
+    )
+    parser.add_argument(
+        "--train-aliases",
+        type=Path,
+        default=Path("datasets/train_aliases.json"),
+        help="Reviewed historical-to-canonical train number alias map.",
+    )
+    parser.add_argument(
+        "--skip-all-india-ingestion",
+        action="store_true",
+        help="Explicitly skip the secondary open-data route merge (not recommended for country builds).",
     )
     parser.add_argument(
         "--hdx-railways",
@@ -2923,6 +2976,40 @@ def main() -> int:
     )
     with timed_phase("Write timetable.db with batched SQLite transactions"):
         write_timetable_db(timetable_db, stations, trains, schedules, coach_layouts, platform_data)
+
+    if not args.skip_all_india_ingestion:
+        if not args.all_india_trains.is_file():
+            raise FileNotFoundError(
+                "All-India complete-route dataset is required for this build. "
+                "Run scripts/download_schedule_data.py or pass --skip-all-india-ingestion explicitly."
+            )
+        from ingest_all_india_timetable import ingest_database
+        with timed_phase("Merge all-India complete-route open dataset and train aliases"):
+            ingestion_report = ingest_database(
+                timetable_db,
+                args.all_india_trains,
+                args.all_india_stations if args.all_india_stations.is_file() else None,
+                args.train_aliases if args.train_aliases.is_file() else None,
+                Path("datasets/cpt_sbc_benchmark.json"),
+            )
+        print(
+            "[all-india] merged "
+            f"{ingestion_report['counts'].get('trains_added', 0):,} trains added, "
+            f"{ingestion_report['counts'].get('trains_updated', 0):,} trains updated, "
+            f"{ingestion_report['counts'].get('stops_added', 0):,} stops added, "
+            f"{ingestion_report['counts'].get('stops_updated', 0):,} stops updated, "
+            f"{ingestion_report['counts'].get('aliases_added', 0):,} aliases added; "
+            f"total={ingestion_report['trains']:,} trains/{ingestion_report['stops']:,} stops."
+        )
+        print(
+            "[all-india] CPT->SBC visible-service benchmark: "
+            + json.dumps(ingestion_report["corridor_benchmark"], ensure_ascii=False, separators=(",", ":")),
+            flush=True,
+        )
+        if ingestion_report["sqlite_quick_check"] != "ok":
+            raise RuntimeError("All-India ingestion failed SQLite quick_check.")
+    else:
+        print("[all-india] SKIPPED by explicit --skip-all-india-ingestion.", flush=True)
 
     print(f"[build] Writing towers.db: {len(towers):,} cell towers")
     with timed_phase("Write towers.db with batched SQLite transactions"):

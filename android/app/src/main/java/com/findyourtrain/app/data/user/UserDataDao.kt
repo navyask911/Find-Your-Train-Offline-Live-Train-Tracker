@@ -127,4 +127,32 @@ interface UserDataDao {
 
     @Query("DELETE FROM recent_searches")
     suspend fun clearRecentSearches()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTrainObservation(observation: TrainObservationEntity)
+
+    @Query(
+        """
+        SELECT * FROM train_observations
+        WHERE train_no = :trainNo
+          AND (days_of_run & :dayBit) != 0
+        ORDER BY stop_sequence ASC, recorded_at_ms DESC
+        """
+    )
+    suspend fun getTrainObservationsForDay(trainNo: Int, dayBit: Int): List<TrainObservationEntity>
+
+    @Query(
+        """
+        SELECT * FROM train_observations
+        WHERE train_no = :trainNo
+        ORDER BY recorded_at_ms DESC
+        """
+    )
+    suspend fun getTrainObservations(trainNo: Int): List<TrainObservationEntity>
+
+    @Query("DELETE FROM train_observations WHERE train_no = :trainNo")
+    suspend fun clearTrainObservations(trainNo: Int)
+
+    @Query("SELECT COUNT(*) FROM train_observations")
+    suspend fun countTrainObservations(): Int
 }

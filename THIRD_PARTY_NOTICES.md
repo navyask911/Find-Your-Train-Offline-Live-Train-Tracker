@@ -64,3 +64,13 @@ The web preview uses React, React DOM, Vite, Tailwind CSS, and Lucide React. The
 - Lucide: https://github.com/lucide-icons/lucide
 
 Refer to package metadata and upstream repositories for the exact license text of the versions installed in a given build.
+
+## Indian Railway Data — secondary all-India train master and ordered routes
+
+The optional national train-master import uses the public **Indian-Railway-Data** repository by prasenjit-27. Its repository declares the dataset and associated examples under the **MIT License**. The application stores normalized train names, route station codes, published schedule times, journey-day offsets, cumulative distances, and run-day flags in the public timetable database.
+
+- Source: https://github.com/prasenjit-27/Indian-Railway-Data
+- Dataset schema: https://github.com/prasenjit-27/Indian-Railway-Data#data-schemas--structure
+- License: https://github.com/prasenjit-27/Indian-Railway-Data/blob/main/LICENSE
+
+This is a community-contributed snapshot, not an official real-time Indian Railways feed. Source rows are validated and compared with the existing DataMeet timetable. The importer preserves a longer existing route and records source manifests/SHA-256 hashes for the downloaded files. Users should verify operational timings with official railway channels.

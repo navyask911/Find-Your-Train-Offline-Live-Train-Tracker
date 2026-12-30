@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "day_bit_order": "MTWTFSS (Monday=bit0 through Sunday=bit6)",
+  "aliases": [
+    {
+      "previous_train_no": 20676,
+      "canonical_train_no": 16275,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Vishwamanava Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 20675,
+      "canonical_train_no": 16276,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Vishwamanava Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 12257,
+      "canonical_train_no": 16537,
+      "effective_from": "2027-01-03",
+      "effective_to": null,
+      "canonical_name": "Yeshwantpur–Thiruvananthapuram Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 12258,
+      "canonical_train_no": 16538,
+      "effective_from": "2027-01-04",
+      "effective_to": null,
+      "canonical_name": "Thiruvananthapuram–Yeshwantpur Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 12779,
+      "canonical_train_no": 17379,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Goa Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 12780,
+      "canonical_train_no": 17380,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Goa Express",
+      "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
+    },
+    {
+      "previous_train_no": 20623,
+      "canonical_train_no": 16123,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Malgudi Daily Express",
+      "source_url": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102"
+    },
+    {
+      "previous_train_no": 20624,
+      "canonical_train_no": 16124,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Malgudi Daily Express",
+      "source_url": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102"
+    },
+    {
+      "previous_train_no": 22617,
+      "canonical_train_no": 16627,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Tirupati–SMVT Bengaluru Express",
+      "source_url": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102"
+    },
+    {
+      "previous_train_no": 22618,
+      "canonical_train_no": 16628,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "SMVT Bengaluru–Tirupati Express",
+      "source_url": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102"
+    },
+    {
+      "previous_train_no": 12201,
+      "canonical_train_no": 16371,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Garib Rath Express",
+      "source_url": "https://www.livechennai.com/detailnews.asp?catid=83&newsid=84430"
+    },
+    {
+      "previous_train_no": 12202,
+      "canonical_train_no": 16372,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": "Garib Rath Express",
+      "source_url": "https://www.livechennai.com/detailnews.asp?catid=83&newsid=84430"
+    },
+    {
+      "previous_train_no": 22113,
+      "canonical_train_no": 11073,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": null,
+      "source_url": "https://sr.indianrailways.gov.in/documents/press-release/preview/1073"
+    },
+    {
+      "previous_train_no": 22114,
+      "canonical_train_no": 11074,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": null,
+      "source_url": "https://sr.indianrailways.gov.in/documents/press-release/preview/1073"
+    },
+    {
+      "previous_train_no": 22157,
+      "canonical_train_no": 11063,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": null,
+      "source_url": "https://sr.indianrailways.gov.in/documents/press-release/preview/1073"
+    },
+    {
+      "previous_train_no": 22158,
+      "canonical_train_no": 11064,
+      "effective_from": "2027-01-01",
+      "effective_to": null,
+      "canonical_name": null,
+      "source_url": "https://sr.indianrailways.gov.in/documents/press-release/preview/1073"
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "corridor_from": "CPT",
+  "terminal_codes": [
+    "SBC",
+    "SMVB"
+  ],
+  "expected_total_services": 25,
+  "complete": false,
+  "note": "The task input was truncated after the next train number prefix '665…'. This fixture contains only the 14 complete service rows visible before the truncation; missing rows are not inferred.",
+  "services": [
+    {
+      "train_numbers": [
+        66580
+      ],
+      "name": "Ashokapuram–KSR Bengaluru MEMU",
+      "cpt_departure": "00:28",
+      "terminal_arrival": "02:35"
+    },
+    {
+      "train_numbers": [
+        16586
+      ],
+      "name": "SMVT Bengaluru Express",
+      "cpt_departure": "04:48",
+      "terminal_arrival": "06:25"
+    },
+    {
+      "train_numbers": [
+        16552
+      ],
+      "name": "MGR Chennai Central Express",
+      "cpt_departure": "06:21",
+      "terminal_arrival": "07:50"
+    },
+    {
+      "train_numbers": [
+        66536
+      ],
+      "name": "Channapatna–KSR Bengaluru MEMU",
+      "cpt_departure": "07:10",
+      "terminal_arrival": "08:25"
+    },
+    {
+      "train_numbers": [
+        66554
+      ],
+      "name": "Ashokapuram–KSR Bengaluru MEMU",
+      "cpt_departure": "07:36",
+      "terminal_arrival": "09:15"
+    },
+    {
+      "train_numbers": [
+        16215
+      ],
+      "name": "Chamundi Express",
+      "cpt_departure": "08:01",
+      "terminal_arrival": "09:35"
+    },
+    {
+      "train_numbers": [
+        16275
+      ],
+      "name": "Vishwamanava Express",
+      "cpt_departure": "08:20",
+      "terminal_arrival": "09:50"
+    },
+    {
+      "train_numbers": [
+        20676
+      ],
+      "name": "Vishwamanava Superfast Express (previous number)",
+      "cpt_departure": "08:20",
+      "terminal_arrival": "09:55"
+    },
+    {
+      "train_numbers": [
+        16123
+      ],
+      "name": "Malgudi Daily Express",
+      "cpt_departure": "09:51",
+      "terminal_arrival": "11:05"
+    },
+    {
+      "train_numbers": [
+        20623
+      ],
+      "name": "Malgudi Superfast Express (previous number)",
+      "cpt_departure": "09:54",
+      "terminal_arrival": "11:05"
+    },
+    {
+      "train_numbers": [
+        56281
+      ],
+      "name": "Chamarajanagar–Tumakuru Passenger",
+      "cpt_departure": "10:52",
+      "terminal_arrival": "13:13"
+    },
+    {
+      "train_numbers": [
+        17307
+      ],
+      "name": "Basava Express",
+      "cpt_departure": "14:32",
+      "terminal_arrival": "16:30"
+    },
+    {
+      "train_numbers": [
+        66552
+      ],
+      "name": "Mysuru–KSR Bengaluru MEMU",
+      "cpt_departure": "15:16",
+      "terminal_arrival": "17:00"
+    },
+    {
+      "train_numbers": [
+        20659
+      ],
+      "name": "KSR Bengaluru Rajya Rani SF Express",
+      "cpt_departure": "15:59",
+      "terminal_arrival": "17:20"
+    },
+    {
+      "train_numbers": [
+        56230
+      ],
+      "name": "Channapatna–KSR Bengaluru Passenger",
+      "cpt_departure": "16:45",
+      "terminal_arrival": "18:00"
+    },
+    {
+      "train_numbers": [
+        16535
+      ],
+      "name": "Gol Gumbaz Express",
+      "cpt_departure": "16:56",
+      "terminal_arrival": "18:20"
+    }
+  ]
+}
