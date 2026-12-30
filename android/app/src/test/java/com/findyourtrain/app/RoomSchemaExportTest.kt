@@ -21,7 +21,7 @@ class RoomSchemaExportTest {
             DatabaseSource(
                 sourcePath = "src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt",
                 className = "com.findyourtrain.app.data.user.UserDataDatabase",
-                version = 4
+                version = 5
             )
         )
 
@@ -56,9 +56,10 @@ class RoomSchemaExportTest {
         val source = sourceFile.readText()
         assertTrue("user_data.db must migrate version 2 to 3.", source.contains("Migration(2, 3)"))
         assertTrue("user_data.db must migrate version 3 to 4.", source.contains("Migration(3, 4)"))
+        assertTrue("user_data.db must migrate version 4 to 5.", source.contains("Migration(4, 5)"))
         assertTrue(
-            "Both historical migrations must be registered.",
-            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)")
+            "All historical migrations must be registered.",
+            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)")
         )
         assertTrue("user_data.db must retain saved PNRs and live trains.", source.contains("LearnedTowerEntity::class"))
         assertTrue("user_data.db must include local-only train observations.", source.contains("TrainObservationEntity::class"))
