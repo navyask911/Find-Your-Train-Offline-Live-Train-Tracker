@@ -162,13 +162,13 @@ def parse_run_days(raw: object) -> int:
     text = str(raw).strip().lower()
     if not text:
         return 0
+    if len(text) == 7 and set(text).issubset({"0", "1"}):
+        return sum((1 << idx) for idx, char in enumerate(text) if char == "1")
+    if text in {"daily", "all", "every day", "1111111"}:
+        return 127
     if text.isdigit():
         val = int(text)
         return val if 0 <= val <= 127 else 0
-    if text in {"daily", "all", "every day", "1111111"}:
-        return 127
-    if len(text) == 7 and set(text).issubset({"0", "1"}):
-        return sum((1 << idx) for idx, char in enumerate(text) if char == "1")
     if len(text) == 7 and set(text.upper()).issubset(set("MTWTFSS")):
         # Positional MTWTFSS spelling, including the repeated Tue/Thu and Sat/Sun initials.
         return 127

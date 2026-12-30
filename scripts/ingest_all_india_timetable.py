@@ -54,13 +54,12 @@ def run_day_mask(raw: Any) -> int:
     else:
         text = str(raw).strip().upper()
 
+    # A seven-character 0/1 string is positional MTWTFSS, not a decimal integer.
+    if len(text) == 7 and set(text) <= {"0", "1"}:
+        return sum((1 << i) for i, char in enumerate(text) if char == "1")
     if text.isdigit():
         value = int(text)
         return value if 0 <= value <= 127 else 0
-    if len(text) == 7 and set(text) <= {"0", "1"}:
-        return sum((1 << i) for i, char in enumerate(text) if char == "1")
-    if text == "MTWTFSS":
-        return 127
     if text == "MTWTFSS":
         return 127
     if text in {"DAILY", "ALL", "EVERY DAY"}:
