@@ -20,16 +20,22 @@ python scripts/download_schedule_data.py --output-dir data
 
 This keeps the DataMeet files in `data/` and the secondary all-India files in `data/indian-railway-data/`. Downloaded source files are written through temporary files and hashed into source manifests. The downloader does not fetch NTES or other railway operational pages.
 
-## Re-run the national diff against an existing SQLite timetable
+## Rebuild the bundled nationwide timetable (single command)
 
 ```bash
-python scripts/ingest_all_india_timetable.py \
-  --database android/app/src/main/assets/timetable.db \
-  --trains data/indian-railway-data/trains.json \
-  --stations data/indian-railway-data/stations.json \
-  --aliases datasets/train_aliases.json \
-  --benchmark datasets/cpt_sbc_benchmark.json
+python scripts/refresh_all_india_timetable.py
 ```
+
+The command downloads the MIT-declared `trains.json` snapshot (documented at approximately 96.6 MB) and companion `stations.json`, streams SHA-256 while writing temporary files, re-reads staged bytes to verify the calculated digest, and records both hashes in `data/indian-railway-data/refresh_source_manifest.json`. For an independently pinned source snapshot, pass `--expected-trains-sha256 <64-hex-digest>` or set `FYTT_TRAINS_SHA256`; a mismatch is rejected. The CLI copies the current bundled `timetable.db` to a staging SQLite file, applies the importer, requires SQLite integrity and all 25 benchmark route/time checks to pass, then atomically replaces the asset. A failed download, import or benchmark leaves the existing asset untouched.
+
+```bash
+python scripts/refresh_all_india_timetable.py \
+  --database android/app/src/main/assets/timetable.db \
+  --output-dir data/indian-railway-data \
+  --expected-trains-sha256 <64-hex-digest>
+```
+
+The lower-level `scripts/ingest_all_india_timetable.py` remains available for importing an already-downloaded source into a caller-selected database.
 
 The report includes stations/trains/stops totals, trains/stops added/updated/removed, alias counts, run-day unknown counts and service-type/numbering-band breakdowns. SQLite `quick_check` must return `ok`.
 
@@ -53,11 +59,36 @@ The Room migration from user database version 3 to 4 adds the local observation 
 
 ## Optional signed timetable delta
 
-`TimetableDeltaPatchLoader` is a bounded, explicit HTTPS installer for the existing `timetable_patches.json` overlay format. The caller must supply HTTPS URLs and a pinned RSA public key; the loader verifies SHA-256/RSA signature before parsing and atomic installation. No endpoint, key or automatic background check is configured by default. The feature must remain disabled until the application pins a reviewed public key corresponding to the patch signing key. Invalid/unsigned patches are rejected and the bundled timetable remains the fallback.
+The patch loader reads the configurable GitHub Pages manifest URL from `BuildConfig.TIMETABLE_PATCH_MANIFEST_URL` and a Base64-encoded DER/X.509 RSA public key from `BuildConfig.TIMETABLE_PATCH_RSA_PUBLIC_KEY`. Both fields are blank by default; a blank or invalid key/endpoint returns a disabled result without a network call. Even when configured, delivery is explicit (not automatically scheduled), HTTPS-only and bounded. The manifest uses schema version 1 and contains absolute HTTPS `patch_url`, `signature_url` and a 64-character `sha256`. The loader checks that digest, verifies `SHA256withRSA`, validates the existing patch overlay schema and atomically installs only verified bytes.
+
+### Generate a signing key and publish a patch
+
+```bash
+# Keep the private key off-repository, for example in a protected secret manager.
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out timetable-patch-private.pem
+openssl pkey -in timetable-patch-private.pem -pubout -outform DER | base64 -w0 > timetable-patch-public.b64
+
+# Sign the exact UTF-8 patch file that will be published.
+openssl dgst -sha256 -sign timetable-patch-private.pem -out timetable_patches.json.sig timetable_patches.json
+sha256sum timetable_patches.json
+```
+
+Publish `timetable_patches.json`, `timetable_patches.json.sig` and `manifest.json` in a GitHub Pages directory. The manifest format is:
+
+```json
+{
+  "schema_version": 1,
+  "patch_url": "https://OWNER.github.io/REPOSITORY/timetable-patches/timetable_patches.json",
+  "signature_url": "https://OWNER.github.io/REPOSITORY/timetable-patches/timetable_patches.json.sig",
+  "sha256": "THE_64_HEX_SHA256_OF_THE_EXACT_PATCH_BYTES"
+}
+```
+
+Set `FYTT_TIMETABLE_PATCH_MANIFEST_URL` and `FYTT_TIMETABLE_PATCH_RSA_PUBLIC_KEY` as Gradle properties or CI environment variables (the latter is Base64 DER public key material, never the private key). Review and pin the public key before distributing a build. Do not publish the private key on GitHub Pages or include it in source control, app configuration or Android artifacts. The manifest is a locator and integrity hint; RSA verification of the patch is the authenticity boundary.
 
 ## CPT → SBC smoke-test fixture
 
-`datasets/cpt_sbc_benchmark.json` captures all visible service numbers/times from the task prompt and checks direction (CPT before SBC/SMVB), full intermediate-stop count, corridor distance and CPT/departure plus terminal/arrival timings. The supplied prompt ended mid-entry at train number prefix `665…`; therefore the fixture is intentionally marked `complete: false` and `expected_total_services: 25`. It does not fabricate the remaining rows. Complete the fixture with the remaining 9 service rows before treating the 25-service benchmark as a pass.
+`datasets/cpt_sbc_benchmark.json` is marked complete and contains all 25 supplied train numbers. Each row includes its declared origin/destination and supplied departure/arrival; the importer checks the route passes through CPT before reaching the declared destination, resolves historical numbers through `train_aliases`, and compares departure/arrival times. The regression test asserts the full 25-row fixture. The nationwide refresh command additionally requires all 25 imported route/timing checks to pass before promoting the staged `timetable.db`.
 
 ## Verification
 

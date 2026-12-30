@@ -45,6 +45,20 @@ class TimetableDeltaPatchLoaderTest {
     }
 
     @Test
+    fun blankEndpointOrPublicKeyKeepsConfiguredPatchingDisabled() {
+        val disabled = TimetableDeltaPatchLoader.configured("", "")
+            .downloadAndInstallConfigured(File("unused-timetable-patches.json"))
+        assertFalse(disabled.installed)
+        assertTrue(disabled.reason.orEmpty().contains("disabled", ignoreCase = true))
+
+        val noKey = TimetableDeltaPatchLoader.configured(
+            "https://example.github.io/fytt/manifest.json", ""
+        ).downloadAndInstallConfigured(File("unused-timetable-patches.json"))
+        assertFalse(noKey.installed)
+        assertTrue(noKey.reason.orEmpty().contains("disabled", ignoreCase = true))
+    }
+
+    @Test
     fun rejectsTamperedPayloadAndLeavesExistingPatchUntouched() {
         val keyPair = KeyPairGenerator.getInstance("RSA").apply {
             initialize(2048)

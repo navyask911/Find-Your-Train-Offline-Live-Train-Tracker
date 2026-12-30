@@ -10,7 +10,8 @@ data class TimetableSchedulePoint(
     val stationName: String,
     val arrivalMin: Int,
     val departureMin: Int,
-    val distanceKm: Double
+    val distanceKm: Double,
+    val stopSequence: Int = 0
 )
 
 data class TimetablePositionEstimate(

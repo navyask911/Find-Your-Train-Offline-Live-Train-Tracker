@@ -633,37 +633,55 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
                 (number,),
             ).fetchall()
             codes = [str(row[0]).upper() for row in rows]
-            start_index = next((i for i, code in enumerate(codes) if code == "CPT"), None)
-            destinations = set(service.get("terminal_codes", ["SBC", "SMVB"]))
-            end_index = next(
-                (i for i, code in enumerate(codes) if code in destinations and start_index is not None and i > start_index),
+            origin_code = str(service.get("from_code") or data.get("corridor_from", "CPT")).upper()
+            destination_codes = (
+                [str(service["to_code"]).upper()]
+                if service.get("to_code")
+                else [str(code).upper() for code in service.get("terminal_codes", data.get("terminal_codes", ["SBC", "SMVB"]))]
+            )
+            origin_index = next((i for i, code in enumerate(codes) if code == origin_code), None)
+            corridor_index = next(
+                (i for i, code in enumerate(codes)
+                 if code == str(data.get("corridor_from", "CPT")).upper()
+                 and origin_index is not None and i >= origin_index),
                 None,
             )
-            if start_index is None or end_index is None:
+            end_index = next(
+                (i for i, code in enumerate(codes)
+                 if code in destination_codes and corridor_index is not None and i > corridor_index),
+                None,
+            )
+            if origin_index is None or corridor_index is None or end_index is None:
                 service_result["routes"].append({
                     "requested_train_no": requested_number,
                     "resolved_train_no": number,
                     "present": False,
+                    "origin_code": origin_code,
+                    "destination_codes": destination_codes,
                 })
                 continue
-            start, end = rows[start_index], rows[end_index]
-            actual_dep = int(start[3]) % 1440
+            origin, corridor, end = rows[origin_index], rows[corridor_index], rows[end_index]
+            actual_origin_dep = int(origin[3]) % 1440
+            actual_cpt_dep = int(corridor[3]) % 1440
             actual_arr = int(end[2]) % 1440
-            expected_dep = parse_clock(service.get("cpt_departure"))
-            expected_arr = parse_clock(service.get("terminal_arrival"))
+            expected_dep = parse_clock(service.get("departure", service.get("cpt_departure")))
+            expected_arr = parse_clock(service.get("arrival", service.get("terminal_arrival")))
             service_result["routes"].append({
                 "requested_train_no": requested_number,
                 "resolved_train_no": number,
                 "present": True,
-                "from_code": "CPT",
+                "from_code": origin_code,
+                "corridor_code": str(data.get("corridor_from", "CPT")).upper(),
                 "to_code": codes[end_index],
-                "intermediate_stops": end_index - start_index - 1,
-                "distance_km": round(float(end[4]) - float(start[4]), 2),
-                "actual_cpt_departure": f"{actual_dep // 60:02d}:{actual_dep % 60:02d}",
+                "intermediate_stops": end_index - corridor_index - 1,
+                "distance_km": round(float(end[4]) - float(corridor[4]), 2),
+                "actual_origin_departure": f"{actual_origin_dep // 60:02d}:{actual_origin_dep % 60:02d}",
+                "expected_origin_departure": service.get("departure", service.get("cpt_departure")),
+                "actual_cpt_departure": f"{actual_cpt_dep // 60:02d}:{actual_cpt_dep % 60:02d}",
                 "expected_cpt_departure": service.get("cpt_departure"),
-                "departure_matches": expected_dep is None or expected_dep == actual_dep,
+                "departure_matches": expected_dep is None or expected_dep == actual_origin_dep,
                 "actual_terminal_arrival": f"{actual_arr // 60:02d}:{actual_arr % 60:02d}",
-                "expected_terminal_arrival": service.get("terminal_arrival"),
+                "expected_terminal_arrival": service.get("arrival", service.get("terminal_arrival")),
                 "arrival_matches": expected_arr is None or expected_arr == actual_arr,
             })
         results.append(service_result)
@@ -674,6 +692,24 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
         "visible_services_checked": len(results),
         "services": results,
     }
+
+
+def validate_complete_corridor_benchmark(benchmark: dict) -> None:
+    if not benchmark.get("available") or not benchmark.get("input_complete"):
+        raise RuntimeError("CPT→SBC benchmark is missing or not marked complete.")
+    expected = int(benchmark.get("expected_total_services") or 0)
+    services = benchmark.get("services") or []
+    if expected != 25 or len(services) != expected or int(benchmark.get("visible_services_checked") or 0) != expected:
+        raise RuntimeError(f"CPT→SBC benchmark requires exactly 25 services; found {len(services)} (expected {expected}).")
+    failures = []
+    for service in services:
+        for route in service.get("routes", []):
+            if not route.get("present"):
+                failures.append(f"{route.get('requested_train_no')}: origin/CPT/destination route missing")
+            elif not route.get("departure_matches") or not route.get("arrival_matches"):
+                failures.append(f"{route.get('requested_train_no')}: published departure/arrival mismatch")
+    if failures:
+        raise RuntimeError("CPT→SBC benchmark failed: " + "; ".join(failures[:25]))
 
 
 def ingest_database(

@@ -45,10 +45,13 @@ import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.towers.cache.VerifiedTowerCacheDatabase
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
 import com.findyourtrain.app.data.timetable.StationRoutePoint
+import com.findyourtrain.app.data.timetable.StationEntity
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.user.UserDataDatabase
+import com.findyourtrain.app.data.user.TrainObservationStore
+import com.findyourtrain.app.data.user.TrainObservationSource
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -119,6 +122,7 @@ class TelephonyTrackerService : Service() {
     private lateinit var towersDb: TowersDatabase
     private lateinit var timetableDb: TimetableDatabase
     private lateinit var userDataDb: UserDataDatabase
+    private lateinit var trainObservationStore: TrainObservationStore
     private lateinit var cellMatcher: CellMatcher
     private lateinit var learnedTowerRecorder: LearnedTowerRecorder
     private lateinit var locationManager: LocationManager
@@ -131,7 +135,11 @@ class TelephonyTrackerService : Service() {
     private var locationListener: LocationListener? = null
     private var routePoints: List<StationRoutePoint> = emptyList()
     private var timetableStops: List<TimetableSchedulePoint> = emptyList()
-    private var trainRunDays: Int = 127
+    private var trainRunDays: Int = 0
+    private var isUnknownTrain: Boolean = false
+    private var stationDirectoryForUnknownTrain: List<StationEntity> = emptyList()
+    private var pendingTrainStopObservation: PendingTrainStopObservation? = null
+    private var nextUnknownStopSequence: Int = 1
     @Volatile private var lastCellMetadata: CellMeta? = null
     @Volatile private var lastCellMetadataTimestampMs: Long = 0L
     @Volatile private var shareLiveStatusEnabled: Boolean = false
@@ -162,6 +170,11 @@ class TelephonyTrackerService : Service() {
         const val ALARM_CHANNEL_ID = "find_your_train_alarm"
         const val TRACKING_NOTIFICATION_ID = 1001
         const val ALARM_NOTIFICATION_ID = 1002
+        private const val OBSERVATION_STATION_RADIUS_KM = 0.75
+        private const val OBSERVATION_DEPARTURE_RADIUS_KM = 1.05
+        private const val OBSERVATION_CONFIDENCE_GPS = 0.85
+        private const val OBSERVATION_CONFIDENCE_CELL = 0.68
+        private const val OBSERVATION_CONFIDENCE_USER = 0.45
 
         private const val TAG = "TelephonyTrackerService"
         private const val MATURE_TOWER_VERIFICATION_CHECK_INTERVAL_MS = 60_000L
@@ -262,6 +275,7 @@ class TelephonyTrackerService : Service() {
         towersDb = TowersDatabase.getInstance(applicationContext)
         timetableDb = TimetableDatabase.getInstance(applicationContext)
         userDataDb = UserDataDatabase.getInstance(applicationContext)
+        trainObservationStore = TrainObservationStore(userDataDb.dao())
         locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
         railGeometryAssetLoader = RailGeometryAssetLoader(applicationContext)
         cellMatcher = CellMatcher(
@@ -498,6 +512,15 @@ class TelephonyTrackerService : Service() {
                 serviceScope.launch {
                     if (shareLiveStatusEnabled) pingRepository.beginTrip(activeTrainNo)
                     val scheduleRows = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo)
+                    val trainMaster = timetableDb.dao().getTrainByNumber(activeTrainNo)
+                    isUnknownTrain = trainMaster == null || scheduleRows.isEmpty()
+                    stationDirectoryForUnknownTrain = if (isUnknownTrain) {
+                        timetableDb.dao().getAllStations()
+                    } else {
+                        emptyList()
+                    }
+                    pendingTrainStopObservation = null
+                    nextUnknownStopSequence = 1
                     routePoints = scheduleRows.map { stop ->
                         StationRoutePoint(
                             stationCode = stop.stationCode,
@@ -513,10 +536,11 @@ class TelephonyTrackerService : Service() {
                             stationName = stop.stationName,
                             arrivalMin = stop.arrivalMin,
                             departureMin = stop.departureMin,
-                            distanceKm = stop.distanceKm
+                            distanceKm = stop.distanceKm,
+                            stopSequence = stop.stopSeq
                         )
                     }
-                    trainRunDays = timetableDb.dao().getTrainByNumber(activeTrainNo)?.runDays ?: 127
+                    trainRunDays = trainMaster?.runDays ?: 0
                     // GPS is sampled only after the user explicitly enables "Inside Train?".
                     if (InsideTrainGate.isGpsAllowed(insideTrainEnabled)) registerLocationListener()
             if (autoLearnTowersEnabled && insideTrainEnabled) startLearnedTowerBatchLoop()
@@ -898,6 +922,12 @@ class TelephonyTrackerService : Service() {
                 )
             }
 
+            recordStopObservationFromLocation(
+                latitude = acceptedLatitude,
+                longitude = acceptedLongitude,
+                source = TrainObservationSource.GPS_MATCH,
+                observedAtMs = now
+            )
             val match = HybridLocationMatcher.snapToRoute(
                 latitude = acceptedLatitude,
                 longitude = acceptedLongitude,
@@ -1210,6 +1240,23 @@ class TelephonyTrackerService : Service() {
             }
             if (!gpsIsFresh) lastKnownKm = resolvedKm
 
+            if (!gpsIsFresh) {
+                if (fallbackTowerLatitude != null && fallbackTowerLongitude != null) {
+                    recordStopObservationFromLocation(
+                        latitude = fallbackTowerLatitude,
+                        longitude = fallbackTowerLongitude,
+                        source = TrainObservationSource.CELL_ID,
+                        observedAtMs = now
+                    )
+                } else {
+                    recordStopObservationFromRouteDistance(
+                        routeDistanceKm = resolvedKm,
+                        source = TrainObservationSource.CELL_ID,
+                        observedAtMs = now
+                    )
+                }
+            }
+
             val routeSegmentId = routeTower?.routeSegmentId
                 ?: routePoints.indexOfFirst { it.stationCode == cachedRouteMatch?.nearestStationCode }
                     .coerceAtLeast(0)
@@ -1255,6 +1302,193 @@ class TelephonyTrackerService : Service() {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             nm.notify(TRACKING_NOTIFICATION_ID, buildTrackingNotification(notifText))
         }
+    }
+
+    private data class PendingTrainStopObservation(
+        val stationCode: String,
+        val stopSequence: Int,
+        val stationLatitude: Double?,
+        val stationLongitude: Double?,
+        val routeDistanceKm: Double?,
+        val scheduledArrivalMin: Int?,
+        val scheduledDepartureMin: Int?,
+        val arrivalAtMs: Long,
+        val source: TrainObservationSource,
+        val confidence: Double
+    )
+
+    private suspend fun recordStopObservationFromLocation(
+        latitude: Double,
+        longitude: Double,
+        source: TrainObservationSource,
+        observedAtMs: Long
+    ) {
+        val candidate = if (isUnknownTrain || routePoints.isEmpty()) {
+            HybridLocationMatcher.nearestStations(
+                latitude = latitude,
+                longitude = longitude,
+                stations = stationDirectoryForUnknownTrain,
+                limit = 1
+            ).firstOrNull()?.takeIf { it.distanceKm <= OBSERVATION_STATION_RADIUS_KM }?.let { nearby ->
+                val existing = pendingTrainStopObservation
+                    ?.takeIf { it.stationCode == nearby.station.code }
+                PendingTrainStopObservation(
+                    stationCode = nearby.station.code,
+                    stopSequence = existing?.stopSequence ?: nextUnknownStopSequence,
+                    stationLatitude = nearby.station.lat,
+                    stationLongitude = nearby.station.lon,
+                    routeDistanceKm = null,
+                    scheduledArrivalMin = null,
+                    scheduledDepartureMin = null,
+                    arrivalAtMs = observedAtMs,
+                    source = TrainObservationSource.USER_ENTRY,
+                    confidence = OBSERVATION_CONFIDENCE_USER
+                )
+            }
+        } else {
+            routePoints.mapIndexed { index, point ->
+                Triple(point, index, HybridLocationMatcher.distanceKm(
+                    latitude, longitude, point.latitude, point.longitude
+                ))
+            }.minByOrNull { it.third }
+                ?.takeIf { it.third <= OBSERVATION_STATION_RADIUS_KM }
+                ?.let { (point, index, _) ->
+                    val schedule = timetableStops.getOrNull(index)
+                    PendingTrainStopObservation(
+                        stationCode = point.stationCode,
+                        stopSequence = schedule?.stopSequence?.takeIf { it > 0 } ?: (index + 1),
+                        stationLatitude = point.latitude,
+                        stationLongitude = point.longitude,
+                        routeDistanceKm = point.distanceKm,
+                        scheduledArrivalMin = schedule?.arrivalMin?.takeIf { it >= 0 },
+                        scheduledDepartureMin = schedule?.departureMin?.takeIf { it >= 0 },
+                        arrivalAtMs = observedAtMs,
+                        source = source,
+                        confidence = if (source == TrainObservationSource.GPS_MATCH) {
+                            OBSERVATION_CONFIDENCE_GPS
+                        } else OBSERVATION_CONFIDENCE_CELL
+                    )
+                }
+        }
+
+        val pending = pendingTrainStopObservation
+        if (candidate == null) {
+            if (pending != null && pending.stationLatitude != null && pending.stationLongitude != null) {
+                val distance = HybridLocationMatcher.distanceKm(
+                    latitude, longitude, pending.stationLatitude, pending.stationLongitude
+                )
+                if (distance >= OBSERVATION_DEPARTURE_RADIUS_KM) {
+                    persistTrainStopDeparture(pending, observedAtMs)
+                    pendingTrainStopObservation = null
+                }
+            }
+            return
+        }
+        if (pending != null &&
+            pending.stationCode == candidate.stationCode &&
+            pending.stopSequence == candidate.stopSequence
+        ) return
+
+        if (pending != null) persistTrainStopDeparture(pending, observedAtMs)
+        val arrival = candidate.copy(arrivalAtMs = observedAtMs)
+        pendingTrainStopObservation = arrival
+        if (isUnknownTrain) nextUnknownStopSequence += 1
+        trainObservationStore.record(
+            trainNo = activeTrainNo,
+            stationCode = arrival.stationCode,
+            stopSequence = arrival.stopSequence,
+            observedArrivalMs = arrival.arrivalAtMs,
+            observedDepartureMs = null,
+            arrivalDelayMinutes = TrainObservationStore.delayMinutes(
+                arrival.arrivalAtMs, arrival.scheduledArrivalMin
+            ),
+            departureDelayMinutes = null,
+            source = arrival.source,
+            confidenceScore = arrival.confidence,
+            recordedAtMs = observedAtMs,
+            daysOfRun = trainRunDays
+        )
+    }
+
+    private suspend fun recordStopObservationFromRouteDistance(
+        routeDistanceKm: Double,
+        source: TrainObservationSource,
+        observedAtMs: Long
+    ) {
+        if (isUnknownTrain || routePoints.isEmpty()) return
+        val nearestWithIndex = routePoints.mapIndexed { index, point ->
+            point to kotlin.math.abs(point.distanceKm - routeDistanceKm)
+        }.minByOrNull { it.second }
+            ?.takeIf { it.second <= 0.45 }
+        val nearest = nearestWithIndex?.first
+        val index = if (nearest == null) -1 else routePoints.indexOf(nearest)
+        if (nearest == null) {
+            val pending = pendingTrainStopObservation
+            if (pending?.routeDistanceKm != null &&
+                kotlin.math.abs(pending.routeDistanceKm - routeDistanceKm) >= OBSERVATION_DEPARTURE_RADIUS_KM
+            ) {
+                persistTrainStopDeparture(pending, observedAtMs)
+                pendingTrainStopObservation = null
+            }
+            return
+        }
+        val schedule = timetableStops.getOrNull(index)
+        val candidate = PendingTrainStopObservation(
+            stationCode = nearest.stationCode,
+            stopSequence = schedule?.stopSequence?.takeIf { it > 0 } ?: (index + 1),
+            stationLatitude = nearest.latitude,
+            stationLongitude = nearest.longitude,
+            routeDistanceKm = nearest.distanceKm,
+            scheduledArrivalMin = schedule?.arrivalMin?.takeIf { it >= 0 },
+            scheduledDepartureMin = schedule?.departureMin?.takeIf { it >= 0 },
+            arrivalAtMs = observedAtMs,
+            source = source,
+            confidence = OBSERVATION_CONFIDENCE_CELL
+        )
+        val pending = pendingTrainStopObservation
+        if (pending?.stationCode == candidate.stationCode &&
+            pending.stopSequence == candidate.stopSequence
+        ) return
+        if (pending != null) persistTrainStopDeparture(pending, observedAtMs)
+        pendingTrainStopObservation = candidate
+        trainObservationStore.record(
+            trainNo = activeTrainNo,
+            stationCode = candidate.stationCode,
+            stopSequence = candidate.stopSequence,
+            observedArrivalMs = candidate.arrivalAtMs,
+            observedDepartureMs = null,
+            arrivalDelayMinutes = TrainObservationStore.delayMinutes(
+                candidate.arrivalAtMs, candidate.scheduledArrivalMin
+            ),
+            departureDelayMinutes = null,
+            source = candidate.source,
+            confidenceScore = candidate.confidence,
+            recordedAtMs = observedAtMs,
+            daysOfRun = trainRunDays
+        )
+    }
+
+    private suspend fun persistTrainStopDeparture(
+        pending: PendingTrainStopObservation,
+        departureAtMs: Long
+    ) {
+        trainObservationStore.record(
+            trainNo = activeTrainNo,
+            stationCode = pending.stationCode,
+            stopSequence = pending.stopSequence,
+            observedArrivalMs = pending.arrivalAtMs,
+            observedDepartureMs = departureAtMs,
+            arrivalDelayMinutes = TrainObservationStore.delayMinutes(
+                pending.arrivalAtMs, pending.scheduledArrivalMin
+            ),
+            departureDelayMinutes = TrainObservationStore.delayMinutes(
+                departureAtMs, pending.scheduledDepartureMin
+            ),
+            source = pending.source,
+            confidenceScore = pending.confidence,
+            recordedAtMs = departureAtMs,
+            daysOfRun = trainRunDays
+        )
     }
 
     private fun startDeadReckoningLoop() {
@@ -1471,6 +1705,15 @@ class TelephonyTrackerService : Service() {
         ) {
             PingSyncScheduler.enqueue(applicationContext, urgent = true)
         }
+        pendingTrainStopObservation?.let { pending ->
+            serviceScope.launch {
+                runCatching { persistTrainStopDeparture(pending, System.currentTimeMillis()) }
+                    .onFailure { Log.w(TAG, "Could not finalize the last local timetable observation.", it) }
+            }
+        }
+        pendingTrainStopObservation = null
+        stationDirectoryForUnknownTrain = emptyList()
+        isUnknownTrain = false
         lastLiveLocationTimestampMs = 0L
         lastGpsLocationForLearning = null
         lastGpsTimestampMs = 0L

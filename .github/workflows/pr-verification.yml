@@ -20,7 +20,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Validate offline data builder Python syntax
-        run: python -m py_compile scripts/build_databases.py scripts/download_hdx_railways.py scripts/download_schedule_data.py scripts/ingest_all_india_timetable.py scripts/verify_databases.py
+        run: python -m py_compile scripts/build_databases.py scripts/download_hdx_railways.py scripts/download_schedule_data.py scripts/ingest_all_india_timetable.py scripts/refresh_all_india_timetable.py scripts/verify_databases.py
 
       - name: Run all-India timetable ingestion regression tests
         run: python scripts/test_all_india_timetable.py

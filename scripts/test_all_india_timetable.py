@@ -70,6 +70,35 @@ def make_v1_database(path: Path) -> None:
 
 
 class AllIndiaTimetableTests(unittest.TestCase):
+    def test_cpt_sbc_benchmark_contains_all_25_user_supplied_services(self):
+        fixture = Path(__file__).resolve().parents[1] / "datasets" / "cpt_sbc_benchmark.json"
+        data = json.loads(fixture.read_text(encoding="utf-8"))
+        train_numbers = [number for service in data["services"] for number in service["train_numbers"]]
+        self.assertTrue(data["complete"])
+        self.assertEqual(data["expected_total_services"], 25)
+        self.assertEqual(len(data["services"]), 25)
+        self.assertEqual(len(train_numbers), 25)
+        self.assertEqual(len(set(train_numbers)), 25)
+        required = {
+            66540: ("MEMU", "AP", "SBC", "18:08", "19:50"),
+            16219: ("Express", "CMNR", "TPTY", "18:29", "20:10"),
+            17290: ("Express", "MYS", "CCT", "18:36", "20:05"),
+            16236: ("Express", "MYS", "TN", "19:32", "21:05"),
+            16592: ("Express", "MYS", "UBL", "20:05", "21:40"),
+            16227: ("Express", "MYS", "TLGP", "21:01", "23:05"),
+            66598: ("MEMU", "AP", "SBC", "21:53", "00:05"),
+            16022: ("Express", "AP", "MAS", "22:15", "23:45"),
+            56231: ("Passenger", "MYS", "SMVB", "23:23", "00:35"),
+        }
+        by_number = {service["train_numbers"][0]: service for service in data["services"]}
+        for number, (kind, origin, destination, departure, arrival) in required.items():
+            service = by_number[number]
+            self.assertEqual(service["type"], kind)
+            self.assertEqual(service["from_code"], origin)
+            self.assertEqual(service["to_code"], destination)
+            self.assertEqual(service["departure"], departure)
+            self.assertEqual(service["arrival"], arrival)
+
     def test_day_mask_uses_monday_as_low_bit_and_unknown_is_zero(self):
         self.assertEqual(run_day_mask(None), 0)
         self.assertEqual(run_day_mask({"MON": True, "WED": True, "SUN": True}), 0b1000101)

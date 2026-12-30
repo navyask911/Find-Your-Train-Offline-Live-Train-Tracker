@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LearnedTowerEntity::class,
         TrainObservationEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class UserDataDatabase : RoomDatabase() {
@@ -110,6 +110,13 @@ abstract class UserDataDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE train_observations ADD COLUMN arrival_delay_minutes INTEGER")
+                database.execSQL("ALTER TABLE train_observations ADD COLUMN departure_delay_minutes INTEGER")
+            }
+        }
+
         @Volatile
         private var INSTANCE: UserDataDatabase? = null
 
@@ -120,7 +127,7 @@ abstract class UserDataDatabase : RoomDatabase() {
                     UserDataDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

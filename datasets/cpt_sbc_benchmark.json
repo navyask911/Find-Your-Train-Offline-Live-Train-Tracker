@@ -6,8 +6,7 @@
     "SMVB"
   ],
   "expected_total_services": 25,
-  "complete": false,
-  "note": "The task input was truncated after the next train number prefix '665…'. This fixture contains only the 14 complete service rows visible before the truncation; missing rows are not inferred.",
+  "complete": true,
   "services": [
     {
       "train_numbers": [
@@ -136,6 +135,105 @@
       "name": "Gol Gumbaz Express",
       "cpt_departure": "16:56",
       "terminal_arrival": "18:20"
+    },
+    {
+      "train_numbers": [
+        66540
+      ],
+      "name": "Ashokapuram - KSR Bengaluru MEMU",
+      "type": "MEMU",
+      "from_code": "AP",
+      "to_code": "SBC",
+      "departure": "18:08",
+      "arrival": "19:50"
+    },
+    {
+      "train_numbers": [
+        16219
+      ],
+      "name": "Tirupati Express",
+      "type": "Express",
+      "from_code": "CMNR",
+      "to_code": "TPTY",
+      "departure": "18:29",
+      "arrival": "20:10"
+    },
+    {
+      "train_numbers": [
+        17290
+      ],
+      "name": "Kakinada Town Express",
+      "type": "Express",
+      "from_code": "MYS",
+      "to_code": "CCT",
+      "departure": "18:36",
+      "arrival": "20:05"
+    },
+    {
+      "train_numbers": [
+        16236
+      ],
+      "name": "Tuticorin Express",
+      "type": "Express",
+      "from_code": "MYS",
+      "to_code": "TN",
+      "departure": "19:32",
+      "arrival": "21:05"
+    },
+    {
+      "train_numbers": [
+        16592
+      ],
+      "name": "Hampi Express",
+      "type": "Express",
+      "from_code": "MYS",
+      "to_code": "UBL",
+      "departure": "20:05",
+      "arrival": "21:40"
+    },
+    {
+      "train_numbers": [
+        16227
+      ],
+      "name": "Mysuru - Talguppa Express",
+      "type": "Express",
+      "from_code": "MYS",
+      "to_code": "TLGP",
+      "departure": "21:01",
+      "arrival": "23:05"
+    },
+    {
+      "train_numbers": [
+        66598
+      ],
+      "name": "Ashokapuram - KSR Bengaluru MEMU",
+      "type": "MEMU",
+      "from_code": "AP",
+      "to_code": "SBC",
+      "departure": "21:53",
+      "arrival": "00:05"
+    },
+    {
+      "train_numbers": [
+        16022
+      ],
+      "name": "Kaveri Express",
+      "type": "Express",
+      "from_code": "AP",
+      "to_code": "MAS",
+      "departure": "22:15",
+      "arrival": "23:45"
+    },
+    {
+      "train_numbers": [
+        56231
+      ],
+      "name": "MYS - SMVB Passenger",
+      "type": "Passenger",
+      "from_code": "MYS",
+      "to_code": "SMVB",
+      "departure": "23:23",
+      "arrival": "00:35"
     }
   ]
 }

@@ -19,6 +19,8 @@ class TrainObservationStore(
         stopSequence: Int,
         observedArrivalMs: Long?,
         observedDepartureMs: Long?,
+        arrivalDelayMinutes: Int? = null,
+        departureDelayMinutes: Int? = null,
         source: TrainObservationSource,
         confidenceScore: Double,
         recordedAtMs: Long,
@@ -30,6 +32,8 @@ class TrainObservationStore(
             stopSequence = stopSequence,
             observedArrivalMs = observedArrivalMs,
             observedDepartureMs = observedDepartureMs,
+            arrivalDelayMinutes = arrivalDelayMinutes,
+            departureDelayMinutes = departureDelayMinutes,
             source = source,
             confidenceScore = confidenceScore,
             recordedAtMs = recordedAtMs,
@@ -45,12 +49,23 @@ class TrainObservationStore(
     }
 
     companion object {
+        fun delayMinutes(observedAtMs: Long?, scheduledMinute: Int?): Int? {
+            if (observedAtMs == null || scheduledMinute == null || scheduledMinute < 0) return null
+            val actual = java.time.Instant.ofEpochMilli(observedAtMs)
+                .atZone(java.time.ZoneId.of("Asia/Kolkata"))
+            val actualMinute = actual.hour * 60 + actual.minute
+            val expectedMinute = scheduledMinute % 1440
+            return ((actualMinute - expectedMinute + 720 + 1440) % 1440) - 720
+        }
+
         fun create(
             trainNo: Int,
             stationCode: String,
             stopSequence: Int,
             observedArrivalMs: Long?,
             observedDepartureMs: Long?,
+            arrivalDelayMinutes: Int? = null,
+            departureDelayMinutes: Int? = null,
             source: TrainObservationSource,
             confidenceScore: Double,
             recordedAtMs: Long,
@@ -78,6 +93,8 @@ class TrainObservationStore(
                 stopSequence = stopSequence,
                 observedArrivalMs = observedArrivalMs,
                 observedDepartureMs = observedDepartureMs,
+                arrivalDelayMinutes = arrivalDelayMinutes,
+                departureDelayMinutes = departureDelayMinutes,
                 source = source.name,
                 confidenceScore = confidenceScore,
                 recordedAtMs = recordedAtMs,

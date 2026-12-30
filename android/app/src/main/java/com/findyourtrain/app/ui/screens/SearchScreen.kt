@@ -838,6 +838,28 @@ fun SearchScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            } else {
+                val manualTrainNumber = trainQuery.trim().toIntOrNull()?.takeIf { it > 0 }
+                if (manualTrainNumber != null) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "This train number is not in the bundled timetable. You can still track it; station observations will be saved locally when a station is matched.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = {
+                                    hideKeyboard()
+                                    onSelectTrain(manualTrainNumber)
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Track train $manualTrainNumber anyway")
+                            }
+                        }
+                    }
+                }
             }
         } else {
             items(trainResults, key = { it.trainNo }) { train ->

@@ -2,6 +2,17 @@ name: Offline Rail Corridor Asset
 
 on:
   workflow_dispatch:
+    inputs:
+      refresh_nationwide_timetable:
+        description: "Download/import the MIT all-India data and validate the 25-service corridor benchmark"
+        type: boolean
+        required: true
+        default: false
+      trains_sha256:
+        description: "Optional independently pinned trains.json SHA-256 (64 hex characters)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -98,3 +109,41 @@ jobs:
           path: android/app/src/main/assets/rail_corridor.bin
           if-no-files-found: error
           retention-days: 30
+
+  refresh-nationwide-timetable:
+    name: Refresh nationwide timetable and verify 25 CPT services
+    if: ${{ inputs.refresh_nationwide_timetable }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out selected feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate refresh and importer syntax
+        run: python -m py_compile scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/test_all_india_timetable.py
+
+      - name: Run importer tests and nationwide timetable refresh
+        env:
+          FYTT_TRAINS_SHA256: ${{ inputs.trains_sha256 }}
+        run: |
+          python scripts/test_all_india_timetable.py
+          python scripts/refresh_all_india_timetable.py \
+            --database android/app/src/main/assets/timetable.db \
+            --output-dir data/indian-railway-data
+
+      - name: Upload refreshed timetable and checksum manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: nationwide-timetable-refresh
+          path: |
+            android/app/src/main/assets/timetable.db
+            data/indian-railway-data/refresh_source_manifest.json
+          if-no-files-found: error
+          retention-days: 14

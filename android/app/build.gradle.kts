@@ -40,6 +40,14 @@ val supabasePublishableKeyForBuild = providers.environmentVariable("SUPABASE_ANO
     .orElse(providers.gradleProperty("SUPABASE_ANON_KEY"))
     .getOrElse("")
 
+// Public verification configuration only. Empty defaults keep signed OTA patching disabled.
+val timetablePatchManifestUrlForBuild = providers.environmentVariable("FYTT_TIMETABLE_PATCH_MANIFEST_URL")
+    .orElse(providers.gradleProperty("FYTT_TIMETABLE_PATCH_MANIFEST_URL"))
+    .getOrElse("")
+val timetablePatchRsaPublicKeyForBuild = providers.environmentVariable("FYTT_TIMETABLE_PATCH_RSA_PUBLIC_KEY")
+    .orElse(providers.gradleProperty("FYTT_TIMETABLE_PATCH_RSA_PUBLIC_KEY"))
+    .getOrElse("")
+
 // CI decodes KEYSTORE_BASE64 into KEYSTORE_PATH. Release APK/AAB tasks fail
 // closed unless the keystore, store password, key alias and key password are present.
 val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
@@ -79,6 +87,8 @@ android {
         // Values are blank for local/offline builds unless supplied at build time.
         buildConfigField("String", "SUPABASE_URL", supabaseUrlForBuild.asBuildConfigLiteral())
         buildConfigField("String", "SUPABASE_ANON_KEY", supabasePublishableKeyForBuild.asBuildConfigLiteral())
+        buildConfigField("String", "TIMETABLE_PATCH_MANIFEST_URL", timetablePatchManifestUrlForBuild.asBuildConfigLiteral())
+        buildConfigField("String", "TIMETABLE_PATCH_RSA_PUBLIC_KEY", timetablePatchRsaPublicKeyForBuild.asBuildConfigLiteral())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

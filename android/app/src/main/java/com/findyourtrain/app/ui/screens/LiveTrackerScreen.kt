@@ -436,7 +436,8 @@ private fun LiveTrackerContent(
                     stationName = stop.stationName,
                     arrivalMin = stop.arrivalMin,
                     departureMin = stop.departureMin,
-                    distanceKm = stop.distanceKm
+                    distanceKm = stop.distanceKm,
+                    stopSequence = stop.stopSeq
                 )
             }
             // Re-evaluate on each IST clock tick so the bottom distance-to-next-stop

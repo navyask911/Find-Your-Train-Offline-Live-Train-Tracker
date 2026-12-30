@@ -81,6 +81,8 @@ data class TrainObservationEntity(
     @ColumnInfo(name = "stop_sequence") val stopSequence: Int,
     @ColumnInfo(name = "observed_arrival_ms") val observedArrivalMs: Long?,
     @ColumnInfo(name = "observed_departure_ms") val observedDepartureMs: Long?,
+    @ColumnInfo(name = "arrival_delay_minutes") val arrivalDelayMinutes: Int?,
+    @ColumnInfo(name = "departure_delay_minutes") val departureDelayMinutes: Int?,
     @ColumnInfo(name = "source") val source: String,
     @ColumnInfo(name = "confidence_score") val confidenceScore: Double,
     @ColumnInfo(name = "recorded_at_ms") val recordedAtMs: Long,
