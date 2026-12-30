@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.core.navigation.ExternalBrowserLauncher
@@ -173,15 +172,15 @@ fun UpdatesAboutScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
-                            Text("timetable.db", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
-                            Text("v$timetableVer", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("timetable.db", style = MaterialTheme.typography.labelMedium)
+                            Text("v$timetableVer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         Column {
-                            Text("towers.db", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
-                            Text("v$towersVer", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("towers.db", style = MaterialTheme.typography.labelMedium)
+                            Text("v$towersVer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("user_data.db", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelMedium)
+                            Text("user_data.db", style = MaterialTheme.typography.labelMedium)
                             Text("Local only", style = MaterialTheme.typography.titleSmall, color = SignalGreen, fontWeight = FontWeight.SemiBold)
                         }
                     }

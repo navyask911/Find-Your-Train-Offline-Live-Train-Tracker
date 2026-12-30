@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +76,8 @@ import com.findyourtrain.app.R
 import com.findyourtrain.app.core.util.LocaleHelper
 import com.findyourtrain.app.core.util.UserSettingsData
 import com.findyourtrain.app.ui.theme.SignalGreen
+import com.findyourtrain.app.ui.theme.RailBlue
+import com.findyourtrain.app.ui.theme.RailCanvas
 import com.findyourtrain.app.ui.theme.ThemeMode
 
 internal const val PRIVACY_POLICY_URL = "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/blob/main/PRIVACY_POLICY.md"
@@ -184,7 +188,7 @@ fun SettingsDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp),
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = RailCanvas,
             tonalElevation = 4.dp
         ) {
             Column(
@@ -193,26 +197,33 @@ fun SettingsDialog(
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Header
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // Classic railway blue Settings header.
+                Surface(
+                    color = RailBlue,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                        }
                     }
                 }
 
@@ -328,6 +339,11 @@ fun SettingsDialog(
                             )
                         }
                         Switch(
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = SignalGreen,
+                                checkedBorderColor = SignalGreen
+                            ),
                             checked = settings.insideTrainEnabled,
                             onCheckedChange = { enabled ->
                                 onSettingsChange(settings.copy(insideTrainEnabled = enabled, autoLearnTowers = enabled))
@@ -376,6 +392,11 @@ fun SettingsDialog(
                             )
                         }
                         Switch(
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = SignalGreen,
+                                checkedBorderColor = SignalGreen
+                            ),
                             checked = settings.autoLearnTowers && settings.insideTrainEnabled,
                             enabled = settings.insideTrainEnabled,
                             onCheckedChange = { enabled ->
@@ -420,6 +441,71 @@ fun SettingsDialog(
                             style = MaterialTheme.typography.labelSmall,
                             color = SignalGreen
                         )
+                    }
+                }
+
+                // Classic settings groups. Unavailable optional integrations are shown disabled, not as fake preferences.
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            "Spot Settings",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = RailBlue
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Spot Notifications", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Not configured in this offline release.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(checked = false, onCheckedChange = {}, enabled = false)
+                        }
+                        HorizontalDivider()
+                        Text(
+                            "Speedometer Settings",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = RailBlue
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Speedometer (Beta)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Live speed is displayed from local GPS/Cell-ID tracking when a fresh position is available.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = true,
+                                onCheckedChange = {},
+                                enabled = false,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = SignalGreen,
+                                    checkedBorderColor = SignalGreen
+                                )
+                            )
+                        }
                     }
                 }
 
@@ -556,6 +642,11 @@ fun SettingsDialog(
                             )
                         }
                     }
+                    Text(
+                        "Alarm tone · Android system notification sound",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 // Explicit local ping throttling controls; OFF also discards any queued opt-in pings.
@@ -657,6 +748,54 @@ fun SettingsDialog(
                             style = MaterialTheme.typography.labelSmall,
                             color = SignalGreen
                         )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "About",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = RailBlue
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = {
+                                    uriHandler.openUri(
+                                        "https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/blob/main/TERMS_AND_CONDITIONS.md"
+                                    )
+                                }
+                            ) {
+                                Text("Terms of Use", color = RailBlue)
+                            }
+                            TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
+                                Text("Privacy Policy", color = RailBlue)
+                            }
+                            TextButton(
+                                onClick = {
+                                    uriHandler.openUri("https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/blob/main/THIRD_PARTY_NOTICES.md")
+                                }
+                            ) {
+                                Text("Open source licenses", color = RailBlue)
+                            }
+                            val versionName = remember(context) {
+                                runCatching {
+                                    context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+                                }.getOrDefault("Unavailable")
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("App Version", style = MaterialTheme.typography.bodyMedium)
+                                Text(versionName, style = MaterialTheme.typography.labelLarge, color = RailBlue)
+                            }
+                        }
                     }
                 }
 

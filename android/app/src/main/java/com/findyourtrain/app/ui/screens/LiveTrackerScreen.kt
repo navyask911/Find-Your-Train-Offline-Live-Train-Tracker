@@ -4,12 +4,14 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.horizontalScroll
@@ -39,11 +41,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -65,7 +75,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -98,6 +107,8 @@ import com.findyourtrain.app.ui.components.PlatformPickerSheet
 import com.findyourtrain.app.ui.notifications.PlatformChangeAlertNotifier
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
+import com.findyourtrain.app.ui.theme.SignalRed
+import com.findyourtrain.app.ui.theme.RailBlueSoft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -278,13 +289,16 @@ private fun LiveTrackerContent(
     }
 
     var stops by remember { mutableStateOf<List<StopWithStationRow>>(emptyList()) }
+    var trainName by remember(trainNo) { mutableStateOf("Train $trainNo") }
     var trainRunDays by remember { mutableStateOf(127) }
     var timetableEstimate by remember { mutableStateOf<TimetablePositionEstimate?>(null) }
     var clockNowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     var coaches by remember { mutableStateOf<List<String>>(emptyList()) }
     var coachReversed by remember { mutableStateOf(false) }
+    var selectedCoach by remember(trainNo) { mutableStateOf("H1") }
     var alarmMode by remember { mutableStateOf(AlarmMode.DISTANCE_KM) }
     var alarmThreshold by remember { mutableStateOf(15) }
+    var alarmStation by remember(trainNo) { mutableStateOf<StopWithStationRow?>(null) }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
     var routeLoadError by remember { mutableStateOf<String?>(null) }
@@ -392,6 +406,8 @@ private fun LiveTrackerContent(
     LaunchedEffect(trainNo) {
         // Do not let the previous train's route or crowd estimate leak into a new search.
         stops = emptyList()
+        trainName = "Train $trainNo"
+        alarmStation = null
         timetableEstimate = null
         routeLoadError = null
         if (trainNo <= 0) {
@@ -409,11 +425,15 @@ private fun LiveTrackerContent(
                     isCompleted = false
                 )
             )
+            val master = timetableDb.dao().getTrainByNumber(trainNo)
+            trainName = master?.name ?: "Train $trainNo"
             stops = timetablePatchOverlay.applyTo(trainNo, timetableDb.dao().getScheduleWithPlatforms(trainNo))
-            trainRunDays = timetableDb.dao().getTrainByNumber(trainNo)?.runDays ?: 127
+            alarmStation = stops.lastOrNull()
+            trainRunDays = master?.runDays ?: 127
             val rawLayout = timetableDb.dao().getCoachLayout(trainNo)?.composition
                 ?: "ENG,GEN,S1,S2,B1,A1,GEN"
             coaches = rawLayout.split(",")
+            selectedCoach = coaches.firstOrNull() ?: "H1"
             if (stops.size < 2) routeLoadError = "Offline route details are unavailable for this train."
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -621,7 +641,7 @@ private fun LiveTrackerContent(
     fun startTrackingNow() {
         // A stale permission callback or Compose effect must not start tracking after Clear.
         if (ActiveTrainSelectionPreferences(context).readSelection()?.trainNo != trainNo) return
-        val target = stops.lastOrNull()
+        val target = alarmStation ?: stops.lastOrNull()
         val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
         val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmedForTrain
         val alarm = if (shouldArmDestinationAlarm) target?.let {
@@ -724,11 +744,28 @@ private fun LiveTrackerContent(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "Train ${trainNo.toString().padStart(5, '0')}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Surface(
+                        color = RailBlue,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "${trainNo.toString().padStart(5, '0')} - $trainName",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Text(
+                                "Live train tracking",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.88f)
+                            )
+                        }
+                    }
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = RoundedCornerShape(50)
@@ -749,7 +786,6 @@ private fun LiveTrackerContent(
                     }
                     Text(
                         text = String.format("%.1f / %.1f km · %d km/h", displayedKm, maxKm, if (hasFreshLivePosition) trackingState.speedKmh else 0),
-                        fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -806,8 +842,18 @@ private fun LiveTrackerContent(
 
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { scope.launch { timelineListState.animateScrollToItem(0) } },
+                            label = { Text("Today ▾") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { scope.launch { timelineListState.animateScrollToItem(0) } },
+                            label = { Text("Alarm") }
+                        )
                         FilterChip(
                             selected = false,
                             onClick = { scope.launch { timelineListState.animateScrollToItem(1) } },
@@ -819,25 +865,85 @@ private fun LiveTrackerContent(
                             label = { Text("Map") }
                         )
                         FilterChip(
-                            selected = false,
-                            onClick = { scope.launch { timelineListState.animateScrollToItem(0) } },
-                            label = { Text("Alarm") }
-                        )
-                        FilterChip(
-                            selected = autoScrollToTrain,
-                            onClick = { autoScrollToTrain = !autoScrollToTrain },
-                            label = { Text("Auto") }
+                            selected = shareLiveStatus,
+                            onClick = {
+                                if (shareLiveStatus) {
+                                    shareLiveStatus = false
+                                    if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                        context.startService(
+                                            Intent(context, TelephonyTrackerService::class.java).apply {
+                                                action = TelephonyTrackerService.ACTION_SET_SHARE_LIVE_STATUS
+                                                putExtra(TelephonyTrackerService.EXTRA_SHARE_LIVE_STATUS, false)
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    showShareLiveStatusConsent = true
+                                }
+                            },
+                            label = { Text("Share") }
                         )
                     }
+                    if (stops.isNotEmpty()) {
+                        val origin = stops.first()
+                        val destination = stops.last()
+                        Surface(
+                            color = RailBlueSoft,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text("Departure", style = MaterialTheme.typography.labelSmall, color = RailBlue)
+                                    Text(
+                                        origin.departureMin.takeIf { it >= 0 }?.let(PlatformConsensus::formatMinutes) ?: "--:--",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RailBlue
+                                    )
+                                    Text(origin.stationCode, style = MaterialTheme.typography.labelSmall, color = RailBlue)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "Day ${journeyProgress.dayNumber} · ${LocalDate.now(TimetablePositionEstimator.IST).format(DateTimeFormatter.ofPattern("dd MMM", Locale.getDefault()))}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = RailBlue
+                                    )
+                                    Text("Arrival | Departure", style = MaterialTheme.typography.labelSmall, color = RailBlue)
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("Arrival", style = MaterialTheme.typography.labelSmall, color = RailBlue)
+                                    Text(
+                                        destination.arrivalMin.takeIf { it >= 0 }?.let(PlatformConsensus::formatMinutes) ?: "--:--",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RailBlue
+                                    )
+                                    Text(destination.stationCode, style = MaterialTheme.typography.labelSmall, color = RailBlue)
+                                }
+                            }
+                        }
+                    }
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (scheduleVarianceMinutes != null && scheduleVarianceMinutes > 3) {
+                            SignalRed.copy(alpha = 0.12f)
+                        } else {
+                            SignalGreen.copy(alpha = 0.12f)
+                        },
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
                             text = delayLabel,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (scheduleVarianceMinutes != null && scheduleVarianceMinutes > 3) {
+                                SignalRed
+                            } else SignalGreen
                         )
                     }
                     if (trackingState.isTracking &&
@@ -1025,7 +1131,11 @@ private fun LiveTrackerContent(
                         )
                     }
 
-                    // Destination Alarm Mode Chips
+                    Text(
+                        "When",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = alarmMode == AlarmMode.DISTANCE_KM,
@@ -1033,7 +1143,7 @@ private fun LiveTrackerContent(
                                 alarmMode = AlarmMode.DISTANCE_KM
                                 alarmThreshold = 15
                             },
-                            label = { Text("Alarm: 15 km") }
+                            label = { Text("Distance") }
                         )
                         FilterChip(
                             selected = alarmMode == AlarmMode.TIME_MIN,
@@ -1041,7 +1151,49 @@ private fun LiveTrackerContent(
                                 alarmMode = AlarmMode.TIME_MIN
                                 alarmThreshold = 20
                             },
-                            label = { Text("Alarm: 20 min") }
+                            label = { Text("Time") }
+                        )
+                    }
+                    Text(
+                        if (alarmMode == AlarmMode.DISTANCE_KM) "$alarmThreshold km before station"
+                        else "$alarmThreshold minutes before station",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Slider(
+                        value = alarmThreshold.toFloat(),
+                        onValueChange = { alarmThreshold = it.roundToInt() },
+                        valueRange = if (alarmMode == AlarmMode.DISTANCE_KM) 5f..50f else 5f..60f,
+                        steps = if (alarmMode == AlarmMode.DISTANCE_KM) 8 else 10
+                    )
+                    Text(
+                        "Where",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        stops.forEach { stop ->
+                            FilterChip(
+                                selected = alarmStation?.stationCode == stop.stationCode,
+                                onClick = { alarmStation = stop },
+                                label = { Text(stop.stationCode) }
+                            )
+                        }
+                    }
+                    if (stops.isEmpty()) {
+                        Text(
+                            "Choose Alarm Station",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SignalRed
+                        )
+                    } else {
+                        Text(
+                            "Alarm station: ${alarmStation?.stationName ?: stops.last().stationName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -1061,7 +1213,7 @@ private fun LiveTrackerContent(
                             )
                             Text(
                                 text = if (destinationAlarmArmedForTrain) {
-                                    "Armed for ${stops.lastOrNull()?.stationName ?: "destination"}"
+                                    "Armed for ${alarmStation?.stationName ?: stops.lastOrNull()?.stationName ?: "destination"}"
                                 } else {
                                     "Disarmed"
                                 },
@@ -1114,6 +1266,46 @@ private fun LiveTrackerContent(
                         )
                     }
 
+                    Button(
+                        onClick = {
+                            val target = alarmStation ?: stops.lastOrNull()
+                            if (target == null) {
+                                Toast.makeText(context, "Choose Alarm Station", Toast.LENGTH_SHORT).show()
+                                statusFeedback = "Choose Alarm Station before setting a destination alarm."
+                            } else {
+                                val alarm = DestinationAlarmConfig(
+                                    trainNo = trainNo,
+                                    stationCode = target.stationCode,
+                                    stationName = target.stationName,
+                                    targetDistanceKm = target.distanceKm,
+                                    mode = alarmMode,
+                                    threshold = alarmThreshold
+                                )
+                                if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+                                    context.startService(
+                                        TelephonyTrackerService.destinationAlarmIntent(
+                                            context = context,
+                                            armed = true,
+                                            alarm = alarm
+                                        )
+                                    )
+                                    statusFeedback = "Destination alarm armed for ${target.stationName}."
+                                } else if (locationProvider.hasLocationPermission()) {
+                                    startTrackingNow()
+                                } else {
+                                    showLocationDisclosure = true
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SignalGreen,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Set Destination Alarm")
+                    }
+
                     Text(
                         text = "Live GPS and Cell-ID matching stay on this device. Active train identity is not uploaded.",
                         style = MaterialTheme.typography.labelSmall,
@@ -1158,20 +1350,78 @@ private fun LiveTrackerContent(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        displayedCoaches.forEach { coach ->
+                        displayedCoaches.forEachIndexed { index, coach ->
                             val isEng = coach == "ENG"
+                            val isSelected = selectedCoach == coach
                             Surface(
-                                color = if (isEng) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surfaceVariant,
-                                shape = RoundedCornerShape(8.dp)
+                                color = when {
+                                    isSelected -> RailBlue
+                                    isEng -> MaterialTheme.colorScheme.onSurface
+                                    else -> MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.clickable { selectedCoach = coach }
                             ) {
-                                Text(
-                                    text = coach,
-                                    color = if (isEng) Color.White else MaterialTheme.colorScheme.onSurface,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.SemiBold,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = (index + 1).toString(),
+                                        color = if (isSelected || isEng) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                    Text(
+                                        text = coach,
+                                        color = if (isSelected || isEng) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "$selectedCoach · ${if (selectedCoach == "H1") "First Class AC" else "Coach position"}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = RailBlue
+                    )
+                    Surface(
+                        color = SignalRed,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "WARNING! Coach position may not be accurate and can change with railway operations.",
+                            modifier = Modifier.padding(10.dp),
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Cabin-A", "Cabin-B", "Cabin-C", "Cabin-D").chunked(2).forEach { rowCabins ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                rowCabins.forEach { cabin ->
+                                    Surface(
+                                        color = RailBlueSoft,
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(cabin, color = RailBlue, fontWeight = FontWeight.Bold)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                Text("LOWER", color = RailBlue, style = MaterialTheme.typography.labelSmall)
+                                                Text("·", color = RailBlue)
+                                                Text("UPPER", color = RailBlue, style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1344,9 +1594,11 @@ private fun LiveTrackerContent(
                                 fontWeight = FontWeight.Medium,
                                 color = if (trust.isVerifiedRecent) SignalGreen else MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            TextButton(onClick = { pickerTarget = stop }) {
-                                Text("Wrong?")
-                            }
+                            FilterChip(
+                                selected = false,
+                                onClick = { pickerTarget = stop },
+                                label = { Text("Platform ${stop.platformNo ?: stop.platformHint ?: "—"} ✎") }
+                            )
                         }
                     }
                     Column(
@@ -1356,7 +1608,6 @@ private fun LiveTrackerContent(
                     ) {
                         Text(
                             text = PlatformConsensus.formatMinutes(stop.arrivalMin),
-                            fontFamily = FontFamily.Monospace,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -1378,16 +1629,56 @@ private fun LiveTrackerContent(
         shadowElevation = 8.dp,
         tonalElevation = 3.dp
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "${distanceToNextStopKm.roundToInt()} km to ${nextStop?.stationName ?: "destination"} · $freshnessLabel",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            
+            FloatingActionButton(
+                onClick = { showRouteMap = !showRouteMap },
+                modifier = Modifier.size(46.dp),
+                shape = CircleShape,
+                containerColor = RailBlue,
+                contentColor = Color.White
+            ) {
+                Icon(Icons.Default.Map, contentDescription = "Open route map")
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "${distanceToNextStopKm.roundToInt()} km to ${nextStop?.stationName ?: "destination"}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = RailBlue
+                )
+                Text(
+                    freshnessLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = {
+                    scope.launch {
+                        runCatching {
+                            stops = timetablePatchOverlay.applyTo(
+                                trainNo,
+                                timetableDb.dao().getScheduleWithPlatforms(trainNo)
+                            )
+                            statusFeedback = "Bundled offline timetable refreshed."
+                        }.onFailure {
+                            statusFeedback = "The bundled offline timetable could not be refreshed."
+                        }
+                    }
+                },
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(RailBlue, CircleShape)
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh offline schedule", tint = Color.White)
+            }
         }
     }
     }
