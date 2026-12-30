@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.findyourtrain.app.R
+import com.findyourtrain.app.core.enrichment.UnknownTrainEnrichmentScheduler
 import com.findyourtrain.app.core.navigation.ExternalBrowserLauncher
 import com.findyourtrain.app.core.monetization.AdPlacement
 import com.findyourtrain.app.core.monetization.ProPassManager
@@ -98,11 +99,14 @@ import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.timetable.TimetableDatabase
 import com.findyourtrain.app.data.timetable.TrainEntity
 import com.findyourtrain.app.data.user.RecentSearchEntity
+import com.findyourtrain.app.data.user.MissingTrainQueueStore
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -171,6 +175,24 @@ fun SearchScreen(
         if (toQuery.trim().length >= 2) {
             delay(300)
             toSuggestionsSettled = true
+        }
+    }
+
+    LaunchedEffect(trainQuery) {
+        val candidate = trainQuery.trim().toIntOrNull()
+            ?.takeIf { it in 1..99_999 && trainQuery.trim().length in 4..5 }
+            ?: return@LaunchedEffect
+        val exists = withContext(Dispatchers.IO) {
+            timetableDb.dao().getTrainByNumber(candidate) != null
+        }
+        if (!exists) {
+            withContext(Dispatchers.IO) {
+                MissingTrainQueueStore(userDb.dao()).enqueueManualTrain(
+                    trainNo = candidate,
+                    recordedAtMs = System.currentTimeMillis()
+                )
+            }
+            UnknownTrainEnrichmentScheduler.enqueueIfOptedIn(context)
         }
     }
 
@@ -844,14 +866,21 @@ fun SearchScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "This train number is not in the bundled timetable. You can still track it; station observations will be saved locally when a station is matched.",
+                                text = "Train not in offline database yet — saved for schedule update. You can still track it; station matches will be learned locally.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(
                                 onClick = {
-                                    hideKeyboard()
-                                    onSelectTrain(manualTrainNumber)
+                                    scope.launch {
+                                        MissingTrainQueueStore(userDb.dao()).enqueueManualTrain(
+                                            trainNo = manualTrainNumber,
+                                            recordedAtMs = System.currentTimeMillis()
+                                        )
+                                        UnknownTrainEnrichmentScheduler.enqueueIfOptedIn(context)
+                                        hideKeyboard()
+                                        onSelectTrain(manualTrainNumber)
+                                    }
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {

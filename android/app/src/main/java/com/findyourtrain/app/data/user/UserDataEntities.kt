@@ -88,3 +88,20 @@ data class TrainObservationEntity(
     @ColumnInfo(name = "recorded_at_ms") val recordedAtMs: Long,
     @ColumnInfo(name = "days_of_run") val daysOfRun: Int
 )
+
+
+@Entity(
+    tableName = "missing_train_queue",
+    indices = [
+        Index(value = ["status", "recorded_at_ms"], name = "idx_missing_train_queue_status")
+    ]
+)
+data class MissingTrainQueueEntity(
+    @PrimaryKey @ColumnInfo(name = "train_no") val trainNo: Int,
+    @ColumnInfo(name = "origin_station_code") val originStationCode: String?,
+    @ColumnInfo(name = "nearby_station_code") val nearbyStationCode: String?,
+    @ColumnInfo(name = "source") val source: String,
+    @ColumnInfo(name = "status") val status: String,
+    @ColumnInfo(name = "recorded_at_ms") val recordedAtMs: Long,
+    @ColumnInfo(name = "updated_at_ms") val updatedAtMs: Long
+)

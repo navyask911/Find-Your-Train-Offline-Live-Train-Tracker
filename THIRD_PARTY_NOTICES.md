@@ -74,3 +74,18 @@ The optional national train-master import uses the public **Indian-Railway-Data*
 - License: https://github.com/prasenjit-27/Indian-Railway-Data/blob/main/LICENSE
 
 This is a community-contributed snapshot, not an official real-time Indian Railways feed. Source rows are validated and compared with the existing DataMeet timetable. The importer preserves a longer existing route and records source manifests/SHA-256 hashes for the downloaded files. Users should verify operational timings with official railway channels.
+
+
+## Pinned all-India timetable data snapshots
+
+- **DataMeet railways** — CC0. This pinned revision is used for public station/train masters and stop schedules:
+  - Repository commit: `e0c538a1e41ae5eace454d2818902e1065608e16`
+  - Source: https://github.com/datameet/railways
+  - License declaration: https://github.com/datameet/railways/blob/e0c538a1e41ae5eace454d2818902e1065608e16/README.md
+
+- **Indian-Railway-Data** by prasenjit-27 — MIT. This pinned revision provides full ordered train routes and station metadata:
+  - Repository commit: `1dc0ddbc6a06b09ef69d4825ff3127c1f29640fa`
+  - Source: https://github.com/prasenjit-27/Indian-Railway-Data
+  - License: https://github.com/prasenjit-27/Indian-Railway-Data/blob/1dc0ddbc6a06b09ef69d4825ff3127c1f29640fa/LICENSE
+
+The downloader checks exact file size and Git blob SHA-1 against the immutable tree and records content SHA-256 values. These datasets are community-maintained snapshots, not official real-time railway feeds.

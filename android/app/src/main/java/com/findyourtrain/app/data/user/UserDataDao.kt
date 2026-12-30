@@ -155,4 +155,31 @@ interface UserDataDao {
 
     @Query("SELECT COUNT(*) FROM train_observations")
     suspend fun countTrainObservations(): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMissingTrain(entry: MissingTrainQueueEntity)
+
+    @Query("SELECT * FROM missing_train_queue WHERE train_no = :trainNo LIMIT 1")
+    suspend fun getMissingTrain(trainNo: Int): MissingTrainQueueEntity?
+
+    @Query(
+        """
+        UPDATE missing_train_queue
+        SET nearby_station_code = :stationCode, updated_at_ms = :updatedAtMs
+        WHERE train_no = :trainNo AND status = 'PENDING_ENRICHMENT'
+        """
+    )
+    suspend fun updateMissingTrainNearbyStation(trainNo: Int, stationCode: String, updatedAtMs: Long)
+
+    @Query(
+        "SELECT * FROM missing_train_queue WHERE status = 'PENDING_ENRICHMENT' ORDER BY recorded_at_ms ASC LIMIT :limit"
+    )
+    suspend fun getPendingMissingTrains(limit: Int = 50): List<MissingTrainQueueEntity>
+
+    @Query(
+        "UPDATE missing_train_queue SET status = :status, updated_at_ms = :updatedAtMs WHERE train_no = :trainNo"
+    )
+    suspend fun updateMissingTrainStatus(trainNo: Int, status: String, updatedAtMs: Long)
+
+    @Query("SELECT COUNT(*) FROM missing_train_queue WHERE status = 'PENDING_ENRICHMENT'")
+    suspend fun countPendingMissingTrains(): Int
 }

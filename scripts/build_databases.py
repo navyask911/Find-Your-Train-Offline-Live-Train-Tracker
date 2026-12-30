@@ -2991,6 +2991,9 @@ def main() -> int:
                 args.all_india_stations if args.all_india_stations.is_file() else None,
                 args.train_aliases if args.train_aliases.is_file() else None,
                 Path("datasets/cpt_sbc_benchmark.json"),
+                Path("data/trains.json") if Path("data/trains.json").is_file() else None,
+                Path("data/schedules.json") if Path("data/schedules.json").is_file() else None,
+                Path("data/stations.json") if Path("data/stations.json").is_file() else None,
             )
         print(
             "[all-india] merged "

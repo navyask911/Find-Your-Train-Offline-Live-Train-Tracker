@@ -9,7 +9,9 @@ import unittest
 from pathlib import Path
 
 from ingest_all_india_timetable import (
+    datameet_train_rows,
     ingest_database,
+    is_passenger_service,
     route_from_train,
     run_day_mask,
 )
@@ -76,9 +78,10 @@ class AllIndiaTimetableTests(unittest.TestCase):
         train_numbers = [number for service in data["services"] for number in service["train_numbers"]]
         self.assertTrue(data["complete"])
         self.assertEqual(data["expected_total_services"], 25)
-        self.assertEqual(len(data["services"]), 25)
         self.assertEqual(len(train_numbers), 25)
         self.assertEqual(len(set(train_numbers)), 25)
+        self.assertLessEqual(len(data["services"]), 25)
+        self.assertEqual(data["expected_train_numbers"], 25)
         required = {
             66540: ("MEMU", "AP", "SBC", "18:08", "19:50"),
             16219: ("Express", "CMNR", "TPTY", "18:29", "20:10"),
@@ -90,7 +93,9 @@ class AllIndiaTimetableTests(unittest.TestCase):
             16022: ("Express", "AP", "MAS", "22:15", "23:45"),
             56231: ("Passenger", "MYS", "SMVB", "23:23", "00:35"),
         }
-        by_number = {service["train_numbers"][0]: service for service in data["services"]}
+        by_number = {
+            number: service for service in data["services"] for number in service["train_numbers"]
+        }
         for number, (kind, origin, destination, departure, arrival) in required.items():
             service = by_number[number]
             self.assertEqual(service["type"], kind)
@@ -98,6 +103,54 @@ class AllIndiaTimetableTests(unittest.TestCase):
             self.assertEqual(service["to_code"], destination)
             self.assertEqual(service["departure"], departure)
             self.assertEqual(service["arrival"], arrival)
+
+    def test_datameet_geojson_and_schedule_rows_become_complete_passenger_routes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            trains = root / "trains.json"
+            schedules = root / "schedules.json"
+            stations = root / "stations.json"
+            stations.write_text(json.dumps({
+                "type": "FeatureCollection",
+                "features": [
+                    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [77.20, 12.65]},
+                     "properties": {"code": "AP", "name": "Ashokapuram"}},
+                    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [77.57, 12.98]},
+                     "properties": {"code": "SBC", "name": "KSR Bengaluru"}},
+                ],
+            }), encoding="utf-8")
+            trains.write_text(json.dumps({
+                "type": "FeatureCollection",
+                "features": [{
+                    "type": "Feature",
+                    "properties": {
+                        "number": "66540", "name": "Ashokapuram MEMU", "type": "MEMU",
+                        "from_station_code": "AP", "to_station_code": "SBC", "distance": 55,
+                    },
+                }],
+            }), encoding="utf-8")
+            schedules.write_text(json.dumps([
+                {"id": 1, "train_number": "66540", "station_code": "AP",
+                 "station_name": "Ashokapuram", "arrival": "None", "departure": "18:08:00", "day": 1},
+                {"id": 2, "train_number": "66540", "station_code": "SBC",
+                 "station_name": "KSR Bengaluru", "arrival": "19:50:00", "departure": "None", "day": 1},
+            ]), encoding="utf-8")
+            stations_map = {
+                "AP": {"code": "AP", "name": "Ashokapuram", "lat": 12.65, "lon": 77.20},
+                "SBC": {"code": "SBC", "name": "KSR Bengaluru", "lat": 12.98, "lon": 77.57},
+            }
+            routes = datameet_train_rows(trains, schedules, stations_map)
+            self.assertEqual(len(routes), 1)
+            self.assertEqual(routes[0]["trainNumber"], "66540")
+            self.assertEqual([stop["stationCode"] for stop in routes[0]["completeOrderedRoute"]], ["AP", "SBC"])
+            self.assertEqual(routes[0]["completeOrderedRoute"][0]["departureTime"], "18:08:00")
+            self.assertEqual(routes[0]["completeOrderedRoute"][1]["arrivalTime"], "19:50:00")
+            self.assertEqual(routes[0]["completeOrderedRoute"][-1]["distance"], 55)
+
+    def test_explicit_freight_services_are_excluded(self):
+        self.assertFalse(is_passenger_service({"number": "12345", "name": "Goods Freight"}))
+        self.assertFalse(is_passenger_service({"number": "12346", "type": "Parcel"}))
+        self.assertTrue(is_passenger_service({"number": "66540", "name": "Ashokapuram MEMU", "type": "MEMU"}))
 
     def test_day_mask_uses_monday_as_low_bit_and_unknown_is_zero(self):
         self.assertEqual(run_day_mask(None), 0)

@@ -21,7 +21,7 @@ class RoomSchemaExportTest {
             DatabaseSource(
                 sourcePath = "src/main/java/com/findyourtrain/app/data/user/UserDataDatabase.kt",
                 className = "com.findyourtrain.app.data.user.UserDataDatabase",
-                version = 5
+                version = 6
             )
         )
 
@@ -57,12 +57,14 @@ class RoomSchemaExportTest {
         assertTrue("user_data.db must migrate version 2 to 3.", source.contains("Migration(2, 3)"))
         assertTrue("user_data.db must migrate version 3 to 4.", source.contains("Migration(3, 4)"))
         assertTrue("user_data.db must migrate version 4 to 5.", source.contains("Migration(4, 5)"))
+        assertTrue("user_data.db must migrate version 5 to 6.", source.contains("Migration(5, 6)"))
         assertTrue(
             "All historical migrations must be registered.",
-            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)")
+            source.contains(".addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)")
         )
         assertTrue("user_data.db must retain saved PNRs and live trains.", source.contains("LearnedTowerEntity::class"))
         assertTrue("user_data.db must include local-only train observations.", source.contains("TrainObservationEntity::class"))
+        assertTrue("user_data.db must include the on-device missing train queue.", source.contains("MissingTrainQueueEntity::class"))
         assertTrue("user_data.db must not use a destructive migration fallback.",
             !source.contains("fallbackToDestructiveMigration")
         )

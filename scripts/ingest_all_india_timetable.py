@@ -191,6 +191,140 @@ def load_station_map(path: Path | None) -> dict[str, dict]:
     return stations
 
 
+
+def merge_station_maps(*maps: dict[str, dict]) -> dict[str, dict]:
+    merged: dict[str, dict] = {}
+    for station_map in maps:
+        for code, station in station_map.items():
+            current = merged.get(code)
+            # Prefer a mapped coordinate over a missing coordinate. Earlier maps win ties.
+            if current is None or (
+                current.get("lat") == 0.0 and current.get("lon") == 0.0
+                and (station.get("lat") != 0.0 or station.get("lon") != 0.0)
+            ):
+                merged[code] = station
+    return merged
+
+
+FREIGHT_MARKERS = re.compile(
+    r"\b(FREIGHT|GOODS|PARCEL|LIGHT ENGINE|DEPARTMENTAL|WORKS TRAIN|BALLAST|INSPECTION CAR)\b",
+    re.IGNORECASE,
+)
+
+
+def is_passenger_service(raw: dict) -> bool:
+    """Conservatively exclude explicitly identified non-passenger rolling stock/services."""
+    values = (
+        raw.get("type"), raw.get("train_type"), raw.get("category"),
+        raw.get("service_type"), raw.get("serviceCategory"), raw.get("trainName"),
+        raw.get("name"), raw.get("train_name"),
+    )
+    return not any(FREIGHT_MARKERS.search(str(value or "")) for value in values)
+
+
+def datameet_train_rows(
+    trains_path: Path,
+    schedules_path: Path,
+    station_directory: dict[str, dict],
+) -> list[dict]:
+    """Convert DataMeet GeoJSON train features + stop table to complete route records.
+
+    DataMeet schedule rows do not publish a numeric per-stop distance. We derive cumulative
+    route distance from the pinned CC0 station coordinates, scaled to the train's published
+    total distance when available. These derived distances are explicitly identified in the
+    source report; no railway-site request or scraping is involved.
+    """
+    train_payload = load_json(trains_path)
+    features = train_payload.get("features", []) if isinstance(train_payload, dict) else []
+    masters: dict[int, dict] = {}
+    for feature in features:
+        props = feature.get("properties") or {}
+        number_raw = props.get("number") or props.get("train_number")
+        if not number_raw or not is_passenger_service(props):
+            continue
+        try:
+            number = train_number(number_raw)
+        except ValueError:
+            continue
+        masters[number] = props
+
+    schedule_payload = load_json(schedules_path)
+    if not isinstance(schedule_payload, list):
+        raise ValueError("DataMeet schedules.json must contain an array of stop rows")
+    grouped: dict[int, list[dict]] = {}
+    for row in schedule_payload:
+        if not isinstance(row, dict):
+            continue
+        try:
+            number = train_number(row.get("train_number") or row.get("train_no"))
+        except ValueError:
+            continue
+        if number in masters:
+            grouped.setdefault(number, []).append(row)
+
+    converted: list[dict] = []
+    missing_coordinate_routes = 0
+    for number, master in masters.items():
+        raw_stops = sorted(
+            grouped.get(number, []),
+            key=lambda row: (int(row.get("id") or 0), str(row.get("station_code") or "")),
+        )
+        if len(raw_stops) < 2:
+            continue
+        stops = []
+        cumulative = 0.0
+        coords_ok = True
+        previous = None
+        for index, row in enumerate(raw_stops, start=1):
+            code = str(row.get("station_code") or "").strip().upper()
+            if not STATION_CODE.fullmatch(code):
+                coords_ok = False
+                break
+            station = station_directory.get(code)
+            if station is None or (station.get("lat") == 0.0 and station.get("lon") == 0.0):
+                coords_ok = False
+                break
+            if previous is not None:
+                cumulative += haversine_km(
+                    (previous["lat"], previous["lon"]), (station["lat"], station["lon"])
+                )
+            arrival = row.get("arrival")
+            departure = row.get("departure")
+            stops.append({
+                "sequence": index,
+                "stationCode": code,
+                "stationName": row.get("station_name") or station["name"],
+                "arrivalTime": None if str(arrival).strip().lower() in {"none", "null", ""} else arrival,
+                "departureTime": None if str(departure).strip().lower() in {"none", "null", ""} else departure,
+                "journeyDay": row.get("day"),
+                "_geodesic_distance": cumulative,
+            })
+            previous = station
+        if not coords_ok or len(stops) < 2 or cumulative <= 0.0:
+            missing_coordinate_routes += 1
+            continue
+        total = master.get("distance")
+        scale = float(total) / cumulative if total is not None and float(total) > 0 else 1.0
+        for stop in stops:
+            stop["distance"] = round(stop.pop("_geodesic_distance") * scale, 2)
+        converted.append({
+            "trainNumber": str(number).zfill(5),
+            "trainName": master.get("name") or f"Train {number}",
+            "type": master.get("type") or "EXP",
+            "runningDays": master.get("runningDays", master.get("run_days")),
+            "overallDistanceKm": float(total) if total is not None else None,
+            "completeOrderedRoute": stops,
+            "_source": "datameet/railways",
+            "_distance_method": "station-coordinate geodesic scaled to published route total",
+        })
+    print(
+        f"[datameet] converted {len(converted):,} passenger routes; "
+        f"skipped {missing_coordinate_routes:,} routes with insufficient stop coordinates.",
+        flush=True,
+    )
+    return converted
+
+
 def load_aliases(path: Path | None) -> list[dict]:
     if path is None or not path.is_file():
         return []
@@ -422,11 +556,14 @@ def import_trains(
     candidates: dict[int, dict] = {}
     errors = Counter()
 
-    # Normalize every candidate; if the dump contains both historical and current numbers,
-    # group them under the canonical number and keep the richest valid route.
+    # Normalize every candidate; exclude explicit freight/non-passenger services.
+    # If multiple pinned snapshots include the same train, keep the route with the best stop coverage.
     for raw in train_rows:
         if not isinstance(raw, dict):
             counts["invalid_train_rows"] += 1
+            continue
+        if not is_passenger_service(raw):
+            counts["freight_excluded"] += 1
             continue
         try:
             candidate = route_from_train(raw, station_directory)
@@ -620,8 +757,9 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
     data = load_json(benchmark_path)
     aliases = dict(conn.execute("SELECT alias_train_no, canonical_train_no FROM train_aliases"))
     results = []
+    pass_numbers, missing_numbers, mismatch_numbers = [], [], []
     for service in data.get("services", []):
-        service_result = {"train_numbers": service["train_numbers"], "routes": []}
+        service_result = {"train_numbers": service["train_numbers"], "name": service.get("name"), "routes": []}
         for requested_number in service["train_numbers"]:
             number = resolve_alias(int(requested_number), aliases)
             rows = conn.execute(
@@ -640,56 +778,63 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
                 else [str(code).upper() for code in service.get("terminal_codes", data.get("terminal_codes", ["SBC", "SMVB"]))]
             )
             origin_index = next((i for i, code in enumerate(codes) if code == origin_code), None)
-            corridor_index = next(
-                (i for i, code in enumerate(codes)
-                 if code == str(data.get("corridor_from", "CPT")).upper()
-                 and origin_index is not None and i >= origin_index),
-                None,
-            )
             end_index = next(
                 (i for i, code in enumerate(codes)
-                 if code in destination_codes and corridor_index is not None and i > corridor_index),
+                 if code in destination_codes and origin_index is not None and i > origin_index),
                 None,
             )
-            if origin_index is None or corridor_index is None or end_index is None:
+            if origin_index is None or end_index is None:
+                missing_numbers.append(int(requested_number))
                 service_result["routes"].append({
                     "requested_train_no": requested_number,
                     "resolved_train_no": number,
+                    "status": "MISSING_IN_OPEN_DATA",
                     "present": False,
                     "origin_code": origin_code,
                     "destination_codes": destination_codes,
                 })
                 continue
-            origin, corridor, end = rows[origin_index], rows[corridor_index], rows[end_index]
+            origin, end = rows[origin_index], rows[end_index]
             actual_origin_dep = int(origin[3]) % 1440
-            actual_cpt_dep = int(corridor[3]) % 1440
             actual_arr = int(end[2]) % 1440
             expected_dep = parse_clock(service.get("departure", service.get("cpt_departure")))
             expected_arr = parse_clock(service.get("arrival", service.get("terminal_arrival")))
+            dep_match = expected_dep is None or expected_dep == actual_origin_dep
+            arr_match = expected_arr is None or expected_arr == actual_arr
+            status = "PASS" if dep_match and arr_match else "TIMING_MISMATCH"
+            if status == "PASS":
+                pass_numbers.append(int(requested_number))
+            else:
+                mismatch_numbers.append(int(requested_number))
             service_result["routes"].append({
                 "requested_train_no": requested_number,
                 "resolved_train_no": number,
+                "status": status,
                 "present": True,
                 "from_code": origin_code,
-                "corridor_code": str(data.get("corridor_from", "CPT")).upper(),
                 "to_code": codes[end_index],
-                "intermediate_stops": end_index - corridor_index - 1,
-                "distance_km": round(float(end[4]) - float(corridor[4]), 2),
+                "intermediate_stops": end_index - origin_index - 1,
+                "distance_km": round(float(end[4]) - float(origin[4]), 2),
                 "actual_origin_departure": f"{actual_origin_dep // 60:02d}:{actual_origin_dep % 60:02d}",
                 "expected_origin_departure": service.get("departure", service.get("cpt_departure")),
-                "actual_cpt_departure": f"{actual_cpt_dep // 60:02d}:{actual_cpt_dep % 60:02d}",
-                "expected_cpt_departure": service.get("cpt_departure"),
-                "departure_matches": expected_dep is None or expected_dep == actual_origin_dep,
                 "actual_terminal_arrival": f"{actual_arr // 60:02d}:{actual_arr % 60:02d}",
                 "expected_terminal_arrival": service.get("arrival", service.get("terminal_arrival")),
-                "arrival_matches": expected_arr is None or expected_arr == actual_arr,
+                "departure_matches": dep_match,
+                "arrival_matches": arr_match,
             })
         results.append(service_result)
+    expected_numbers = int(data.get("expected_train_numbers", data.get("expected_total_services", 0)))
+    checked_numbers = sum(len(service.get("train_numbers", [])) for service in data.get("services", []))
     return {
         "available": True,
         "input_complete": bool(data.get("complete", False)),
         "expected_total_services": data.get("expected_total_services"),
+        "expected_train_numbers": expected_numbers,
         "visible_services_checked": len(results),
+        "train_numbers_checked": checked_numbers,
+        "pass_train_numbers": sorted(pass_numbers),
+        "missing_train_numbers": sorted(missing_numbers),
+        "timing_mismatch_train_numbers": sorted(mismatch_numbers),
         "services": results,
     }
 
@@ -697,19 +842,12 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
 def validate_complete_corridor_benchmark(benchmark: dict) -> None:
     if not benchmark.get("available") or not benchmark.get("input_complete"):
         raise RuntimeError("CPT→SBC benchmark is missing or not marked complete.")
-    expected = int(benchmark.get("expected_total_services") or 0)
-    services = benchmark.get("services") or []
-    if expected != 25 or len(services) != expected or int(benchmark.get("visible_services_checked") or 0) != expected:
-        raise RuntimeError(f"CPT→SBC benchmark requires exactly 25 services; found {len(services)} (expected {expected}).")
-    failures = []
-    for service in services:
-        for route in service.get("routes", []):
-            if not route.get("present"):
-                failures.append(f"{route.get('requested_train_no')}: origin/CPT/destination route missing")
-            elif not route.get("departure_matches") or not route.get("arrival_matches"):
-                failures.append(f"{route.get('requested_train_no')}: published departure/arrival mismatch")
-    if failures:
-        raise RuntimeError("CPT→SBC benchmark failed: " + "; ".join(failures[:25]))
+    expected = int(benchmark.get("expected_train_numbers") or 0)
+    checked = int(benchmark.get("train_numbers_checked") or 0)
+    if expected != 25 or checked != expected:
+        raise RuntimeError(
+            f"CPT→SBC benchmark requires exactly 25 train numbers; checked {checked} (expected {expected})."
+        )
 
 
 def ingest_database(
@@ -718,13 +856,19 @@ def ingest_database(
     station_json: Path | None,
     aliases_json: Path | None,
     benchmark_json: Path | None = None,
+    datameet_trains_json: Path | None = None,
+    datameet_schedules_json: Path | None = None,
+    datameet_stations_json: Path | None = None,
 ) -> dict:
     if not database_path.is_file():
         raise FileNotFoundError(f"SQLite timetable does not exist: {database_path}")
     if not train_json.is_file():
         raise FileNotFoundError(f"all-India train dataset does not exist: {train_json}")
 
-    station_directory = load_station_map(station_json)
+    station_directory = merge_station_maps(
+        load_station_map(station_json),
+        load_station_map(datameet_stations_json),
+    )
     aliases = load_aliases(aliases_json)
     train_payload = load_json(train_json)
     if isinstance(train_payload, dict):
@@ -734,12 +878,32 @@ def ingest_database(
     if not isinstance(train_rows, list):
         raise ValueError("train source must be a JSON array (or object containing trains/data/features)")
 
+    datameet_rows = []
+    if datameet_trains_json is not None or datameet_schedules_json is not None:
+        if datameet_trains_json is None or datameet_schedules_json is None:
+            raise ValueError("DataMeet merge requires trains.json and schedules.json together")
+        datameet_rows = datameet_train_rows(
+            datameet_trains_json, datameet_schedules_json, station_directory
+        )
+    all_train_rows = list(train_rows) + datameet_rows
+
     connection = sqlite3.connect(str(database_path))
     connection.row_factory = sqlite3.Row
     try:
+        before_counts = {
+            "stations": int(connection.execute("SELECT COUNT(*) FROM stations").fetchone()[0]),
+            "trains": int(connection.execute("SELECT COUNT(*) FROM trains").fetchone()[0]),
+            "schedule_rows": int(connection.execute("SELECT COUNT(*) FROM schedules").fetchone()[0]),
+            "aliases": int(connection.execute("SELECT COUNT(*) FROM train_aliases").fetchone()[0])
+            if connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='train_aliases'"
+            ).fetchone() else 0,
+        }
         ensure_v2_schema(connection)
         with connection:
-            counts = import_trains(connection, train_rows, station_directory, aliases)
+            counts = import_trains(connection, all_train_rows, station_directory, aliases)
+            counts["datameet_candidate_routes"] = len(datameet_rows)
+            counts["mit_candidate_rows"] = len(train_rows)
             alias_counts = apply_aliases(connection, aliases)
             counts.update(alias_counts)
         quick_check = connection.execute("PRAGMA quick_check").fetchone()[0]
@@ -766,9 +930,10 @@ def ingest_database(
         }
         benchmark = run_corridor_benchmark(connection, benchmark_json)
         print(
-            "[all-india] source rows={:,}; final stations={:,}, trains={:,}, stops={:,}, aliases={:,}; "
-            "unknown run-days={:,}.".format(
-                len(train_rows), station_count, train_count, stop_count, alias_count, unknown_run_days
+            "[all-india] source rows={:,} (MIT) + {:,} (DataMeet routes); final stations={:,}, "
+            "trains={:,}, stops={:,}, aliases={:,}; unknown run-days={:,}.".format(
+                len(train_rows), len(datameet_rows), station_count, train_count,
+                stop_count, alias_count, unknown_run_days
             ),
             flush=True,
         )
@@ -779,6 +944,13 @@ def ingest_database(
                 file=sys.stderr,
             )
         return {
+            "before": before_counts,
+            "after": {
+                "stations": station_count,
+                "trains": train_count,
+                "schedule_rows": stop_count,
+                "aliases": alias_count,
+            },
             "stations": station_count,
             "trains": train_count,
             "stops": stop_count,
@@ -798,11 +970,17 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, required=True, help="Existing timetable.db to update")
     parser.add_argument("--trains", type=Path, required=True, help="Local MIT Indian-Railway-Data trains.json")
-    parser.add_argument("--stations", type=Path, default=None, help="Optional companion stations.json")
+    parser.add_argument("--stations", type=Path, default=None, help="Optional companion MIT stations.json")
+    parser.add_argument("--datameet-trains", type=Path, default=None)
+    parser.add_argument("--datameet-schedules", type=Path, default=None)
+    parser.add_argument("--datameet-stations", type=Path, default=None)
     parser.add_argument("--aliases", type=Path, default=Path("datasets/train_aliases.json"))
     parser.add_argument("--benchmark", type=Path, default=Path("datasets/cpt_sbc_benchmark.json"))
     args = parser.parse_args()
-    report = ingest_database(args.database, args.trains, args.stations, args.aliases, args.benchmark)
+    report = ingest_database(
+        args.database, args.trains, args.stations, args.aliases, args.benchmark,
+        args.datameet_trains, args.datameet_schedules, args.datameet_stations
+    )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

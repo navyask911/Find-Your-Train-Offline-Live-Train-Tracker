@@ -19,9 +19,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RecentSearchEntity::class,
         SavedLiveTrainEntity::class,
         LearnedTowerEntity::class,
-        TrainObservationEntity::class
+        TrainObservationEntity::class,
+        MissingTrainQueueEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class UserDataDatabase : RoomDatabase() {
@@ -117,6 +118,28 @@ abstract class UserDataDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS missing_train_queue (
+                        train_no INTEGER NOT NULL PRIMARY KEY,
+                        origin_station_code TEXT,
+                        nearby_station_code TEXT,
+                        source TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        recorded_at_ms INTEGER NOT NULL,
+                        updated_at_ms INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS idx_missing_train_queue_status " +
+                        "ON missing_train_queue(status, recorded_at_ms)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: UserDataDatabase? = null
 
@@ -127,7 +150,7 @@ abstract class UserDataDatabase : RoomDatabase() {
                     UserDataDatabase::class.java,
                     DB_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

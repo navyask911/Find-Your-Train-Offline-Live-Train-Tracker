@@ -52,6 +52,7 @@ import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.data.user.TrainObservationStore
 import com.findyourtrain.app.data.user.TrainObservationSource
+import com.findyourtrain.app.data.user.MissingTrainQueueStore
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -514,6 +515,12 @@ class TelephonyTrackerService : Service() {
                     val scheduleRows = timetableDb.dao().getScheduleWithPlatforms(activeTrainNo)
                     val trainMaster = timetableDb.dao().getTrainByNumber(activeTrainNo)
                     isUnknownTrain = trainMaster == null || scheduleRows.isEmpty()
+                    if (isUnknownTrain) {
+                        MissingTrainQueueStore(userDataDb.dao()).enqueueManualTrain(
+                            trainNo = activeTrainNo,
+                            recordedAtMs = System.currentTimeMillis()
+                        )
+                    }
                     stationDirectoryForUnknownTrain = if (isUnknownTrain) {
                         timetableDb.dao().getAllStations()
                     } else {
@@ -1391,6 +1398,13 @@ class TelephonyTrackerService : Service() {
 
         if (pending != null) persistTrainStopDeparture(pending, observedAtMs)
         val arrival = candidate.copy(arrivalAtMs = observedAtMs)
+        if (isUnknownTrain) {
+            MissingTrainQueueStore(userDataDb.dao()).recordNearbyStation(
+                trainNo = activeTrainNo,
+                stationCode = arrival.stationCode,
+                recordedAtMs = observedAtMs
+            )
+        }
         pendingTrainStopObservation = arrival
         if (isUnknownTrain) nextUnknownStopSequence += 1
         trainObservationStore.record(

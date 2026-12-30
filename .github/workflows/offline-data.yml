@@ -8,11 +8,6 @@ on:
         type: boolean
         required: true
         default: false
-      trains_sha256:
-        description: "Optional independently pinned trains.json SHA-256 (64 hex characters)"
-        type: string
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -24,6 +19,7 @@ concurrency:
 jobs:
   build-rail-corridor:
     name: Download existing HOT/OSM extract and build rail_corridor.bin
+    if: ${{ !inputs.refresh_nationwide_timetable }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -112,9 +108,11 @@ jobs:
 
   refresh-nationwide-timetable:
     name: Refresh nationwide timetable and verify 25 CPT services
-    if: ${{ inputs.refresh_nationwide_timetable }}
+    if: ${{ inputs.refresh_nationwide_timetable && github.ref == 'refs/heads/feat/all-india-self-learning-db' }}
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out selected feature branch
         uses: actions/checkout@v4
@@ -129,21 +127,35 @@ jobs:
       - name: Validate refresh and importer syntax
         run: python -m py_compile scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/test_all_india_timetable.py
 
-      - name: Run importer tests and nationwide timetable refresh
-        env:
-          FYTT_TRAINS_SHA256: ${{ inputs.trains_sha256 }}
+      - name: Run importer tests and pinned nationwide timetable refresh
         run: |
+          python -m py_compile scripts/download_schedule_data.py scripts/ingest_all_india_timetable.py scripts/refresh_all_india_timetable.py
           python scripts/test_all_india_timetable.py
           python scripts/refresh_all_india_timetable.py \
             --database android/app/src/main/assets/timetable.db \
-            --output-dir data/indian-railway-data
+            --output-dir data/open-data
 
-      - name: Upload refreshed timetable and checksum manifest
+      - name: Commit refreshed timetable to this feature branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android/app/src/main/assets/timetable.db
+          if git diff --cached --quiet; then
+            echo "Bundled timetable.db is already current; no commit required."
+          else
+            git commit -m "Refresh bundled timetable from pinned open datasets"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Upload refreshed timetable, pinned source checksums and report
         uses: actions/upload-artifact@v4
         with:
           name: nationwide-timetable-refresh
           path: |
             android/app/src/main/assets/timetable.db
-            data/indian-railway-data/refresh_source_manifest.json
+            data/open-data/pinned_open_data_manifest.json
+            data/open-data/timetable_refresh_report.json
+            data/open-data/schedule_source_manifest.json
+            data/open-data/indian-railway-data/source_manifest.json
           if-no-files-found: error
           retention-days: 14

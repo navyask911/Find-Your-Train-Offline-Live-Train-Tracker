@@ -14,7 +14,8 @@
       ],
       "name": "Ashokapuram–KSR Bengaluru MEMU",
       "cpt_departure": "00:28",
-      "terminal_arrival": "02:35"
+      "terminal_arrival": "02:35",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -22,7 +23,8 @@
       ],
       "name": "SMVT Bengaluru Express",
       "cpt_departure": "04:48",
-      "terminal_arrival": "06:25"
+      "terminal_arrival": "06:25",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -30,7 +32,8 @@
       ],
       "name": "MGR Chennai Central Express",
       "cpt_departure": "06:21",
-      "terminal_arrival": "07:50"
+      "terminal_arrival": "07:50",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -38,7 +41,8 @@
       ],
       "name": "Channapatna–KSR Bengaluru MEMU",
       "cpt_departure": "07:10",
-      "terminal_arrival": "08:25"
+      "terminal_arrival": "08:25",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -46,7 +50,8 @@
       ],
       "name": "Ashokapuram–KSR Bengaluru MEMU",
       "cpt_departure": "07:36",
-      "terminal_arrival": "09:15"
+      "terminal_arrival": "09:15",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -54,39 +59,28 @@
       ],
       "name": "Chamundi Express",
       "cpt_departure": "08:01",
-      "terminal_arrival": "09:35"
+      "terminal_arrival": "09:35",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
-        16275
-      ],
-      "name": "Vishwamanava Express",
-      "cpt_departure": "08:20",
-      "terminal_arrival": "09:50"
-    },
-    {
-      "train_numbers": [
+        16275,
         20676
       ],
-      "name": "Vishwamanava Superfast Express (previous number)",
+      "name": "Vishwamanava Express (20676 previous number alias)",
       "cpt_departure": "08:20",
-      "terminal_arrival": "09:55"
+      "terminal_arrival": "09:50",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
-        16123
-      ],
-      "name": "Malgudi Daily Express",
-      "cpt_departure": "09:51",
-      "terminal_arrival": "11:05"
-    },
-    {
-      "train_numbers": [
+        16123,
         20623
       ],
-      "name": "Malgudi Superfast Express (previous number)",
-      "cpt_departure": "09:54",
-      "terminal_arrival": "11:05"
+      "name": "Malgudi Daily Express (20623 previous number alias)",
+      "cpt_departure": "09:51",
+      "terminal_arrival": "11:05",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -94,7 +88,8 @@
       ],
       "name": "Chamarajanagar–Tumakuru Passenger",
       "cpt_departure": "10:52",
-      "terminal_arrival": "13:13"
+      "terminal_arrival": "13:13",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -102,7 +97,8 @@
       ],
       "name": "Basava Express",
       "cpt_departure": "14:32",
-      "terminal_arrival": "16:30"
+      "terminal_arrival": "16:30",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -110,7 +106,8 @@
       ],
       "name": "Mysuru–KSR Bengaluru MEMU",
       "cpt_departure": "15:16",
-      "terminal_arrival": "17:00"
+      "terminal_arrival": "17:00",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -118,7 +115,8 @@
       ],
       "name": "KSR Bengaluru Rajya Rani SF Express",
       "cpt_departure": "15:59",
-      "terminal_arrival": "17:20"
+      "terminal_arrival": "17:20",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -126,7 +124,8 @@
       ],
       "name": "Channapatna–KSR Bengaluru Passenger",
       "cpt_departure": "16:45",
-      "terminal_arrival": "18:00"
+      "terminal_arrival": "18:00",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -134,7 +133,8 @@
       ],
       "name": "Gol Gumbaz Express",
       "cpt_departure": "16:56",
-      "terminal_arrival": "18:20"
+      "terminal_arrival": "18:20",
+      "from_code": "CPT"
     },
     {
       "train_numbers": [
@@ -235,5 +235,6 @@
       "departure": "23:23",
       "arrival": "00:35"
     }
-  ]
+  ],
+  "expected_train_numbers": 25
 }

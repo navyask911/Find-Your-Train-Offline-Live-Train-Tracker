@@ -48,6 +48,15 @@ val timetablePatchRsaPublicKeyForBuild = providers.environmentVariable("FYTT_TIM
     .orElse(providers.gradleProperty("FYTT_TIMETABLE_PATCH_RSA_PUBLIC_KEY"))
     .getOrElse("")
 
+// Optional unknown-train enrichment is entirely disabled unless both values are configured.
+// This API key is a public-client token, not a server secret; never place privileged credentials here.
+val unknownTrainEnrichmentEndpointForBuild = providers.environmentVariable("FYTT_UNKNOWN_TRAIN_ENRICHMENT_ENDPOINT")
+    .orElse(providers.gradleProperty("FYTT_UNKNOWN_TRAIN_ENRICHMENT_ENDPOINT"))
+    .getOrElse("")
+val unknownTrainEnrichmentApiKeyForBuild = providers.environmentVariable("FYTT_UNKNOWN_TRAIN_ENRICHMENT_API_KEY")
+    .orElse(providers.gradleProperty("FYTT_UNKNOWN_TRAIN_ENRICHMENT_API_KEY"))
+    .getOrElse("")
+
 // CI decodes KEYSTORE_BASE64 into KEYSTORE_PATH. Release APK/AAB tasks fail
 // closed unless the keystore, store password, key alias and key password are present.
 val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
@@ -89,6 +98,8 @@ android {
         buildConfigField("String", "SUPABASE_ANON_KEY", supabasePublishableKeyForBuild.asBuildConfigLiteral())
         buildConfigField("String", "TIMETABLE_PATCH_MANIFEST_URL", timetablePatchManifestUrlForBuild.asBuildConfigLiteral())
         buildConfigField("String", "TIMETABLE_PATCH_RSA_PUBLIC_KEY", timetablePatchRsaPublicKeyForBuild.asBuildConfigLiteral())
+        buildConfigField("String", "UNKNOWN_TRAIN_ENRICHMENT_ENDPOINT", unknownTrainEnrichmentEndpointForBuild.asBuildConfigLiteral())
+        buildConfigField("String", "UNKNOWN_TRAIN_ENRICHMENT_API_KEY", unknownTrainEnrichmentApiKeyForBuild.asBuildConfigLiteral())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.RawQuery
 import androidx.room.RoomRawQuery
 
@@ -234,4 +235,63 @@ interface TimetableDao {
 
     @Query("SELECT COUNT(*) FROM schedules")
     suspend fun countSchedules(): Int
+
+    @Query("SELECT * FROM stations WHERE UPPER(code) = UPPER(:stationCode) LIMIT 1")
+    suspend fun getStationByCode(stationCode: String): StationEntity?
+
+    @Query("SELECT COALESCE(MAX(id), 0) + 1 FROM stations")
+    suspend fun nextStationId(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVerifiedTrain(train: TrainEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVerifiedStation(station: StationEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVerifiedTrainAlias(alias: TrainAliasEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertVerifiedScheduleRows(stops: List<ScheduleStopEntity>)
+
+    @Query("DELETE FROM schedules WHERE train_no = :trainNo")
+    suspend fun deleteScheduleForVerifiedTrain(trainNo: Int)
+
+    /**
+     * Called only with a payload whose RSA signature and schema have already passed validation.
+     * The whole train/alias/station/stop replacement is atomic, and the normal local FTS triggers
+     * are preserved because stations are written through Room rather than raw external SQL.
+     */
+    @Transaction
+    suspend fun persistVerifiedTrainSchedule(schedule: VerifiedTrainSchedule) {
+        upsertVerifiedTrain(schedule.toTrainEntity())
+        val stationIds = linkedMapOf<String, Int>()
+        schedule.stops.forEach { stop ->
+            if (!stationIds.containsKey(stop.stationCode)) {
+                val existing = getStationByCode(stop.stationCode)
+                val station = StationEntity(
+                    id = existing?.id ?: nextStationId(),
+                    code = stop.stationCode,
+                    name = if (existing?.name.isNullOrBlank()) stop.stationName else existing!!.name,
+                    lat = if (existing != null && existing.lat != 0.0) existing.lat else stop.latitude,
+                    lon = if (existing != null && existing.lon != 0.0) existing.lon else stop.longitude
+                )
+                upsertVerifiedStation(station)
+                stationIds[stop.stationCode] = station.id
+            }
+        }
+        deleteScheduleForVerifiedTrain(schedule.trainNo)
+        insertVerifiedScheduleRows(schedule.toScheduleRows(stationIds))
+        schedule.previousTrainNo?.let { previous ->
+            upsertVerifiedTrainAlias(
+                TrainAliasEntity(
+                    aliasTrainNo = previous,
+                    canonicalTrainNo = schedule.trainNo,
+                    effectiveFrom = schedule.effectiveFrom,
+                    effectiveTo = null,
+                    sourceUrl = requireNotNull(schedule.aliasSourceUrl)
+                )
+            )
+        }
+    }
 }
