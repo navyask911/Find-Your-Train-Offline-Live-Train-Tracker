@@ -155,12 +155,17 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
             train_no INTEGER NOT NULL, station_code TEXT NOT NULL, stop_sequence INTEGER NOT NULL,
             station_name TEXT, arrival_time TEXT, departure_time TEXT, arrival_min INTEGER NOT NULL,
             departure_min INTEGER NOT NULL, halt_min INTEGER, distance_km REAL, day INTEGER, platform TEXT,
-            source_patch_id TEXT NOT NULL,
+            source_patch_id TEXT NOT NULL, arrival_day INTEGER, departure_day INTEGER,
             PRIMARY KEY(train_no,station_code,stop_sequence)
           );
           CREATE INDEX IF NOT EXISTS idx_schedule_supplemental_train_sequence
             ON schedule_supplemental_details(train_no,stop_sequence);
         """)
+        supplemental_columns = {row[1] for row in conn.execute("PRAGMA table_info(schedule_supplemental_details)")}
+        if "arrival_day" not in supplemental_columns:
+            conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN arrival_day INTEGER")
+        if "departure_day" not in supplemental_columns:
+            conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN departure_day INTEGER")
         aliases = {str(k): str(v) for k, v in patch["aliases"].items()}
         sources = {
           "16123": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102",
@@ -222,10 +227,17 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                         departure += 1440
                     arrival = departure if arrival is None else arrival
                     departure = arrival if departure is None else departure
+                    arrival_day = day if stop.get("arrival_time") is not None else None
+                    departure_day = day if stop.get("departure_time") is not None else None
                     conn.execute(
-                      """INSERT INTO schedule_supplemental_details VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      """INSERT INTO schedule_supplemental_details(
+                           train_no,station_code,stop_sequence,station_name,arrival_time,departure_time,
+                           arrival_min,departure_min,halt_min,distance_km,day,platform,source_patch_id,
+                           arrival_day,departure_day
+                         ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                       (number,code,seq,stop.get("station_name"),stop.get("arrival_time"),stop.get("departure_time"),
-                       int(arrival),int(departure),stop.get("halt_min"),stop.get("distance_km"),day,stop.get("platform"),patch["patch_id"])
+                       int(arrival),int(departure),stop.get("halt_min"),stop.get("distance_km"),day,stop.get("platform"),
+                       patch["patch_id"],arrival_day,departure_day)
                     )
                     station_id = station_ids.get(code)
                     if station_id is None:
