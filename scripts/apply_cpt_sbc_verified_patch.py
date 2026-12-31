@@ -239,7 +239,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
             raise sqlite3.DatabaseError(f"PRAGMA quick_check: {quick}")
         return {
           "before": before, "after": counts(conn), "verified_records": len(patch["trains"]),
-          "verified_stop_rows": 533, "canonical_routes_applied": len(canonical_records),
+          "verified_stop_rows": sum(len(train["stops"]) for train in patch["trains"]), "canonical_routes_applied": len(canonical_records),
           "core_rows_inserted": inserted, "supplemental_stop_rows_preserved": sum(len(t["stops"]) for t in canonical_records),
           "stops_without_station_directory_entry": skipped_station,
           "aliases": aliases, "patch_missing": sorted(EXPECTED_MISSING),
