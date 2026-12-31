@@ -71,7 +71,11 @@ def main() -> int:
         patch_report = apply_patch(staged_db, patch_path)
         report["after"] = patch_report["after"]
         report["verified_patch"] = patch_report
-        report["corridor_benchmark"] = run_corridor_benchmark(staged_connection if False else __import__("sqlite3").connect(str(staged_db)), args.benchmark)
+        benchmark_connection = sqlite3.connect(str(staged_db))
+        try:
+            report["corridor_benchmark"] = run_corridor_benchmark(benchmark_connection, args.benchmark)
+        finally:
+            benchmark_connection.close()
         validate_complete_corridor_benchmark(report["corridor_benchmark"])
         if report.get("sqlite_quick_check") != "ok":
             raise RuntimeError("Staged timetable.db did not pass SQLite PRAGMA quick_check.")
@@ -108,6 +112,7 @@ def main() -> int:
             "timing_mismatch": report["corridor_benchmark"]["timing_mismatch_train_numbers"],
         },
         "import_counts": report["counts"],
+        "verified_patch": report.get("verified_patch"),
         "train_type_counts": report["train_type_counts"],
         "category_counts": report["category_counts"],
         "unknown_run_days": report["unknown_run_days"],
