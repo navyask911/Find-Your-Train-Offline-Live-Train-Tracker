@@ -68,6 +68,39 @@ def inspect_database(
 
 
 
+def validate_timetable_schema_v2(db_path: Path) -> None:
+    connection = sqlite3.connect(str(db_path))
+    try:
+        version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        if version != 2:
+            raise RuntimeError(f"timetable.db must be schema v2; found user_version={version}.")
+        train_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(trains)")
+        }
+        if "previous_train_no" not in train_columns:
+            raise RuntimeError("trains.previous_train_no is missing.")
+        alias_columns = {
+            row[1] for row in connection.execute("PRAGMA table_info(train_aliases)")
+        }
+        required = {
+            "alias_train_no", "canonical_train_no", "effective_from", "effective_to", "source_url"
+        }
+        if required - alias_columns:
+            raise RuntimeError("train_aliases is missing columns: " + ", ".join(sorted(required - alias_columns)))
+        duplicate_alias = connection.execute(
+            "SELECT alias_train_no FROM train_aliases GROUP BY alias_train_no HAVING COUNT(*) > 1 LIMIT 1"
+        ).fetchone()
+        if duplicate_alias:
+            raise RuntimeError(f"duplicate historical train alias: {duplicate_alias[0]}")
+        invalid_alias = connection.execute(
+            "SELECT alias_train_no FROM train_aliases WHERE alias_train_no = canonical_train_no LIMIT 1"
+        ).fetchone()
+        if invalid_alias:
+            raise RuntimeError(f"self-referential train alias: {invalid_alias[0]}")
+    finally:
+        connection.close()
+
+
 def validate_manifest_provenance(manifest: dict) -> None:
     provenance = manifest.get("data_provenance")
     if not isinstance(provenance, dict):
@@ -75,7 +108,7 @@ def validate_manifest_provenance(manifest: dict) -> None:
     for flag in ("demo_data", "seed_data", "synthetic_data"):
         if provenance.get(flag) is not False:
             raise RuntimeError(f"manifest data_provenance.{flag} must be explicitly false.")
-    for label in ("stations", "trains", "schedules", "railway_geometry", "cell_towers"):
+    for label in ("stations", "trains", "schedules", "train_number_aliases", "railway_geometry", "cell_towers"):
         source = provenance.get(label)
         if not isinstance(source, str) or not source.strip():
             raise RuntimeError(f"manifest data_provenance.{label} must identify a real source.")
@@ -157,9 +190,10 @@ def main() -> int:
 
         timetable_counts, timetable_integrity = inspect_database(
             timetable_check,
-            {"stations", "stations_fts", "trains", "schedules", "coach_layouts", "platform_data"},
-            ("stations", "stations_fts", "trains", "schedules"),
+            {"stations", "stations_fts", "trains", "train_aliases", "schedules", "coach_layouts", "platform_data"},
+            ("stations", "stations_fts", "trains", "train_aliases", "schedules"),
         )
+        validate_timetable_schema_v2(timetable_check)
         tower_counts, tower_integrity = inspect_database(
             towers_check,
             {"cell_towers"},

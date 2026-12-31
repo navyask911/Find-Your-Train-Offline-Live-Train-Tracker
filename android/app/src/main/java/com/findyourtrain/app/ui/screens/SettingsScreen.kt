@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import com.findyourtrain.app.core.enrichment.UnknownTrainEnrichmentPreferences
+import com.findyourtrain.app.core.enrichment.UnknownTrainEnrichmentScheduler
 import com.findyourtrain.app.core.sync.PingSyncMode
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.tracking.TrackingDiagnosticsFormatter
@@ -103,6 +105,12 @@ fun SettingsDialog(
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val learnedTowerDao = remember(context) { UserDataDatabase.getInstance(context).dao() }
+    val unknownTrainEnrichmentPreferences = remember(context) {
+        UnknownTrainEnrichmentPreferences(context)
+    }
+    var unknownTrainEnrichmentOptedIn by remember(context) {
+        mutableStateOf(unknownTrainEnrichmentPreferences.isOptedIn())
+    }
     var learnedTowerCount by remember { mutableStateOf(0) }
     var lastLearnedTowerAt by remember { mutableStateOf<Long?>(null) }
     var learnedTowerFeedback by remember { mutableStateOf<String?>(null) }
@@ -421,6 +429,44 @@ fun SettingsDialog(
                             color = SignalGreen
                         )
                     }
+                }
+
+                // Optional, signed schedule enrichment is disabled until explicitly opted in and configured.
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Optional unknown-train schedule enrichment",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "When enabled, only missing train numbers may be sent to a configured HTTPS service. No PNR, location, cell ID or journey history is sent. Signed, licensed schedules are checked before being saved offline.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = unknownTrainEnrichmentOptedIn,
+                            onCheckedChange = { enabled ->
+                                unknownTrainEnrichmentPreferences.setOptedIn(enabled)
+                                unknownTrainEnrichmentOptedIn = enabled
+                                if (enabled) UnknownTrainEnrichmentScheduler.enqueueIfOptedIn(context)
+                            }
+                        )
+                    }
+                    Text(
+                        text = "Requires an app build with an enrichment HTTPS endpoint, public-client API token and pinned RSA verification key configured. It remains inactive otherwise.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 // Identifier-free local snapshot only; the copy action uses the Android clipboard.
