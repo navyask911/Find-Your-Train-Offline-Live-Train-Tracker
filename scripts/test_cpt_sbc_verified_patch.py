@@ -157,7 +157,7 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                 # These station details remain intact even when the base directory lacks coordinates.
                 self.assertEqual(
                     connection.execute(
-                        "SELECT COUNT(*) FROM schedule_supplemental_details WHERE station_code IN ('KLBG','SMVB')"
+                        "SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id='CPT_SBC_25_VERIFIED_2026-12-31' AND station_code IN ('KLBG','SMVB')"
                     ).fetchone()[0], 3
                 )
                 metadata = connection.execute(
