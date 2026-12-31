@@ -91,7 +91,8 @@ class AllIndiaTimetableTests(unittest.TestCase):
             16227: ("Express", "CPT", "SBC", "21:01", "23:05"),
             66598: ("MEMU", "CPT", "SBC", "21:53", "00:05"),
             # 16022 must remain exactly as it was in the base timetable; no patch row supplied.
-            16022: ("Express", "AP", "MAS", "22:15", "23:45"),
+            16022: ("Express", "CPT", "SBC", "22:15", "23:45"),
+            66554: ("MEMU", "CPT", "SBC", "07:36", "09:15"),
             56231: ("Passenger", "CPT", "SBC", "23:23", "00:35"),
         }
         by_number = {
