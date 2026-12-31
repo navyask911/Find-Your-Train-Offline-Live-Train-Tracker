@@ -12,8 +12,8 @@ from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
-EXPECTED_TRAIN_COUNT = 9
-EXPECTED_STOP_COUNT = 138
+EXPECTED_TRAIN_COUNT = 31
+EXPECTED_STOP_COUNT = 489
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 TRAIN_NO = re.compile(r"^\d{5}$")
 ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in"}
@@ -143,8 +143,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 214:
-        raise ValueError("Expected 214 source-unverified numbers to remain unresolved")
+    if len(missing) != 192:
+        raise ValueError("Expected 192 source-unverified numbers to remain unresolved")
     return patch
 
 def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
