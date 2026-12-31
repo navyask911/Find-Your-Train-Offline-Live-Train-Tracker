@@ -260,7 +260,11 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                        type=excluded.type,previous_train_no=NULL""",
                     (number,train["train_name"],int(train["days_of_run_mask"]),train["train_type"])
                 )
-                notes = "Manually supplied parsed schedule ("+train["source_file"]+"): "+train["notes"]
+                notes = (
+                    "Manually supplied parsed schedule (" + train["source_file"] + "): " + train["notes"]
+                    if train.get("source_type") == "manual_user_supplied"
+                    else "Verified timetable sources: " + " ; ".join(train.get("source_urls", []))
+                )
                 conn.execute(
                     """INSERT INTO train_supplemental_metadata(
                          train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,

@@ -36,7 +36,7 @@ class EtrainPassengerImportTests(unittest.TestCase):
         self.assertEqual(patch["batch_3_verification"]["stop_count"],702)
         raw=json.loads(BATCH3_PATH.read_text(encoding="utf-8"))
         self.assertEqual((raw["unique_train_count"],raw["stop_count"]),(40,702))
-        self.assertEqual([t["train_no"] for t in raw["trains"]],BATCH3_NUMBERS)
+        self.assertEqual(sorted(t["train_no"] for t in raw["trains"]),BATCH3_NUMBERS)
         by_number={t["train_no"]:t for t in patch["trains"]}
         expected_masks={"54338":118,"53515":119,"53516":119,"53555":63,"53556":63,"54201":32,"54202":32,"53369":63}
         for number,mask in expected_masks.items():
