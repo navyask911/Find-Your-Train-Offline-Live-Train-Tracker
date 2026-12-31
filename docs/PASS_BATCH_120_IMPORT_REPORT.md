@@ -30,8 +30,8 @@ Train-number strings are retained in \`train_supplemental_metadata.train_no_text
 
 The rebuilt database passes \`PRAGMA quick_check = ok\`.
 
-- Database Git blob SHA: \`ad8910b82027ab4bdb96b352e3eee7fcaa7abea4\`.
-- Database SHA-256: \`ec472a47296c7878891f26b438bf73b818c598ad62e54f83b5b268063689d72f\`.
+- Database Git blob SHA: \`6a683457b9a6167ec8626d22e3ef8e9583d4ac73\`.
+- Database SHA-256: \`313db3bf98bee2d73e7f45f303e50a1592d8315ef7d201cfe0c3141909fa0cc1\`.
 - Database size: 22,581,248 bytes.
 
 ## Supplemental station handling
@@ -56,7 +56,7 @@ Each of these 13 trains has a complete route in supplemental stop details. The s
 
 ## Workflow
 
-- [Offline Rail Corridor Asset refresh run #14](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/52992380292) — successful database rebuild, audit and feature-branch database commit.
+- [Offline Rail Corridor Asset refresh run #16](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/52993304298) — successful idempotent refresh, importer regressions, 25-service CPT-SBC benchmark and 250-number route-detail audit.
 - [PR #34](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/pull/34).
 
 No Supabase, VibeSync or \`PRIVACY_POLICY.md\` files were changed. No APK/AAB or Play Store release build and no version tag were created.
