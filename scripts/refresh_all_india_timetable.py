@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download pinned CC0/MIT rail data, merge it and atomically refresh timetable.db."""
+"""Download pinned CC0/MIT rail data, merge it, apply verified patches and atomically refresh timetable.db."""
 from __future__ import annotations
 
 import argparse
@@ -12,11 +12,17 @@ import tempfile
 from pathlib import Path
 
 from download_schedule_data import download_all_sources
-from apply_cpt_sbc_verified_patch import apply_patch
+from apply_cpt_sbc_verified_patch import apply_patch as apply_cpt_sbc_patch
+from apply_pass_batch_120_patch import (
+    apply_patch as apply_pass_batch_120_patch,
+    audit_full_route_coverage,
+    audit_numbers as audit_core_schedules,
+)
 from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
 DEFAULT_OUTPUT = Path("data/open-data")
+DEFAULT_PASSENGER_AUDIT = Path("datasets/passenger_memu_special_250.json")
 
 
 def table_counts(path: Path) -> dict:
@@ -41,12 +47,18 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--aliases", type=Path, default=Path("datasets/train_aliases.json"))
     parser.add_argument("--benchmark", type=Path, default=Path("datasets/cpt_sbc_benchmark.json"))
+    parser.add_argument("--passenger-audit", type=Path, default=DEFAULT_PASSENGER_AUDIT)
     args = parser.parse_args()
 
     if not args.database.is_file():
         raise FileNotFoundError(f"Existing bundled timetable not found: {args.database}")
-    if not args.aliases.is_file() or not args.benchmark.is_file():
-        raise FileNotFoundError("Alias provenance and the complete CPT→SBC benchmark fixture are required.")
+    if not args.aliases.is_file() or not args.benchmark.is_file() or not args.passenger_audit.is_file():
+        raise FileNotFoundError("Alias provenance, CPT-SBC benchmark and passenger/MEMU audit fixtures are required.")
+
+    passenger_fixture = json.loads(args.passenger_audit.read_text(encoding="utf-8"))
+    passenger_numbers = passenger_fixture.get("train_numbers")
+    if not isinstance(passenger_numbers, list) or len(passenger_numbers) != 250:
+        raise ValueError("Passenger/MEMU/special audit must contain exactly 250 train number strings")
 
     source_manifest = download_all_sources(args.output_dir)
     datameet = args.output_dir
@@ -67,10 +79,26 @@ def main() -> int:
             datameet_schedules_json=datameet / "schedules.json",
             datameet_stations_json=datameet / "stations.json",
         )
-        patch_path = Path("scripts/data/cpt_sbc_verified_patch.json")
-        patch_report = apply_patch(staged_db, patch_path)
-        report["after"] = patch_report["after"]
-        report["verified_patch"] = patch_report
+        cpt_patch_report = apply_cpt_sbc_patch(staged_db)
+        report["after"] = cpt_patch_report["after"]
+        report["verified_patch"] = cpt_patch_report
+
+        pass_batch_report = apply_pass_batch_120_patch(staged_db)
+        report["after"] = pass_batch_report["after"]
+        report["pass_batch_120_patch"] = pass_batch_report
+
+        core_audit = audit_core_schedules(staged_db, passenger_numbers)
+        full_route_audit = audit_full_route_coverage(staged_db, passenger_numbers)
+        report["passenger_audit"] = {
+            "strict_core_schedules": core_audit,
+            "complete_route_details": full_route_audit,
+        }
+        if full_route_audit["counts"].get("MISSING") != 0 or full_route_audit["counts"].get("PRESENT_EMPTY") != 0:
+            raise RuntimeError(
+                "250-train complete-route audit must have no missing/empty route records; "
+                f"observed {full_route_audit['counts']}"
+            )
+
         benchmark_connection = sqlite3.connect(str(staged_db))
         try:
             report["corridor_benchmark"] = run_corridor_benchmark(benchmark_connection, args.benchmark)
@@ -91,7 +119,6 @@ def main() -> int:
             )
         if report.get("sqlite_quick_check") != "ok":
             raise RuntimeError("Staged timetable.db did not pass SQLite PRAGMA quick_check.")
-        # Verify the staging file is readable before the same-filesystem atomic replace.
         staged_counts = table_counts(staged_db)
         if staged_counts != report["after"]:
             raise RuntimeError(
@@ -101,6 +128,8 @@ def main() -> int:
             os.fsync(handle.fileno())
         os.replace(staged_db, args.database)
 
+    strict_audit = report["passenger_audit"]["strict_core_schedules"]
+    complete_audit = report["passenger_audit"]["complete_route_details"]
     report_output = {
         "database": str(args.database),
         "source_manifest": str(args.output_dir / "pinned_open_data_manifest.json"),
@@ -123,14 +152,21 @@ def main() -> int:
             "missing_in_open_data": report["corridor_benchmark"]["missing_train_numbers"],
             "timing_mismatch": report["corridor_benchmark"]["timing_mismatch_train_numbers"],
         },
-        "import_counts": report["counts"],
         "verified_patch": report.get("verified_patch"),
+        "pass_batch_120_patch": report.get("pass_batch_120_patch"),
+        "passenger_audit": {
+            "number_count": len(passenger_numbers),
+            "strict_core_schedule_counts": strict_audit["counts"],
+            "strict_core_schedule_present_empty": strict_audit["categories"]["PRESENT_EMPTY"],
+            "complete_route_detail_counts": complete_audit["counts"],
+        },
+        "import_counts": report["counts"],
         "train_type_counts": report["train_type_counts"],
         "category_counts": report["category_counts"],
         "unknown_run_days": report["unknown_run_days"],
         "sqlite_quick_check": report["sqlite_quick_check"],
         "apk_aab_size_impact": (
-            "Not measured: release/APK/AAB builds are intentionally not run. "
+            "Not measured: APK/AAB and release builds are intentionally not run. "
             "The bundled timetable.db byte delta is reported above."
         ),
     }
