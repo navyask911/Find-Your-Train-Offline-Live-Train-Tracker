@@ -106,6 +106,31 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                     "SELECT train_no,zone FROM train_supplemental_metadata WHERE train_no IN (16022,66554)"
                 ))
                 self.assertEqual(zones, {16022: "SR", 66554: "SWR"})
+                # Exact CPT departures and SBC arrivals from the appended source records.
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT departure_min FROM schedule_supplemental_details "
+                        "WHERE train_no=16022 AND station_code='CPT' AND stop_sequence=6"
+                    ).fetchone()[0], 22 * 60 + 15
+                )
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT arrival_min FROM schedule_supplemental_details "
+                        "WHERE train_no=16022 AND station_code='SBC' AND stop_sequence=9"
+                    ).fetchone()[0], 23 * 60 + 45
+                )
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT departure_min FROM schedule_supplemental_details "
+                        "WHERE train_no=66554 AND station_code='CPT' AND stop_sequence=15"
+                    ).fetchone()[0], 7 * 60 + 36
+                )
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT arrival_min FROM schedule_supplemental_details "
+                        "WHERE train_no=66554 AND station_code='SBC' AND stop_sequence=24"
+                    ).fetchone()[0], 9 * 60 + 15
+                )
 
                 aliases = dict(connection.execute(
                     "SELECT alias_train_no,canonical_train_no FROM train_aliases "
