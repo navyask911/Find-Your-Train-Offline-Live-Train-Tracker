@@ -176,7 +176,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android/app/src/main/assets/timetable.db scripts/data/pass_batch_53201_55668_patch.json datasets/passenger_memu_special_53201_55668_750.json
+          git add android/app/src/main/assets/timetable.db datasets/passenger_memu_special_53201_55668_750.json
+          git add -f scripts/data/pass_batch_53201_55668_patch.json
           if git diff --cached --quiet; then
             echo "Bundled timetable.db is already current; no commit required."
           else
