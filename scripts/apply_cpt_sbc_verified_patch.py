@@ -192,7 +192,9 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                   (number, train["train_name"], int(train["days_of_run_mask"]), train["train_type"], previous)
                 )
                 conn.execute(
-                  """INSERT INTO train_supplemental_metadata VALUES(?,?,?,?,?,?,?,?,?)
+                  """INSERT INTO train_supplemental_metadata(
+                       train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,source_patch_id
+                     ) VALUES(?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(train_no) DO UPDATE SET fare_type=excluded.fare_type,zone=excluded.zone,
                      gauge=excluded.gauge,classes_json=excluded.classes_json,pantry=excluded.pantry,
                      arp_days=excluded.arp_days,coach_position_json=excluded.coach_position_json,
