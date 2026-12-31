@@ -11,7 +11,7 @@ from typing import Any
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "cpt_sbc_verified_patch.json"
 PATCH_ID = "CPT_SBC_25_VERIFIED_2026-12-31"
-EXPECTED_MISSING = {"66554"}
+EXPECTED_MISSING: set[str] = set()
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -38,13 +38,13 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
     if patch.get("patch_id") != PATCH_ID or patch.get("benchmark") != "CPT_SBC_25":
         raise ValueError("Unexpected verified CPT-SBC patch identity")
     trains = patch.get("trains")
-    if not isinstance(trains, list) or len(trains) != 22:
-        raise ValueError("Verified patch must contain exactly 22 train records")
+    if not isinstance(trains, list) or len(trains) != 24:
+        raise ValueError("Verified patch must contain exactly 24 train records")
     missing = {str(n) for n in patch.get("missing_train_numbers", [])}
     if missing != EXPECTED_MISSING:
-        raise ValueError(f"Only 66554 may be marked MISSING_IN_OPEN_DATA, found {sorted(missing)}")
+        raise ValueError(f"No train numbers may be marked MISSING_IN_OPEN_DATA, found {sorted(missing)}")
     status = {str(k): str(v) for k, v in patch.get("missing_train_status", {}).items()}
-    if status and status != {"66554": "MISSING_IN_OPEN_DATA"}:
+    if status:
         raise ValueError(f"Unexpected missing status: {status}")
     aliases = {str(k): str(v) for k, v in patch.get("aliases", {}).items()}
     if aliases != {"16123": "20623", "16275": "20676"}:
@@ -101,8 +101,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
             if last_end is not None and arrival < last_end:
                 raise ValueError(f"Train {number}/{code} route moves backwards in time")
             last_end = departure
-    if stops_total != 533:
-        raise ValueError(f"Verified patch must contain 533 stop rows, found {stops_total}")
+    if stops_total != 580:
+        raise ValueError(f"Verified patch must contain 580 stop rows, found {stops_total}")
     for alias, canonical in aliases.items():
         if canonical not in by_number:
             raise ValueError(f"Alias target {canonical} has no canonical record")
@@ -115,6 +115,20 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("16215 verified CPT/SBC times have changed")
     if by_number["17290"]["days_of_run_mask"] != 34 or by_number["66540"]["days_of_run_mask"] != 112:
         raise ValueError("17290 or 66540 MTWTFSS mask differs from verified input")
+    if by_number["16022"]["days_of_run_mask"] != 127 or by_number["66554"]["days_of_run_mask"] != 127:
+        raise ValueError("16022 and 66554 must run daily (mask 127)")
+    if by_number["16022"].get("zone") != "SR" or by_number["66554"].get("zone") != "SWR":
+        raise ValueError("16022/66554 railway zone metadata differs from the supplied final patch")
+    route16022 = by_number["16022"]["stops"]
+    route66554 = by_number["66554"]["stops"]
+    cpt16022 = next(s for s in route16022 if s["station_code"] == "CPT")
+    sbc16022 = next(s for s in route16022 if s["station_code"] == "SBC")
+    cpt66554 = next(s for s in route66554 if s["station_code"] == "CPT")
+    sbc66554 = next(s for s in route66554 if s["station_code"] == "SBC")
+    if (cpt16022["departure_time"], sbc16022["arrival_time"]) != ("22:15", "23:45"):
+        raise ValueError("16022 verified CPT/SBC times have changed")
+    if (cpt66554["departure_time"], sbc66554["arrival_time"]) != ("07:36", "09:15"):
+        raise ValueError("66554 verified CPT/SBC times have changed")
     return patch
 
 
@@ -225,7 +239,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
             raise sqlite3.DatabaseError(f"PRAGMA quick_check: {quick}")
         return {
           "before": before, "after": counts(conn), "verified_records": len(patch["trains"]),
-          "verified_stop_rows": 533, "canonical_routes_applied": len(canonical_records),
+          "verified_stop_rows": sum(len(train["stops"]) for train in patch["trains"]), "canonical_routes_applied": len(canonical_records),
           "core_rows_inserted": inserted, "supplemental_stop_rows_preserved": sum(len(t["stops"]) for t in canonical_records),
           "stops_without_station_directory_entry": skipped_station,
           "aliases": aliases, "patch_missing": sorted(EXPECTED_MISSING),

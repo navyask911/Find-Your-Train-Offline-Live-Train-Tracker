@@ -77,6 +77,18 @@ def main() -> int:
         finally:
             benchmark_connection.close()
         validate_complete_corridor_benchmark(report["corridor_benchmark"])
+        benchmark_result = report["corridor_benchmark"]
+        if (
+            benchmark_result.get("missing_train_numbers")
+            or benchmark_result.get("timing_mismatch_train_numbers")
+            or len(benchmark_result.get("pass_train_numbers", [])) != 25
+        ):
+            raise RuntimeError(
+                "CPT→SBC benchmark must be 25 PASS, 0 MISSING_IN_OPEN_DATA, 0 TIMING_MISMATCH; "
+                f"observed PASS={len(benchmark_result.get('pass_train_numbers', []))}, "
+                f"MISSING={benchmark_result.get('missing_train_numbers')}, "
+                f"TIMING_MISMATCH={benchmark_result.get('timing_mismatch_train_numbers')}"
+            )
         if report.get("sqlite_quick_check") != "ok":
             raise RuntimeError("Staged timetable.db did not pass SQLite PRAGMA quick_check.")
         # Verify the staging file is readable before the same-filesystem atomic replace.

@@ -247,8 +247,8 @@
       ],
       "name": "Kaveri Express",
       "type": "Express",
-      "from_code": "AP",
-      "to_code": "MAS",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "22:15",
       "arrival": "23:45"
     },
