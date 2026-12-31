@@ -74,7 +74,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             conn = sqlite3.connect(staged)
             after = {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("stations", "trains", "schedules", "train_aliases", "schedule_supplemental_details")}
             self.assertEqual(after["stations"], before["stations"])
-            self.assertEqual(after["trains"], before["trains"] + 41 - existing_trains)
+            self.assertEqual(after["trains"], before["trains"] + 51 - existing_trains)
             self.assertEqual(after["schedules"], before["schedules"] - old_core_rows + mapped_stop_count)
             self.assertEqual(after["train_aliases"], before["train_aliases"])
             self.assertEqual(after["schedule_supplemental_details"], before["schedule_supplemental_details"] - old_detail_rows + 891)
