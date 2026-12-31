@@ -70,6 +70,11 @@ jobs:
         working-directory: android
         run: ./gradlew :app:kspDebugKotlin -x :app:checkDebugAarMetadata
 
+      - name: Compile Compose UI and debug app
+        if: always()
+        working-directory: android
+        run: ./gradlew :app:assembleDebug
+
       - name: Run Android JVM unit tests only
         if: always()
         working-directory: android

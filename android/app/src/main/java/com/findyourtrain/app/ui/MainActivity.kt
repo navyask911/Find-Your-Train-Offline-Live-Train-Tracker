@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
@@ -86,6 +87,7 @@ import com.findyourtrain.app.ui.screens.SearchScreen
 import com.findyourtrain.app.ui.screens.SettingsDialog
 import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
+import com.findyourtrain.app.ui.theme.RailBlue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -328,6 +330,37 @@ private fun FindYourTrainApp(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
                 )
                 HorizontalDivider()
+                NavigationDrawerItem(
+                    label = { Text("Search trains") },
+                    icon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    selected = activeTab == BottomTab.SEARCH,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        activeTab = BottomTab.SEARCH
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                NavigationDrawerItem(
+                    label = { Text("Live train tracking") },
+                    icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
+                    selected = activeTab == BottomTab.LIVE,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        activeTab = BottomTab.LIVE
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                NavigationDrawerItem(
+                    label = { Text("About and open-source licenses") },
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        showAbout = true
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 Text(
                     text = "Utilities",
                     style = MaterialTheme.typography.labelMedium,
@@ -387,12 +420,14 @@ private fun FindYourTrainApp(
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Open navigation drawer")
+                            Icon(Icons.Default.Menu, contentDescription = "Open navigation drawer", tint = Color.White)
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = RailBlue,
+                        titleContentColor = Color.White,
+                        navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White
                     ),
                     title = {
                         Row(
@@ -403,69 +438,65 @@ private fun FindYourTrainApp(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(MaterialTheme.colorScheme.primary),
+                                    .background(Color.White.copy(alpha = 0.18f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Train,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    tint = Color.White,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
                             Text(
                                 text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                             )
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = {
+                                Toast.makeText(
+                                    context,
+                                    "Voice search is not available offline. Enter a station or train number.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = "Voice search", tint = Color.White)
+                        }
                         IconButton(onClick = { showSettings = true }) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
                                 contentDescription = stringResource(R.string.settings),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        TextButton(onClick = { showAbout = true }) {
-                            Text(
-                                text = stringResource(R.string.about),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = Color.White
                             )
                         }
                     }
                 )
             },
             bottomBar = {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    NavigationBarItem(
-                        selected = activeTab == BottomTab.SEARCH,
-                        onClick = { activeTab = BottomTab.SEARCH },
-                        icon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_search)) }
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == BottomTab.LIVE,
-                        onClick = { activeTab = BottomTab.LIVE },
-                        icon = { Icon(Icons.Default.Sensors, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_live_short)) }
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == BottomTab.PNRS,
-                        onClick = { activeTab = BottomTab.PNRS },
-                        icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_pnrs_short)) }
-                    )
-                    NavigationBarItem(
-                        selected = activeTab == BottomTab.UPDATES,
-                        onClick = { activeTab = BottomTab.UPDATES },
-                        icon = { Icon(Icons.Default.Storage, contentDescription = null) },
-                        label = { Text(stringResource(R.string.nav_updates)) }
-                    )
+                if (activeTab != BottomTab.LIVE) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        NavigationBarItem(
+                            selected = activeTab == BottomTab.PNRS,
+                            onClick = { activeTab = BottomTab.PNRS },
+                            icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
+                            label = { Text("PNR") }
+                        )
+                        NavigationBarItem(
+                            selected = activeTab == BottomTab.UPDATES,
+                            onClick = { activeTab = BottomTab.UPDATES },
+                            icon = { Icon(Icons.Default.Storage, contentDescription = null) },
+                            label = { Text("Tickets") }
+                        )
+                    }
                 }
             }
         ) { innerPadding ->

@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import java.io.File
 import java.time.LocalTime
 import android.content.pm.PackageManager
@@ -28,9 +29,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,11 +43,16 @@ import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -69,12 +77,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -102,6 +110,9 @@ import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.MissingTrainQueueStore
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
+import com.findyourtrain.app.ui.theme.RailBlue
+import com.findyourtrain.app.ui.theme.RailBlueSoft
+import com.findyourtrain.app.ui.theme.SignalGreen
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -156,6 +167,11 @@ fun SearchScreen(
     var showStationBoard by remember { mutableStateOf(false) }
     var stationBoardLoading by remember { mutableStateOf(false) }
     var stationBoardRows by remember { mutableStateOf<List<StationBoardRow>>(emptyList()) }
+    var serviceMode by remember { mutableStateOf("Express") }
+    var showFareClassDialog by remember { mutableStateOf(false) }
+    var selectedFareClass by remember { mutableStateOf("GN") }
+    var sortByDuration by remember { mutableStateOf(false) }
+    var showResultsMenu by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val timetablePatchOverlay = remember(context) {
@@ -376,14 +392,107 @@ fun SearchScreen(
         else -> null
     }
 
+    val visibleRouteResults = if (selectedDayBit == null) routeResults else {
+        routeResults.filter { (it.runDays and selectedDayBit!!) != 0 }
+    }
+    val sortedRouteResults = if (sortByDuration) {
+        visibleRouteResults.sortedBy { (it.arrivalMin - it.departureMin + 1440) % 1440 }
+    } else visibleRouteResults
+
+    Column(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
+            .weight(1f)
+            .fillMaxWidth()
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Express", "Metro", "Bus").forEach { mode ->
+                    FilterChip(
+                        selected = serviceMode == mode,
+                        onClick = {
+                            if (mode == "Express") serviceMode = mode
+                            else Toast.makeText(
+                                context,
+                                "$mode schedules are not included in the offline train database yet.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        label = { Text(mode) }
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Card(
+                    modifier = Modifier.weight(1f).clickable {
+                        stationSearchViewModel.updateActiveTab(1)
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(SignalGreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
+                        }
+                        Column {
+                            Text("Train No./Name", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text("Find a train", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Card(
+                    modifier = Modifier.weight(1f).clickable {
+                        val station = selectedBoardStation
+                        if (station != null) openStationBoard(station)
+                        else {
+                            stationSearchViewModel.updateActiveTab(0)
+                            Toast.makeText(context, "Select a station to view its departure board.", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(SignalGreen),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
+                        }
+                        Column {
+                            Text("Station departure board", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text("Station departures", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(2.dp))
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(12.dp)
@@ -541,10 +650,17 @@ fun SearchScreen(
                                 errorMsg = null
                             }
                         }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
-                        ) {
+                        Box(modifier = Modifier.fillMaxWidth().height(42.dp)) {
+                            Column(
+                                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                repeat(3) {
+                                    Box(
+                                        modifier = Modifier.size(4.dp).background(RailBlue, CircleShape)
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = {
                                     val tmp = fromQuery
@@ -553,9 +669,11 @@ fun SearchScreen(
                                     hasPerformedRouteSearch = false
                                     stationSearchViewModel.updateFromQuery(fromQuery)
                                     stationSearchViewModel.updateToQuery(toQuery)
-                                }
+                                },
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                                    .size(38.dp).background(RailBlueSoft, CircleShape)
                             ) {
-                                Icon(Icons.Default.SwapVert, contentDescription = "Swap stations")
+                                Icon(Icons.Default.SwapVert, contentDescription = "Swap stations", tint = RailBlue)
                             }
                         }
                         OutlinedTextField(
@@ -665,7 +783,11 @@ fun SearchScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SignalGreen,
+                                contentColor = Color.White
+                            )
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(modifier = Modifier.padding(4.dp))
@@ -704,7 +826,11 @@ fun SearchScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(48.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SignalGreen,
+                                contentColor = Color.White
+                            )
                         ) {
                             Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(modifier = Modifier.padding(4.dp))
@@ -774,10 +900,6 @@ fun SearchScreen(
             }
         }
 
-        val visibleRouteResults = if (selectedDayBit == null) routeResults else {
-            routeResults.filter { (it.runDays and selectedDayBit!!) != 0 }
-        }
-
         if (activeTab == 0) {
             if (visibleRouteResults.isEmpty()) {
                 item {
@@ -797,7 +919,98 @@ fun SearchScreen(
                     }
                 }
             } else {
-                items(visibleRouteResults, key = { it.trainNo }) { row ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Search results",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    val shareText = sortedRouteResults.joinToString("\\n") { row ->
+                                        "${row.trainNo} ${row.name}: ${row.fromCode} ${PlatformConsensus.formatMinutes(row.departureMin)} → ${row.toCode} ${PlatformConsensus.formatMinutes(row.arrivalMin)}"
+                                    }
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, shareText)
+                                    }
+                                    context.startActivity(Intent.createChooser(send, "Share train results"))
+                                }
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = "Share search results", tint = RailBlue)
+                            }
+                            Box {
+                                IconButton(onClick = { showResultsMenu = true }) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "Search result options", tint = RailBlue)
+                                }
+                                DropdownMenu(
+                                    expanded = showResultsMenu,
+                                    onDismissRequest = { showResultsMenu = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("All dates") },
+                                        onClick = {
+                                            selectedDayBit = null
+                                            showResultsMenu = false
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(if (sortByDuration) "Sort by train number" else "Sort by duration") },
+                                        onClick = {
+                                            sortByDuration = !sortByDuration
+                                            showResultsMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = selectedDayBit == null,
+                                onClick = { selectedDayBit = null },
+                                label = { Text("All Date") }
+                            )
+                            FilterChip(
+                                selected = showFareClassDialog,
+                                onClick = { showFareClassDialog = true },
+                                label = { Text("Show fares · $selectedFareClass") }
+                            )
+                            FilterChip(
+                                selected = sortByDuration,
+                                onClick = { sortByDuration = !sortByDuration },
+                                label = { Text(if (sortByDuration) "Sort: Duration" else "Sort by ▾") }
+                            )
+                        }
+                    }
+                }
+                item {
+                    Surface(
+                        color = RailBlueSoft,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(fromQuery.trim().uppercase(), color = RailBlue, fontWeight = FontWeight.Bold)
+                            Text("→", color = RailBlue, fontWeight = FontWeight.Bold)
+                            Text(toQuery.trim().uppercase(), color = RailBlue, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                items(sortedRouteResults, key = { it.trainNo }) { row ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(14.dp),
@@ -811,39 +1024,85 @@ fun SearchScreen(
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${row.trainNo.toString().padStart(5, '0')} · ${row.name}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Text(
-                                    text = row.type ?: "EXP",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Surface(
+                                    color = RailBlue,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = row.trainNo.toString().padStart(5, '0'),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = row.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = row.type ?: "EXPRESS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                                Surface(color = RailBlueSoft, shape = RoundedCornerShape(50.dp)) {
+                                    Text(
+                                        "OFFLINE",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        color = RailBlue,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
+                            val duration = (row.arrivalMin - row.departureMin + 1440) % 1440
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(
-                                    text = "${PlatformConsensus.formatMinutes(row.departureMin)} ${row.fromCode} → ${PlatformConsensus.formatMinutes(row.arrivalMin)} ${row.toCode}",
-                                    fontFamily = FontFamily.Monospace,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Text(
-                                    text = "${"%.1f".format(row.distanceKm)} km",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column {
+                                    Text(
+                                        PlatformConsensus.formatMinutes(row.departureMin),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RailBlue
+                                    )
+                                    Text(row.fromCode, style = MaterialTheme.typography.labelMedium)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "${duration / 60}h ${duration % 60}m",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    HorizontalDivider(modifier = Modifier.width(74.dp).padding(vertical = 4.dp))
+                                    Text(
+                                        "${"%.1f".format(row.distanceKm)} km",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        PlatformConsensus.formatMinutes(row.arrivalMin),
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = RailBlue
+                                    )
+                                    Text(row.toCode, style = MaterialTheme.typography.labelMedium)
+                                }
                             }
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                             Text(
-                                text = "${PlatformConsensus.decodeRunDays(row.runDays)} · ${row.intermediateStops} stops · Tap to track live",
+                                text = "${PlatformConsensus.decodeRunDays(row.runDays)} · ${row.intermediateStops} stops · Tap to track",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -912,7 +1171,6 @@ fun SearchScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = train.trainNo.toString().padStart(5, '0'),
-                                fontFamily = FontFamily.Monospace,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -947,6 +1205,77 @@ fun SearchScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (activeTab == 0 && visibleRouteResults.isNotEmpty()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 9.dp,
+            tonalElevation = 2.dp
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Button(
+                    onClick = {
+                        copyQueryAndOpenOfficialNtes(sortedRouteResults.first().trainNo.toString())
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = RailBlue,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Check seat availability")
+                }
+                Text(
+                    "Seat inventory and fares are not stored in the offline timetable. This opens the official enquiry in your external browser.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+    }
+
+    if (showFareClassDialog) {
+        val fareClasses = listOf("GN", "SL", "3A", "3E", "2A", "1A", "CC", "EC", "EA", "VS", "EV", "2S", "FC")
+        AlertDialog(
+            onDismissRequest = { showFareClassDialog = false },
+            title = { Text("Preferred travel class") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    fareClasses.chunked(3).forEach { rowClasses ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowClasses.forEach { klass ->
+                                FilterChip(
+                                    selected = selectedFareClass == klass,
+                                    onClick = {
+                                        selectedFareClass = klass
+                                        showFareClassDialog = false
+                                        Toast.makeText(
+                                            context,
+                                            "Class preference saved. Fare amounts are not available offline.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    label = { Text(klass) }
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "Fare quotes are not part of the offline timetable. Check the selected class with the official enquiry service.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showFareClassDialog = false }) { Text("Done") }
+            }
+        )
     }
 
     if (showStationBoard) {
