@@ -12,7 +12,8 @@ import tempfile
 from pathlib import Path
 
 from download_schedule_data import download_all_sources
-from ingest_all_india_timetable import ingest_database, validate_complete_corridor_benchmark
+from apply_cpt_sbc_verified_patch import apply_patch
+from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
 DEFAULT_OUTPUT = Path("data/open-data")
@@ -66,6 +67,11 @@ def main() -> int:
             datameet_schedules_json=datameet / "schedules.json",
             datameet_stations_json=datameet / "stations.json",
         )
+        patch_path = Path("scripts/data/cpt_sbc_verified_patch.json")
+        patch_report = apply_patch(staged_db, patch_path)
+        report["after"] = patch_report["after"]
+        report["verified_patch"] = patch_report
+        report["corridor_benchmark"] = run_corridor_benchmark(staged_connection if False else __import__("sqlite3").connect(str(staged_db)), args.benchmark)
         validate_complete_corridor_benchmark(report["corridor_benchmark"])
         if report.get("sqlite_quick_check") != "ok":
             raise RuntimeError("Staged timetable.db did not pass SQLite PRAGMA quick_check.")
