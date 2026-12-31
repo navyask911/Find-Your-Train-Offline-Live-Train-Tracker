@@ -762,14 +762,28 @@ def run_corridor_benchmark(conn: sqlite3.Connection, benchmark_path: Path | None
         service_result = {"train_numbers": service["train_numbers"], "name": service.get("name"), "routes": []}
         for requested_number in service["train_numbers"]:
             number = resolve_alias(int(requested_number), aliases)
-            rows = conn.execute(
-                """
-                SELECT st.code, sch.stop_seq, sch.arrival_min, sch.departure_min, sch.distance_km
-                FROM schedules sch JOIN stations st ON st.id = sch.station_id
-                WHERE sch.train_no = ? ORDER BY sch.stop_seq
-                """,
-                (number,),
-            ).fetchall()
+            supplemental_exists = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schedule_supplemental_details'"
+            ).fetchone() is not None
+            rows = []
+            if supplemental_exists:
+                rows = conn.execute(
+                    """
+                    SELECT station_code, stop_sequence, arrival_min, departure_min, distance_km
+                    FROM schedule_supplemental_details
+                    WHERE train_no = ? ORDER BY stop_sequence
+                    """,
+                    (number,),
+                ).fetchall()
+            if not rows:
+                rows = conn.execute(
+                    """
+                    SELECT st.code, sch.stop_seq, sch.arrival_min, sch.departure_min, sch.distance_km
+                    FROM schedules sch JOIN stations st ON st.id = sch.station_id
+                    WHERE sch.train_no = ? ORDER BY sch.stop_seq
+                    """,
+                    (number,),
+                ).fetchall()
             codes = [str(row[0]).upper() for row in rows]
             origin_code = str(service.get("from_code") or data.get("corridor_from", "CPT")).upper()
             destination_codes = (
