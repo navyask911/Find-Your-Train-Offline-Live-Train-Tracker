@@ -50,6 +50,13 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                     "SELECT station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint "
                     "FROM schedules WHERE train_no=16022 ORDER BY stop_seq"
                 ).fetchall()
+                before_66554 = connection.execute(
+                    "SELECT train_no,name,run_days,type FROM trains WHERE train_no=66554"
+                ).fetchall()
+                before_66554_stops = connection.execute(
+                    "SELECT station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint "
+                    "FROM schedules WHERE train_no=66554 ORDER BY stop_seq"
+                ).fetchall()
             finally:
                 connection.close()
 
@@ -68,15 +75,22 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                     "SELECT station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint "
                     "FROM schedules WHERE train_no=16022 ORDER BY stop_seq"
                 ).fetchall()
-                self.assertEqual(before_16022, [])
-                self.assertEqual(len(after_16022), 1)
+                self.assertEqual(len(before_16022), 1)
+                self.assertEqual(after_16022, before_16022)
+                self.assertEqual(after_16022_stops, before_16022_stops)
                 self.assertGreater(len(after_16022_stops), 0)
                 self.assertEqual(report["existing_16022_rows"], 1)
 
                 after_66554 = connection.execute(
                     "SELECT train_no,name,run_days,type FROM trains WHERE train_no=66554"
                 ).fetchall()
-                self.assertEqual(len(after_66554), 1)
+                after_66554_stops = connection.execute(
+                    "SELECT station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint "
+                    "FROM schedules WHERE train_no=66554 ORDER BY stop_seq"
+                ).fetchall()
+                self.assertEqual(len(before_66554), 1)
+                self.assertEqual(after_66554, before_66554)
+                self.assertEqual(after_66554_stops, before_66554_stops)
                 self.assertEqual(after_66554[0][2], 127)
                 self.assertEqual(
                     connection.execute(
