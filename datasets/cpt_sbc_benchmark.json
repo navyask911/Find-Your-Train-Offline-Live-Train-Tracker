@@ -13,54 +13,60 @@
         66580
       ],
       "name": "Ashokapuram–KSR Bengaluru MEMU",
-      "cpt_departure": "00:28",
-      "terminal_arrival": "02:35",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "00:28",
+      "arrival": "02:35"
     },
     {
       "train_numbers": [
         16586
       ],
       "name": "SMVT Bengaluru Express",
-      "cpt_departure": "04:48",
-      "terminal_arrival": "06:25",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "04:48",
+      "arrival": "06:25"
     },
     {
       "train_numbers": [
         16552
       ],
       "name": "MGR Chennai Central Express",
-      "cpt_departure": "06:21",
-      "terminal_arrival": "07:50",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "06:21",
+      "arrival": "07:50"
     },
     {
       "train_numbers": [
         66536
       ],
       "name": "Channapatna–KSR Bengaluru MEMU",
-      "cpt_departure": "07:10",
-      "terminal_arrival": "08:25",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "07:10",
+      "arrival": "08:25"
     },
     {
       "train_numbers": [
         66554
       ],
       "name": "Ashokapuram–KSR Bengaluru MEMU",
-      "cpt_departure": "07:36",
-      "terminal_arrival": "09:15",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "07:36",
+      "arrival": "09:15"
     },
     {
       "train_numbers": [
         16215
       ],
       "name": "Chamundi Express",
-      "cpt_departure": "08:01",
-      "terminal_arrival": "09:35",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "08:01",
+      "arrival": "09:35"
     },
     {
       "train_numbers": [
@@ -68,9 +74,10 @@
         20676
       ],
       "name": "Vishwamanava Express (20676 previous number alias)",
-      "cpt_departure": "08:20",
-      "terminal_arrival": "09:55",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "08:20",
+      "arrival": "09:55"
     },
     {
       "train_numbers": [
@@ -78,71 +85,77 @@
         20623
       ],
       "name": "Malgudi Daily Express (20623 previous number alias)",
-      "cpt_departure": "09:51",
-      "terminal_arrival": "11:05",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "09:54",
+      "arrival": "11:05"
     },
     {
       "train_numbers": [
         56281
       ],
       "name": "Chamarajanagar–Tumakuru Passenger",
-      "cpt_departure": "10:52",
-      "terminal_arrival": "13:13",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "10:52",
+      "arrival": "13:13"
     },
     {
       "train_numbers": [
         17307
       ],
       "name": "Basava Express",
-      "cpt_departure": "14:32",
-      "terminal_arrival": "16:30",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "14:32",
+      "arrival": "16:30"
     },
     {
       "train_numbers": [
         66552
       ],
       "name": "Mysuru–KSR Bengaluru MEMU",
-      "cpt_departure": "15:16",
-      "terminal_arrival": "17:00",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "15:16",
+      "arrival": "17:00"
     },
     {
       "train_numbers": [
         20659
       ],
       "name": "KSR Bengaluru Rajya Rani SF Express",
-      "cpt_departure": "15:59",
-      "terminal_arrival": "17:20",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "15:59",
+      "arrival": "17:20"
     },
     {
       "train_numbers": [
         56230
       ],
       "name": "Channapatna–KSR Bengaluru Passenger",
-      "cpt_departure": "16:45",
-      "terminal_arrival": "18:00",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "16:45",
+      "arrival": "18:00"
     },
     {
       "train_numbers": [
         16535
       ],
       "name": "Gol Gumbaz Express",
-      "cpt_departure": "16:56",
-      "terminal_arrival": "18:20",
-      "from_code": "CPT"
+      "from_code": "CPT",
+      "to_code": "SBC",
+      "departure": "16:56",
+      "arrival": "18:20"
     },
     {
       "train_numbers": [
         66540
       ],
       "name": "Ashokapuram - KSR Bengaluru MEMU",
-      "type": "MEMU",
-      "from_code": "AP",
+      "from_code": "CPT",
       "to_code": "SBC",
       "departure": "18:08",
       "arrival": "19:50"
@@ -152,9 +165,8 @@
         16219
       ],
       "name": "Tirupati Express",
-      "type": "Express",
-      "from_code": "CMNR",
-      "to_code": "TPTY",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "18:29",
       "arrival": "20:10"
     },
@@ -163,9 +175,8 @@
         17290
       ],
       "name": "Kakinada Town Express",
-      "type": "Express",
-      "from_code": "MYS",
-      "to_code": "CCT",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "18:36",
       "arrival": "20:05"
     },
@@ -174,9 +185,8 @@
         16236
       ],
       "name": "Tuticorin Express",
-      "type": "Express",
-      "from_code": "MYS",
-      "to_code": "TN",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "19:32",
       "arrival": "21:05"
     },
@@ -185,9 +195,8 @@
         16592
       ],
       "name": "Hampi Express",
-      "type": "Express",
-      "from_code": "MYS",
-      "to_code": "UBL",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "20:05",
       "arrival": "21:40"
     },
@@ -196,9 +205,8 @@
         16227
       ],
       "name": "Mysuru - Talguppa Express",
-      "type": "Express",
-      "from_code": "MYS",
-      "to_code": "TLGP",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "21:01",
       "arrival": "23:05"
     },
@@ -207,8 +215,7 @@
         66598
       ],
       "name": "Ashokapuram - KSR Bengaluru MEMU",
-      "type": "MEMU",
-      "from_code": "AP",
+      "from_code": "CPT",
       "to_code": "SBC",
       "departure": "21:53",
       "arrival": "00:05"
@@ -229,9 +236,8 @@
         56231
       ],
       "name": "MYS - SMVB Passenger",
-      "type": "Passenger",
-      "from_code": "MYS",
-      "to_code": "SMVB",
+      "from_code": "CPT",
+      "to_code": "SBC",
       "departure": "23:23",
       "arrival": "00:35"
     }
