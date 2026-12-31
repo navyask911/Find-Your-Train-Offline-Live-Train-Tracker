@@ -1968,7 +1968,7 @@
         "https://etrain.info/train/Mmd-Kqr-Passenger-53365/schedule",
         "https://erail.in/train-enquiry/53365"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -2169,7 +2169,7 @@
         "https://etrain.info/train/Kqr-Mmd-Passenger-53366/schedule",
         "https://erail.in/train-enquiry/53366"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -2370,7 +2370,7 @@
         "https://etrain.info/train/Kqr-Mdp-Passenger-53370/schedule",
         "https://erail.in/train-enquiry/53370"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -2626,7 +2626,7 @@
         "https://etrain.info/train/Brka-Kqr-Passenger-53372/schedule",
         "https://erail.in/train-enquiry/53372"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -2827,7 +2827,7 @@
         "https://etrain.info/train/Az-Bhw-Passenger-53433/schedule",
         "https://erail.in/train-enquiry/53433"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3072,7 +3072,7 @@
         "https://etrain.info/train/Bhw-Az-Passenger-53434/schedule",
         "https://erail.in/train-enquiry/53434"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3317,7 +3317,7 @@
         "https://etrain.info/train/Rok-Re-Passenger-54020/schedule",
         "https://erail.in/train-enquiry/54020"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3430,7 +3430,7 @@
         "https://etrain.info/train/Rok-Pnp-Passenger-54025/schedule",
         "https://erail.in/train-enquiry/54025"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3521,7 +3521,7 @@
         "https://etrain.info/train/Pnp-Rok-Passenger-54026/schedule",
         "https://erail.in/train-enquiry/54026"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3612,7 +3612,7 @@
         "https://etrain.info/train/Pygs-Jnu-Passenger-54213/schedule",
         "https://erail.in/train-enquiry/54213"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -3846,7 +3846,7 @@
         "https://etrain.info/train/Lko-Spn-Passenger-54337/schedule",
         "https://erail.in/train-enquiry/54337"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -4113,7 +4113,7 @@
         "https://etrain.info/train/Hwh-Sog-Passenger-54759/schedule",
         "https://erail.in/train-enquiry/54759"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -4424,7 +4424,7 @@
         "https://etrain.info/train/Sog-Hmh-Passenger-54760/schedule",
         "https://erail.in/train-enquiry/54760"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -4724,7 +4724,7 @@
         "https://etrain.info/train/Dui-Bti-Passenger-54765/schedule",
         "https://erail.in/train-enquiry/54765"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -4892,7 +4892,7 @@
         "https://etrain.info/train/Bti-Dui-Passenger-54766/schedule",
         "https://erail.in/train-enquiry/54766"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -5060,7 +5060,7 @@
         "https://etrain.info/train/Gkc-Nke-Passenger-55048/schedule",
         "https://erail.in/train-enquiry/55048"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -5305,7 +5305,7 @@
         "https://etrain.info/train/Fbd-Ksj-Passenger-55343/schedule",
         "https://erail.in/train-enquiry/55343"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -5517,7 +5517,7 @@
         "https://etrain.info/train/Spn-Pbe-Passenger-55354/schedule",
         "https://erail.in/train-enquiry/55354"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -5718,7 +5718,7 @@
         "https://etrain.info/train/Mldt-Blgt-Passenger-55421/schedule",
         "https://erail.in/train-enquiry/55421"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -5886,7 +5886,7 @@
         "https://etrain.info/train/Bxt-Apdj-Passenger-55466/schedule",
         "https://erail.in/train-enquiry/55466"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -6065,7 +6065,7 @@
         "https://etrain.info/train/Scl-Vngp-Passenger-55665/schedule",
         "https://erail.in/train-enquiry/55665"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
@@ -6200,7 +6200,7 @@
         "https://etrain.info/train/Bhrb-Scl-Passenger-55668/schedule",
         "https://erail.in/train-enquiry/55668"
       ],
-      "notes": "Complete scheduled route and operating days cross-checked against eTrain.info and eRail; only scheduled stops included. Station directory rows and coordinates were not inferred.",
+      "notes": "Full route cross-checked against eTrain.info and eRail; train operating days and route values match both sources. No station directory rows or coordinates inferred.",
       "stops": [
         {
           "stop_sequence": 1,
