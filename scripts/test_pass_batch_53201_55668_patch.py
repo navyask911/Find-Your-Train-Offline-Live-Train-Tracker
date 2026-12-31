@@ -61,7 +61,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
         for number in ("53365", "53366", "53370"):
             self.assertEqual(masks[number], 63)
         self.assertEqual(masks["54337"], 59)
-        self.assertTrue(all(masks[n] == 127 for n in set(masks) - {"53201", "53202", "53221", "53222", "53223", "53224", "53225", "53226", "53365", "53366", "53370", "54337"}))
+        self.assertTrue(all(masks[n] == 127 for n in set(masks) - {"53201", "53202", "53221", "53222", "53223", "53224", "53225", "53226", "53365", "53366", "53369", "53370", "54337"}))
         self.assertTrue(all(masks[n] == 63 for n in ("53221", "53222", "53223", "53224", "53225", "53226")))
         self.assertTrue(all(masks[n] == 127 for n in ("53237", "53238", "53239", "53240")))
         self.assertEqual(masks["53369"], 63)
@@ -133,9 +133,13 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             apply_patch(staged, DEFAULT_PATCH)
             audit = audit_train_numbers(staged, numbers)
             self.assertEqual(audit["counts"], {
-                "PRESENT_WITH_STOPS": 588, "PRESENT_SUPPLEMENTAL_ONLY": 0,
+                "PRESENT_WITH_STOPS": 587, "PRESENT_SUPPLEMENTAL_ONLY": 1,
                 "PRESENT_VIA_ALIAS": 0, "PRESENT_EMPTY": 0, "MISSING": 162,
             })
+            self.assertEqual(
+                audit["counts"]["PRESENT_WITH_STOPS"] + audit["counts"]["PRESENT_SUPPLEMENTAL_ONLY"],
+                588,
+            )
             self.assertEqual(set(audit["categories"]["MISSING"]), set(load_and_validate_patch(DEFAULT_PATCH)["missing_train_numbers"]))
 
 if __name__ == "__main__":

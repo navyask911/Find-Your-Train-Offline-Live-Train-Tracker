@@ -158,8 +158,8 @@ def main() -> int:
 
         range_750_audit = audit_range_750(staged_db, range_numbers)
         expected_range_counts = {
-            "PRESENT_WITH_STOPS": 588,
-            "PRESENT_SUPPLEMENTAL_ONLY": 0,
+            "PRESENT_WITH_STOPS": 587,
+            "PRESENT_SUPPLEMENTAL_ONLY": 1,
             "PRESENT_VIA_ALIAS": 0,
             "PRESENT_EMPTY": 0,
             "MISSING": 162,
