@@ -15,19 +15,25 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.ui.theme.RailBorder
 import com.findyourtrain.app.ui.theme.SignalGreen
+import com.findyourtrain.app.ui.theme.RailBlue
+import com.findyourtrain.app.ui.theme.RailBlueSoft
 
 private val PLATFORM_OPTIONS = listOf("1", "2", "3", "4", "5", "6", "7", "8+")
 
@@ -45,6 +51,10 @@ fun PlatformPickerSheet(
     isSubmitting: Boolean = false,
     statusMessage: String? = null
 ) {
+    var showCorrectionOptions by remember { mutableStateOf(false) }
+    var customPlatform by remember(currentPlatform) {
+        mutableStateOf(currentPlatform.takeUnless { it == "—" }.orEmpty())
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -53,21 +63,51 @@ fun PlatformPickerSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Confirm platform at $stationCode",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Is Platform $currentPlatform correct?",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = RailBlue
                 )
                 Text(
-                    text = "$stationName · Currently showing PF $currentPlatform",
+                    text = "$stationName ($stationCode) · Currently showing PF $currentPlatform",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            // Thumb-friendly 4x2 platform grid
-            PLATFORM_OPTIONS.chunked(4).forEach { rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { onSelectPlatform(currentPlatform) },
+                    enabled = !isSubmitting && currentPlatform.matches(Regex("[A-Za-z0-9]{1,6}")),
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SignalGreen,
+                        contentColor = Color.White
+                    )
+                ) { Text("Yes") }
+                OutlinedButton(
+                    onClick = { showCorrectionOptions = true },
+                    enabled = !isSubmitting,
+                    modifier = Modifier.weight(1f)
+                ) { Text("No") }
+                TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                    Text("Not sure")
+                }
+            }
+
+            if (showCorrectionOptions) {
+                Text(
+                    "Choose the correct platform or enter it below.",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                // Thumb-friendly 4x2 platform grid; the selection is persisted through the existing Room callback.
+                PLATFORM_OPTIONS.chunked(4).forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -93,7 +133,6 @@ fun PlatformPickerSheet(
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     text = pf,
-                                    fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 val pending = pendingReportCounts[pf] ?: 0
@@ -108,6 +147,27 @@ fun PlatformPickerSheet(
                             }
                         }
                     }
+                }
+            }
+
+                OutlinedTextField(
+                    value = customPlatform,
+                    onValueChange = { customPlatform = it.filter { character -> character.isLetterOrDigit() }.take(6) },
+                    label = { Text("Other platform") },
+                    singleLine = true,
+                    enabled = !isSubmitting,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { onSelectPlatform(customPlatform.trim().uppercase()) },
+                    enabled = !isSubmitting && customPlatform.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = RailBlue,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Save platform")
                 }
             }
 
