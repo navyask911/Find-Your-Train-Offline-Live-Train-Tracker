@@ -149,7 +149,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
         """)
         aliases = {str(k): str(v) for k, v in patch["aliases"].items()}
         sources = {
-          "16123": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof+nine+pairs+of+trains+operating+in+karnataka+to+change+from+jan+2027",
+          "16123": "https://m.dailyhunt.in/news/india/english/deccan%2Bherald-epaper-deccan/numbers%2Bof%2Bnine%2Bpairs%2Bof%2Btrains%2Boperating%2Bin%2Bkarnataka%2Bto%2Bchange%2Bfrom%2Bjan%2B2027-newsid-n732686102",
           "16275": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398",
         }
         canonical_records = [t for t in patch["trains"] if str(t["train_no"]) not in aliases]
