@@ -150,3 +150,22 @@ The completed Offline Data refresh on [workflow run 53016684591](https://github.
 All 206 new stop records are preserved in supplemental timetable details; 204 are additionally mapped into the existing station directory and inserted into core schedules. The station directory and alias table are unchanged. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC regression checked all 25 benchmark trains: **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
 
 The final 750-number audit from the same refresh is 568 `PRESENT_WITH_STOPS` and 182 `MISSING`, with zero supplemental-only, alias-only or empty entries. Of the 214 IDs remaining before this continuation, these ten were resolved: `55069,55070,55071,55072,55088,55091,55092,55095,55097,55667`.
+
+
+## Manual Batch 1 import — 1 January 2027
+
+The ten manually supplied routes in `scripts/data/pass_batch_10_manual_batch1.json` were accepted as authoritative user-provided schedules and included in the generator output. All ten train numbers were added: `53221,53222,53223,53224,53225,53226,53237,53238,53239,53240`. The imported batch contains **196 stops**, all preserved in `schedule_supplemental_details`; supplied platform values are retained. The 750-number audit now reports **578 PRESENT_WITH_STOPS, 172 MISSING**, and zero supplemental-only, alias-only or empty entries.
+
+Two station codes from the supplied batch are not in the existing station directory: **MBAH** and **WKND**. Each occurs twice (four stop rows in total), all four were retained in supplemental details, and no station-directory rows or coordinates were invented. The other 86 unmapped stop rows in the 51-route patch predate this manual batch.
+
+Measured counts immediately before and after the 10-route application:
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Stations | 8,990 | 8,990 | 0 |
+| Trains | 5,354 | 5,364 | +10 |
+| Core schedule rows | 398,175 | 398,367 | +192 |
+| Supplemental stop details | 3,470 | 3,666 | +196 |
+| `timetable.db` bytes | 22,581,248 | 22,581,248 | 0 |
+
+The importer preserved 192 station-directory-backed schedule rows and all 196 supplemental stop records. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC benchmark remained **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**. The offline refresh also completed its post-import 750-number audit at 578/172.
