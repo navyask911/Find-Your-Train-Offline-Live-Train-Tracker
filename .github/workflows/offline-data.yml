@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/all-india-self-learning-db
+      - feat/cpt-sbc-final-two-trains
     paths:
       - ".github/workflows/offline-data.yml"
       - "scripts/data/cpt_sbc_verified_patch.json"
@@ -120,7 +121,7 @@ jobs:
 
   refresh-nationwide-timetable:
     name: Refresh nationwide timetable and verify 25 CPT services
-    if: ${{ github.ref == 'refs/heads/feat/all-india-self-learning-db' && (github.event_name == 'push' || inputs.refresh_nationwide_timetable) }}
+    if: ${{ (github.ref == 'refs/heads/feat/all-india-self-learning-db' || github.ref == 'refs/heads/feat/cpt-sbc-final-two-trains') && (github.event_name == 'push' || inputs.refresh_nationwide_timetable) }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
