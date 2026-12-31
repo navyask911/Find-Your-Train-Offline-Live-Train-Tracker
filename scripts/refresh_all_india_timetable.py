@@ -22,12 +22,17 @@ from apply_pass_batch_80_patch import (
     apply_patch as apply_pass_batch_80_patch,
     audit_second_range as audit_second_250_batch,
 )
+from apply_pass_batch_53201_55668_patch import (
+    apply_patch as apply_pass_batch_53201_55668_patch,
+    audit_train_numbers as audit_range_750,
+)
 from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
 DEFAULT_OUTPUT = Path("data/open-data")
 DEFAULT_PASSENGER_AUDIT = Path("datasets/passenger_memu_special_250.json")
 DEFAULT_SECOND_PASSENGER_AUDIT = Path("datasets/passenger_memu_special_second_250.json")
+DEFAULT_RANGE_750_AUDIT = Path("datasets/passenger_memu_special_53201_55668_750.json")
 
 
 def table_counts(path: Path) -> dict:
@@ -46,6 +51,20 @@ def table_counts(path: Path) -> dict:
         connection.close()
 
 
+def database_metrics(path: Path) -> dict[str, int]:
+    connection = sqlite3.connect(path)
+    try:
+        return {
+            "stations": int(connection.execute("SELECT COUNT(*) FROM stations").fetchone()[0]),
+            "trains": int(connection.execute("SELECT COUNT(*) FROM trains").fetchone()[0]),
+            "core_schedule_rows": int(connection.execute("SELECT COUNT(*) FROM schedules").fetchone()[0]),
+            "aliases": int(connection.execute("SELECT COUNT(*) FROM train_aliases").fetchone()[0]),
+            "supplemental_stop_details": int(connection.execute("SELECT COUNT(*) FROM schedule_supplemental_details").fetchone()[0]),
+        }
+    finally:
+        connection.close()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=DEFAULT_DATABASE)
@@ -54,6 +73,7 @@ def main() -> int:
     parser.add_argument("--benchmark", type=Path, default=Path("datasets/cpt_sbc_benchmark.json"))
     parser.add_argument("--passenger-audit", type=Path, default=DEFAULT_PASSENGER_AUDIT)
     parser.add_argument("--second-passenger-audit", type=Path, default=DEFAULT_SECOND_PASSENGER_AUDIT)
+    parser.add_argument("--range-750-audit", type=Path, default=DEFAULT_RANGE_750_AUDIT)
     args = parser.parse_args()
 
     if not args.database.is_file():
@@ -63,9 +83,10 @@ def main() -> int:
         or not args.benchmark.is_file()
         or not args.passenger_audit.is_file()
         or not args.second_passenger_audit.is_file()
+        or not args.range_750_audit.is_file()
     ):
         raise FileNotFoundError(
-            "Alias provenance, CPT-SBC benchmark and both 250-train audit fixtures are required."
+            "Alias provenance, CPT-SBC benchmark and all passenger audit fixtures are required."
         )
 
     passenger_fixture = json.loads(args.passenger_audit.read_text(encoding="utf-8"))
@@ -84,10 +105,24 @@ def main() -> int:
     ):
         raise ValueError("Second passenger audit must contain 250 unique five-digit numbers in 51881-53184")
 
+    range_fixture = json.loads(args.range_750_audit.read_text(encoding="utf-8"))
+    range_numbers = range_fixture.get("train_numbers")
+    if (
+        range_fixture.get("count") != 750
+        or range_fixture.get("input_entry_count") != 751
+        or range_fixture.get("duplicate_train_numbers") != {"54005": 2}
+        or not isinstance(range_numbers, list)
+        or len(range_numbers) != 750
+        or len(set(range_numbers)) != 750
+        or any(not isinstance(number, str) or len(number) != 5 or not number.isdigit() for number in range_numbers)
+    ):
+        raise ValueError("The 53201-55668 audit fixture must contain 750 unique five-digit values from 751 supplied entries")
+
     source_manifest = download_all_sources(args.output_dir)
     datameet = args.output_dir
     mit = args.output_dir / "indian-railway-data"
     before_asset_bytes = args.database.stat().st_size
+    before_database_metrics = database_metrics(args.database)
     with tempfile.TemporaryDirectory(
         prefix="fytt-all-india-refresh-", dir=args.database.parent
     ) as work:
@@ -115,6 +150,29 @@ def main() -> int:
         report["after"] = pass_batch_80_report["after"]
         report["pass_batch_80_patch"] = pass_batch_80_report
         report["sqlite_quick_check"] = pass_batch_80_report["sqlite_quick_check"]
+
+        range_patch_report = apply_pass_batch_53201_55668_patch(staged_db)
+        report["pass_batch_53201_55668_patch"] = range_patch_report
+        report["after"] = table_counts(staged_db)
+        report["sqlite_quick_check"] = range_patch_report["sqlite_quick_check"]
+
+        range_750_audit = audit_range_750(staged_db, range_numbers)
+        expected_range_counts = {
+            "PRESENT_WITH_STOPS": 536,
+            "PRESENT_SUPPLEMENTAL_ONLY": 0,
+            "PRESENT_VIA_ALIAS": 0,
+            "PRESENT_EMPTY": 0,
+            "MISSING": 214,
+        }
+        if range_750_audit["counts"] != expected_range_counts:
+            raise RuntimeError(
+                "The final 750-number audit did not match the expected verified/unresolved partition: "
+                f"{range_750_audit['counts']}"
+            )
+        if set(range_750_audit["categories"]["MISSING"]) != set(range_patch_report["unresolved_train_numbers"]):
+            raise RuntimeError("Patch missing_train_numbers does not exactly match unresolved numbers in the 750-number audit")
+        report["range_750_audit"] = range_750_audit
+
         second_250_audit = audit_second_250_batch(staged_db, second_numbers)
         report["second_250_audit"] = second_250_audit
 
@@ -150,6 +208,7 @@ def main() -> int:
             )
         if report.get("sqlite_quick_check") != "ok":
             raise RuntimeError("Staged timetable.db did not pass SQLite PRAGMA quick_check.")
+        after_database_metrics = database_metrics(staged_db)
         staged_counts = table_counts(staged_db)
         if staged_counts != report["after"]:
             raise RuntimeError(
@@ -168,10 +227,11 @@ def main() -> int:
             key: {"repository": value["repository"], "commit": value["commit"], "license": value["license"]}
             for key, value in source_manifest.items() if isinstance(value, dict) and "repository" in value
         },
-        "before": report["before"],
-        "after": report["after"],
+        "before": before_database_metrics,
+        "after": after_database_metrics,
         "delta": {
-            key: report["after"][key] - report["before"][key] for key in report["after"]
+            key: after_database_metrics[key] - before_database_metrics[key]
+            for key in after_database_metrics
         },
         "timetable_db_bytes_before": before_asset_bytes,
         "timetable_db_bytes_after": args.database.stat().st_size,
@@ -186,12 +246,19 @@ def main() -> int:
         "verified_patch": report.get("verified_patch"),
         "pass_batch_120_patch": report.get("pass_batch_120_patch"),
         "pass_batch_80_patch": report.get("pass_batch_80_patch"),
+        "pass_batch_53201_55668_patch": report.get("pass_batch_53201_55668_patch"),
         "passenger_audit": {
             "number_count": len(passenger_numbers),
             "strict_core_schedule_counts": strict_audit["counts"],
             "strict_core_schedule_present_empty": strict_audit["categories"]["PRESENT_EMPTY"],
             "complete_route_detail_counts": complete_audit["counts"],
             "complete_route_detail_numbers": complete_audit["categories"],
+        },
+        "range_750_audit": {
+            "number_count": range_750_audit["number_count"],
+            "counts": range_750_audit["counts"],
+            "missing_train_numbers": range_750_audit["categories"]["MISSING"],
+            "present_empty_train_numbers": range_750_audit["categories"]["PRESENT_EMPTY"],
         },
         "second_250_audit": {
             "range": second_250_audit["range"],
@@ -202,6 +269,7 @@ def main() -> int:
         "unmapped_station_codes_preserved_supplemental_only": sorted(
             set(report.get("pass_batch_120_patch", {}).get("unmapped_station_codes", []))
             | set(report.get("pass_batch_80_patch", {}).get("unmapped_station_codes", []))
+            | set(report.get("pass_batch_53201_55668_patch", {}).get("unmapped_station_codes", []))
         ),
         "import_counts": report["counts"],
         "train_type_counts": report["train_type_counts"],

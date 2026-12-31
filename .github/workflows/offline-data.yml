@@ -10,19 +10,24 @@ on:
       - "scripts/data/cpt_sbc_verified_patch.json"
       - "scripts/data/pass_batch_120_patch.json"
       - "scripts/data/pass_batch_80_patch.json"
+      - "scripts/data/pass_batch_53201_55668_patch.json"
+      - "scripts/generate_pass_batch_53201_55668_patch.py"
       - "scripts/test_all_india_timetable.py"
       - "scripts/test_cpt_sbc_verified_patch.py"
       - "scripts/test_pass_batch_120_patch.py"
       - "scripts/test_pass_batch_80_patch.py"
+      - "scripts/test_pass_batch_53201_55668_patch.py"
       - "scripts/apply_cpt_sbc_verified_patch.py"
       - "scripts/apply_pass_batch_120_patch.py"
       - "scripts/apply_pass_batch_80_patch.py"
+      - "scripts/apply_pass_batch_53201_55668_patch.py"
       - "scripts/ingest_all_india_timetable.py"
       - "scripts/refresh_all_india_timetable.py"
       - "scripts/download_schedule_data.py"
       - "datasets/cpt_sbc_benchmark.json"
       - "datasets/passenger_memu_special_250.json"
       - "datasets/passenger_memu_special_second_250.json"
+      - "datasets/passenger_memu_special_53201_55668_750.json"
       - "datasets/train_aliases.json"
   workflow_dispatch:
     inputs:
@@ -147,8 +152,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Generate audited 53201-55668 patch and 750-number fixture
+        run: python scripts/generate_pass_batch_53201_55668_patch.py
+
       - name: Validate refresh and importer syntax
-        run: python -m py_compile scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/apply_pass_batch_80_patch.py scripts/test_all_india_timetable.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py scripts/test_pass_batch_80_patch.py
+        run: python -m py_compile scripts/generate_pass_batch_53201_55668_patch.py scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/apply_pass_batch_80_patch.py scripts/apply_pass_batch_53201_55668_patch.py scripts/test_all_india_timetable.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py scripts/test_pass_batch_80_patch.py scripts/test_pass_batch_53201_55668_patch.py
 
       - name: Run importer regression tests and nationwide timetable refresh
         run: |
@@ -157,27 +165,29 @@ jobs:
           python scripts/test_cpt_sbc_verified_patch.py
           python scripts/test_pass_batch_120_patch.py
           python scripts/test_pass_batch_80_patch.py
+          python scripts/test_pass_batch_53201_55668_patch.py
           python scripts/refresh_all_india_timetable.py \
             --database android/app/src/main/assets/timetable.db \
             --output-dir data/open-data \
-            --passenger-audit datasets/passenger_memu_special_250.json
+            --passenger-audit datasets/passenger_memu_special_250.json \
+            --range-750-audit datasets/passenger_memu_special_53201_55668_750.json
 
       - name: Commit refreshed timetable to this feature branch only
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android/app/src/main/assets/timetable.db
+          git add android/app/src/main/assets/timetable.db scripts/data/pass_batch_53201_55668_patch.json datasets/passenger_memu_special_53201_55668_750.json
           if git diff --cached --quiet; then
             echo "Bundled timetable.db is already current; no commit required."
           else
-            git commit -m "Import 120 manually verified passenger and MEMU routes"
+            git commit -m "Import source-verified 53201-55668 passenger schedules"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
       - name: Upload refreshed timetable, pinned source checksums and coverage report
         uses: actions/upload-artifact@v4
         with:
-          name: passenger-memu-special-80-120-refresh
+          name: passenger-memu-special-53201-55668-refresh
           path: |
             android/app/src/main/assets/timetable.db
             data/open-data/pinned_open_data_manifest.json
