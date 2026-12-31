@@ -52,6 +52,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
         self.assertTrue(all(len(t["source_urls"]) == 2 for t in patch["trains"] if t.get("source_type") != "manual_user_supplied"))
 
     def test_apply_preserves_unmapped_codes_and_is_idempotent(self):
+        manual_doc = json.loads((ROOT / "scripts/data/pass_batch_10_manual_batch1.json").read_text(encoding="utf-8"))
         self.assertTrue(DATABASE.is_file(), f"Missing bundled DB: {DATABASE}")
         patch = load_and_validate_patch(DEFAULT_PATCH)
         train_ids = [int(t["train_no"]) for t in patch["trains"]]
@@ -76,8 +77,8 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             self.assertEqual(after["trains"], before["trains"] + 41 - existing_trains)
             self.assertEqual(after["schedules"], before["schedules"] - old_core_rows + mapped_stop_count)
             self.assertEqual(after["train_aliases"], before["train_aliases"])
-            self.assertEqual(after["schedule_supplemental_details"], before["schedule_supplemental_details"] - old_detail_rows + 695)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)).fetchone()[0], 695)
+            self.assertEqual(after["schedule_supplemental_details"], before["schedule_supplemental_details"] - old_detail_rows + 891)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)).fetchone()[0], 891)
             unmapped = {row[0] for row in conn.execute("SELECT DISTINCT station_code FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)) if row[0] not in station_codes}
             self.assertEqual(unmapped, set(first["unmapped_station_codes"]))
             for manual_train in manual_doc["trains"]:
@@ -96,7 +97,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             second = apply_patch(staged, DEFAULT_PATCH)
             self.assertEqual(second["after"], first["after"])
             conn = sqlite3.connect(staged)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)).fetchone()[0], 695)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)).fetchone()[0], 891)
             conn.close()
 
     def test_final_750_number_audit(self):

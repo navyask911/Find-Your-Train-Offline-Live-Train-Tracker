@@ -232,7 +232,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                         train_no,station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint
                         ) VALUES(?,?,?,?,?,?,?)""",
                         (number, station_id, stop["stop_sequence"], arr, dep, float(stop["distance_km"]),
-                         None if stop.get("platform") is None else str(stop["platform"]))
+                         None if stop.get("platform") is None else str(stop["platform"])))
                     core_rows += 1
         quick = str(conn.execute("PRAGMA quick_check").fetchone()[0])
         if quick != "ok":
