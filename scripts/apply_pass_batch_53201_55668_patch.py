@@ -165,6 +165,13 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
     return patch
 
 
+
+def ensure_train_route_metadata_columns(conn: sqlite3.Connection) -> None:
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(train_supplemental_metadata)")}
+    for column in ("source_station_code","destination_station_code","available_classes","running_days"):
+        if column not in existing:
+            conn.execute(f"ALTER TABLE train_supplemental_metadata ADD COLUMN {column} TEXT")
+
 def ensure_schedule_day_columns(conn: sqlite3.Connection) -> None:
     columns = {row[1] for row in conn.execute("PRAGMA table_info(schedule_supplemental_details)")}
     if "arrival_day" not in columns:
@@ -197,6 +204,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
             station_ids = {str(code).strip().upper(): int(sid) for sid,code in conn.execute("SELECT id,code FROM stations")}
             existing_train_numbers = {int(row[0]) for row in conn.execute("SELECT train_no FROM trains")}
             ensure_metadata_columns(conn)
+            ensure_train_route_metadata_columns(conn)
             ensure_schedule_day_columns(conn)
 
             # Gather unique station code/name pairs from every route. Existing rows are read-only.
@@ -265,18 +273,33 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                     if train.get("source_type") == "manual_user_supplied"
                     else "Verified timetable sources: " + " ; ".join(train.get("source_urls", []))
                 )
+                source_code = str(train.get("source_station_code") or train.get("origin_code") or "").strip().upper()
+                destination_code = str(train.get("destination_station_code") or train.get("destination_code") or "").strip().upper()
+                if not source_code or not destination_code:
+                    raise ValueError(f"Train {raw_no} lacks a source or destination station code")
+                run_mask = int(train["days_of_run_mask"])
+                running_days = train.get("running_days") or (
+                    "Daily" if run_mask == 127 else
+                    " ".join(day for bit,day in enumerate(("MON","TUE","WED","THU","FRI","SAT","SUN")) if run_mask & (1 << bit))
+                )
+                available_classes = train.get("available_classes") or "UNRESERVED"
                 conn.execute(
                     """INSERT INTO train_supplemental_metadata(
                          train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,
-                         source_patch_id,train_no_text,notes
-                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                         source_patch_id,train_no_text,notes,source_station_code,destination_station_code,
+                         available_classes,running_days
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                        ON CONFLICT(train_no) DO UPDATE SET
                          fare_type=excluded.fare_type,zone=excluded.zone,classes_json=excluded.classes_json,
-                         arp_days=excluded.arp_days,
-                         source_patch_id=excluded.source_patch_id,train_no_text=excluded.train_no_text,notes=excluded.notes""",
+                         arp_days=excluded.arp_days,source_patch_id=excluded.source_patch_id,
+                         train_no_text=excluded.train_no_text,notes=excluded.notes,
+                         source_station_code=excluded.source_station_code,
+                         destination_station_code=excluded.destination_station_code,
+                         available_classes=excluded.available_classes,running_days=excluded.running_days""",
                     (number,train.get("fare_type"),train.get("zone"),None,
                      json.dumps(train.get("classes",["UNRESERVED"]),ensure_ascii=False),None,
-                     train.get("arp_days",60),None,PATCH_ID,raw_no,notes)
+                     train.get("arp_days",60),None,PATCH_ID,raw_no,notes,source_code,destination_code,
+                     available_classes,running_days)
                 )
                 composition = train.get("coach_composition")
                 if isinstance(composition,str) and composition.strip():

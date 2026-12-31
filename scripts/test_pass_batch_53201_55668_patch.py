@@ -124,6 +124,26 @@ class EtrainPassengerImportTests(unittest.TestCase):
                 (53357,"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GRD"),
             ):
                 self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=?",(number,)).fetchone()[0],composition)
+            for train in patch["trains"]:
+                number=int(train["train_no"])
+                metadata=conn.execute(
+                    """SELECT source_station_code,destination_station_code,available_classes,running_days,arp_days,zone
+                       FROM train_supplemental_metadata WHERE train_no=?""",(number,)
+                ).fetchone()
+                self.assertIsNotNone(metadata)
+                self.assertEqual(metadata[0],train.get("source_station_code") or train.get("origin_code"))
+                self.assertEqual(metadata[1],train.get("destination_station_code") or train.get("destination_code"))
+                self.assertEqual(metadata[2],"UNRESERVED")
+                self.assertEqual(metadata[3],train.get("running_days") or ("Daily" if train["days_of_run_mask"]==127 else
+                    " ".join(day for bit,day in enumerate(("MON","TUE","WED","THU","FRI","SAT","SUN")) if train["days_of_run_mask"] & (1<<bit))))
+                self.assertEqual(metadata[4],60)
+                self.assertEqual(metadata[5],train["zone"])
+                mask=conn.execute("SELECT run_days FROM trains WHERE train_no=?",(number,)).fetchone()[0]
+                self.assertEqual(mask,train["days_of_run_mask"])
+            self.assertEqual(
+                conn.execute("SELECT source_station_code,destination_station_code,available_classes,running_days FROM train_supplemental_metadata WHERE train_no=54789").fetchone(),
+                ("RE","BKN","UNRESERVED","Daily")
+            )
             self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=54789 AND stop_sequence=1").fetchone(),(None,1))
             self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=54789 AND stop_sequence=45").fetchone(),(1,None))
             for number in train_ids:
