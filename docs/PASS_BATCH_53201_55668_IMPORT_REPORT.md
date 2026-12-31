@@ -189,3 +189,10 @@ The successful Offline Data refresh on [workflow run 53038560079](https://github
 The 55 unmapped Batch 2 stop rows span these **29 station codes**: `BES, BRHI, CHRI, DNWR, DUTR, HZBN, JASH, JAUA, JKDK, KAGA, KAUA, KKAS, KQRT, KSNA, KUJU, KWAR, MHSA, MNDU, NGRH, NVA, NWDH, NWSI, PADH, PDMA, REMA, RHBH, SDWR, SLIA, UWAN`. Every supplied row remains in `schedule_supplemental_details`; unmapped stops were not dropped and no station-directory rows or coordinates were invented. The 61-route patch reports 933 mapped core rows and 1,078 preserved supplemental rows overall, with 145 unmapped rows.
 
 The updated 750-number audit reports **588 covered / 162 missing**: 587 `PRESENT_WITH_STOPS`, 1 `PRESENT_SUPPLEMENTAL_ONLY`, 0 alias-only, and 0 empty. The latter is a covered train whose route is retained in supplemental timetable details despite having fewer than two station-directory-backed core rows. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC regression benchmark remained **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
+
+
+## eTrain passenger timetable import — 1 January 2027
+
+The user-pasted eTrain.info schedules are stored in `scripts/data/etrain_manual_schedules_53241_54789.json`. The source covers **50 distinct train headings**; ten were already in Batch 2 and are upserted/deduplicated, leaving **40 new unique trains and 702 stoppages** across NWR (7), NR (12), ER (18), and ECR (3). Coach compositions repeated for Batch 2 trains 53261, 53262, and 53357 are also retained.
+
+The combined patch now targets **101 unique trains / 1,780 stop records / 122 unresolved** in the 750-number audit. Missing station codes are inserted once with neutral 0,0 coordinates, while all pre-existing station names, coordinates, and map-matching metadata remain untouched. The importer stores separate arrival/departure day markers, uses the existing Room `coach_layouts` table for coach composition, and applies all train, station, schedule, and supplemental updates in one SQLite transaction. Measured database totals and new station count will be appended after the Offline Data refresh.

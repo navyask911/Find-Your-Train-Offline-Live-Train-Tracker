@@ -12,8 +12,8 @@ from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
-EXPECTED_TRAIN_COUNT = 61
-EXPECTED_STOP_COUNT = 1078
+EXPECTED_TRAIN_COUNT = 101
+EXPECTED_STOP_COUNT = 1780
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 TRAIN_NO = re.compile(r"^\d{5}$")
 ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in", "confirmtkt.com", "www.confirmtkt.com"}
@@ -72,6 +72,7 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
             if train.get("source_file") not in {
                 "scripts/data/pass_batch_10_manual_batch1.json",
                 "scripts/data/pass_batch_10_manual_batch2.json",
+                "scripts/data/etrain_manual_schedules_53241_54789.json",
             } or urls != []:
                 raise ValueError(f"Train {number} has invalid manual batch provenance")
             if not isinstance(train.get("notes"), str) or not train["notes"].strip():
@@ -159,9 +160,17 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 162:
-        raise ValueError("Expected 162 source-unverified numbers to remain unresolved after manual Batch 2")
+    if len(missing) != 122:
+        raise ValueError("Expected 122 train numbers to remain unresolved after the eTrain schedule import")
     return patch
+
+
+def ensure_schedule_day_columns(conn: sqlite3.Connection) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(schedule_supplemental_details)")}
+    if "arrival_day" not in columns:
+        conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN arrival_day INTEGER")
+    if "departure_day" not in columns:
+        conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN departure_day INTEGER")
 
 def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
     return {
@@ -170,82 +179,164 @@ def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
         "core_schedule_rows": int(conn.execute("SELECT COUNT(*) FROM schedules").fetchone()[0]),
         "aliases": int(conn.execute("SELECT COUNT(*) FROM train_aliases").fetchone()[0]),
         "supplemental_stop_details": int(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details").fetchone()[0]),
+        "coach_layouts": int(conn.execute("SELECT COUNT(*) FROM coach_layouts").fetchone()[0]),
     }
 
 def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, Any]:
     patch = load_and_validate_patch(patch_path)
     conn = sqlite3.connect(str(database))
     try:
-        required = {"stations", "trains", "schedules", "train_aliases", "train_supplemental_metadata", "schedule_supplemental_details"}
+        required = {"stations", "trains", "schedules", "train_aliases", "train_supplemental_metadata",
+                    "schedule_supplemental_details", "coach_layouts"}
         present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if required - present:
             raise RuntimeError(f"timetable.db is missing required tables: {sorted(required-present)}")
-        before = table_counts(conn)
-        station_ids = {str(code).strip().upper(): int(station_id) for station_id, code in conn.execute("SELECT id,code FROM stations")}
-        ensure_metadata_columns(conn)
-        core_rows = 0
-        supplemental_rows = 0
-        unmapped_stop_rows = 0
-        unmapped_codes: set[str] = set()
-        with conn:
-            for train in sorted(patch["trains"], key=lambda item: item["train_no"]):
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            before = table_counts(conn)
+            station_ids = {str(code).strip().upper(): int(sid) for sid,code in conn.execute("SELECT id,code FROM stations")}
+            existing_train_numbers = {int(row[0]) for row in conn.execute("SELECT train_no FROM trains")}
+            ensure_metadata_columns(conn)
+            ensure_schedule_day_columns(conn)
+
+            # Gather unique station code/name pairs from every route. Existing rows are read-only.
+            station_names: dict[str,str] = {}
+            station_name_conflicts: set[str] = set()
+            for train in patch["trains"]:
+                for stop in train["stops"]:
+                    code = str(stop["station_code"]).strip().upper()
+                    name = str(stop.get("station_name") or "").strip()
+                    if not code or not name:
+                        raise ValueError(f"Train {train['train_no']} has a stop without station code/name")
+                    if code not in station_names:
+                        station_names[code] = name
+                    elif station_names[code] != name:
+                        station_name_conflicts.add(code)
+
+            next_station_id = int(conn.execute("SELECT COALESCE(MAX(id),0)+1 FROM stations").fetchone()[0])
+            new_station_count = 0
+            for code,name in sorted(station_names.items()):
+                if code in station_ids:
+                    continue
+                while True:
+                    result = conn.execute(
+                        "INSERT OR IGNORE INTO stations(id,code,name,lat,lon) VALUES(?,?,?,?,?)",
+                        (next_station_id,code,name,0.0,0.0)
+                    )
+                    if result.rowcount == 1:
+                        station_ids[code] = next_station_id
+                        next_station_id += 1
+                        new_station_count += 1
+                        break
+                    existing = conn.execute("SELECT id FROM stations WHERE UPPER(code)=?",(code,)).fetchone()
+                    if existing is not None:
+                        station_ids[code] = int(existing[0])
+                        break
+                    # Avoid replacing an existing station if its numeric ID collides.
+                    next_station_id += 1
+
+            trains_inserted = 0
+            trains_updated = 0
+            core_rows = 0
+            supplemental_rows = 0
+            coach_layouts_upserted = 0
+            for train in sorted(patch["trains"],key=lambda item:item["train_no"]):
                 raw_no = train["train_no"]
                 number = int(raw_no)
-                alias = conn.execute("SELECT alias_train_no,canonical_train_no FROM train_aliases WHERE alias_train_no=? OR canonical_train_no=? LIMIT 1", (number, number)).fetchone()
+                alias = conn.execute(
+                    "SELECT alias_train_no,canonical_train_no FROM train_aliases "
+                    "WHERE alias_train_no=? OR canonical_train_no=? LIMIT 1",(number,number)
+                ).fetchone()
                 if alias:
                     raise ValueError(f"Train {raw_no} conflicts with existing train alias {alias}")
-                conn.execute("""INSERT INTO trains(train_no,name,run_days,type,previous_train_no) VALUES(?,?,?,?,NULL)
-                    ON CONFLICT(train_no) DO UPDATE SET name=excluded.name,run_days=excluded.run_days,type=excluded.type,previous_train_no=NULL""",
-                    (number, train["train_name"], train["days_of_run_mask"], train["train_type"]))
-                source_urls = train.get("source_urls", [])
-                metadata_notes = (
-                    "Manual user-supplied verified data (" + train["source_file"] + "): " + train["notes"]
-                    if train.get("source_type") == "manual_user_supplied"
-                    else "Verified sources: " + " ; ".join(source_urls)
+                if number in existing_train_numbers:
+                    trains_updated += 1
+                else:
+                    trains_inserted += 1
+                    existing_train_numbers.add(number)
+                conn.execute(
+                    """INSERT INTO trains(train_no,name,run_days,type,previous_train_no) VALUES(?,?,?,?,NULL)
+                       ON CONFLICT(train_no) DO UPDATE SET name=excluded.name,run_days=excluded.run_days,
+                       type=excluded.type,previous_train_no=NULL""",
+                    (number,train["train_name"],int(train["days_of_run_mask"]),train["train_type"])
                 )
-                conn.execute("""INSERT INTO train_supplemental_metadata(
-                    train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,source_patch_id,train_no_text,notes
-                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
-                    ON CONFLICT(train_no) DO UPDATE SET fare_type=excluded.fare_type,zone=excluded.zone,
-                    classes_json=excluded.classes_json,arp_days=excluded.arp_days,source_patch_id=excluded.source_patch_id,
-                    train_no_text=excluded.train_no_text,notes=excluded.notes""",
-                    (number, train.get("fare_type"), train.get("zone"), None,
-                     json.dumps(train.get("classes", []), ensure_ascii=False), None, train.get("arp_days"), None,
-                     PATCH_ID, raw_no, metadata_notes))
-                conn.execute("DELETE FROM schedules WHERE train_no=?", (number,))
-                conn.execute("DELETE FROM schedule_supplemental_details WHERE train_no=?", (number,))
+                notes = "Manually supplied parsed schedule ("+train["source_file"]+"): "+train["notes"]
+                conn.execute(
+                    """INSERT INTO train_supplemental_metadata(
+                         train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,
+                         source_patch_id,train_no_text,notes
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(train_no) DO UPDATE SET
+                         fare_type=excluded.fare_type,zone=excluded.zone,classes_json=excluded.classes_json,
+                         arp_days=excluded.arp_days,
+                         source_patch_id=excluded.source_patch_id,train_no_text=excluded.train_no_text,notes=excluded.notes""",
+                    (number,train.get("fare_type"),train.get("zone"),None,
+                     json.dumps(train.get("classes",["UNRESERVED"]),ensure_ascii=False),None,
+                     train.get("arp_days",60),None,PATCH_ID,raw_no,notes)
+                )
+                composition = train.get("coach_composition")
+                if isinstance(composition,str) and composition.strip():
+                    conn.execute(
+                        """INSERT INTO coach_layouts(train_no,composition) VALUES(?,?)
+                           ON CONFLICT(train_no) DO UPDATE SET composition=excluded.composition""",
+                        (number,composition.strip())
+                    )
+                    coach_layouts_upserted += 1
+
+                # Delete only the prior route for this train, then reinsert the exact normalized stoppages.
+                conn.execute("DELETE FROM schedules WHERE train_no=?",(number,))
+                conn.execute("DELETE FROM schedule_supplemental_details WHERE train_no=?",(number,))
                 for stop in train["stops"]:
-                    arr, dep = stop_minutes(raw_no, stop)
-                    code = stop["station_code"]
-                    conn.execute("""INSERT INTO schedule_supplemental_details(
-                        train_no,station_code,stop_sequence,station_name,arrival_time,departure_time,
-                        arrival_min,departure_min,halt_min,distance_km,day,platform,source_patch_id
-                        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                        (number, code, stop["stop_sequence"], stop.get("station_name"),
-                         stop.get("arrival_time"), stop.get("departure_time"), arr, dep,
-                         stop.get("halt_min"), float(stop["distance_km"]), stop["day"],
-                         None if stop.get("platform") is None else str(stop["platform"]), PATCH_ID))
-                    supplemental_rows += 1
+                    code = str(stop["station_code"]).strip().upper()
                     station_id = station_ids.get(code)
                     if station_id is None:
-                        unmapped_stop_rows += 1
-                        unmapped_codes.add(code)
-                        continue
-                    conn.execute("""INSERT INTO schedules(
-                        train_no,station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint
-                        ) VALUES(?,?,?,?,?,?,?)""",
-                        (number, station_id, stop["stop_sequence"], arr, dep, float(stop["distance_km"]),
-                         None if stop.get("platform") is None else str(stop["platform"])))
+                        raise RuntimeError(f"New station {code} for train {raw_no} did not insert or map")
+                    day = int(stop["day"])
+                    arrival_day = stop.get("arrival_day",day if stop.get("arrival_time") is not None else None)
+                    departure_day = stop.get("departure_day",day if stop.get("departure_time") is not None else None)
+                    arr,dep = stop_minutes(raw_no,stop)
+                    platform = None if stop.get("platform") is None else str(stop["platform"])
+                    conn.execute(
+                        """INSERT INTO schedule_supplemental_details(
+                             train_no,station_code,stop_sequence,station_name,arrival_time,departure_time,
+                             arrival_min,departure_min,halt_min,distance_km,day,platform,source_patch_id,
+                             arrival_day,departure_day
+                           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (number,code,stop["stop_sequence"],str(stop["station_name"]).strip(),
+                         stop.get("arrival_time"),stop.get("departure_time"),arr,dep,stop.get("halt_min"),
+                         float(stop["distance_km"]),day,platform,PATCH_ID,arrival_day,departure_day)
+                    )
+                    conn.execute(
+                        """INSERT INTO schedules(
+                             train_no,station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint
+                           ) VALUES(?,?,?,?,?,?,?)""",
+                        (number,station_id,stop["stop_sequence"],arr,dep,float(stop["distance_km"]),platform)
+                    )
+                    supplemental_rows += 1
                     core_rows += 1
-        quick = str(conn.execute("PRAGMA quick_check").fetchone()[0])
-        if quick != "ok":
-            raise sqlite3.DatabaseError(f"PRAGMA quick_check failed: {quick}")
-        after = table_counts(conn)
-        return {"before": before, "after": after, "patched_train_count": len(patch["trains"]),
-                "route_stop_count": supplemental_rows, "core_schedule_rows_inserted": core_rows,
-                "supplemental_stop_rows_preserved": supplemental_rows, "unmapped_station_stop_rows": unmapped_stop_rows,
-                "unmapped_station_codes": sorted(unmapped_codes), "unresolved_train_numbers": patch["missing_train_numbers"],
-                "sqlite_quick_check": quick}
+
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='stations_fts'").fetchone():
+                conn.execute("INSERT INTO stations_fts(stations_fts) VALUES('rebuild')")
+            quick = str(conn.execute("PRAGMA quick_check").fetchone()[0])
+            if quick != "ok":
+                raise sqlite3.DatabaseError(f"PRAGMA quick_check failed: {quick}")
+            after = table_counts(conn)
+            conn.commit()
+            return {
+                "before":before,"after":after,"patched_train_count":len(patch["trains"]),
+                "unique_trains_processed":len(patch["trains"]),"trains_inserted":trains_inserted,
+                "trains_updated":trains_updated,"new_stations_added":new_station_count,
+                "station_name_conflict_codes":sorted(station_name_conflicts),
+                "stoppages_inserted":supplemental_rows,"route_stop_count":supplemental_rows,
+                "core_schedule_rows_inserted":core_rows,"supplemental_stop_rows_preserved":supplemental_rows,
+                "coach_layouts_upserted":coach_layouts_upserted,"unmapped_station_stop_rows":0,
+                "unmapped_station_codes":[],"parse_failed_rows":patch.get("parse_failed_rows",[]),
+                "parse_failed_row_count":len(patch.get("parse_failed_rows",[])),
+                "unresolved_train_numbers":patch["missing_train_numbers"],"sqlite_quick_check":quick
+            }
+        except Exception:
+            conn.rollback()
+            raise
     finally:
         conn.close()
 
