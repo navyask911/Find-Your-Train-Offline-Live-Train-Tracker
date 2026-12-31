@@ -196,3 +196,24 @@ The updated 750-number audit reports **588 covered / 162 missing**: 587 `PRESENT
 The user-pasted eTrain.info schedules are stored in `scripts/data/etrain_manual_schedules_53241_54789.json`. The source covers **50 distinct train headings**; ten were already in Batch 2 and are upserted/deduplicated, leaving **40 new unique trains and 702 stoppages** across NWR (7), NR (12), ER (18), and ECR (3). Coach compositions repeated for Batch 2 trains 53261, 53262, and 53357 are also retained.
 
 The combined patch now targets **101 unique trains / 1,780 stop records / 122 unresolved** in the 750-number audit. Missing station codes are inserted once with neutral 0,0 coordinates, while all pre-existing station names, coordinates, and map-matching metadata remain untouched. The importer stores separate arrival/departure day markers, uses the existing Room `coach_layouts` table for coach composition, and applies all train, station, schedule, and supplemental updates in one SQLite transaction. Measured database totals and new station count will be appended after the Offline Data refresh.
+
+
+## eTrain.info passenger schedule import — 1 January 2027
+
+The user-pasted raw timetable text contained **50 distinct train numbers**. Ten were already represented by Batch 2 and were upserted/deduplicated; **40 new unique trains with 702 stoppages** were added across NWR (7), NR (12), ER (18), and ECR (3). Coach compositions were also applied to Batch 2 trains 53261, 53262, and 53357 where the repeated source included them.
+
+The cumulative import patch now contains **101 unique trains and 1,780 stoppages**, with **122** still unresolved in the 750-number audit. The Offline Data refresh [run 53042104199](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53042104199) reported 40 train inserts, 61 train upserts, 56 newly inserted station codes, 1,780 core schedule rows, 1,780 supplemental stop rows, 29 coach-layout upserts, zero unmapped stoppages, and zero parse failures. New station rows use neutral 0,0 coordinate placeholders; existing station names, coordinates, and map metadata were not overwritten. Arrival/departure day markers are stored separately in the supplemental schedule details.
+
+| Database metric | Before | After | Net change |
+|---|---:|---:|---:|
+| Stations | 8,990 | 9,046 | +56 |
+| Trains | 5,374 | 5,414 | +40 |
+| Core schedule rows | 398,499 | 399,346 | +847 |
+| Train aliases | 16 | 16 | 0 |
+| Supplemental stop details | 3,853 | 4,555 | +702 |
+| Coach layouts | 0 | 29 | +29 |
+| `timetable.db` bytes | 22,581,248 | 22,695,936 | +114,688 |
+
+The core-schedule row net change is +847 because the refresh replaces earlier schedule rows for the 61 already-imported routes while retaining all 1,780 current patch stops. The 750-number audit is **628 PRESENT_WITH_STOPS / 122 MISSING**, with no supplemental-only, alias-only, or empty records. SQLite `PRAGMA quick_check` returned `ok`. The 25-service CPT–SBC benchmark passed **25/25**, with zero missing routes and zero timing mismatches.
+
+A small set of source station-name variants was observed for shared station codes: `ARX, AZ, CKSR, DNWR, DOT, FBD, JASH, KIE, KJTW, MIW, MPRA, NWSI, PNYA, PTPR, PUF, PYGS, RTRA, SAPT, SGPA, SJV, SNZ, VKNR, VZPH, WRGN, ZNP`. These were reported by the importer; existing station records were left unchanged.
