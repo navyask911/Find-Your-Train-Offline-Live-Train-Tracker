@@ -1,6 +1,18 @@
 name: Offline Rail Corridor Asset
 
 on:
+  push:
+    branches:
+      - feat/all-india-self-learning-db
+    paths:
+      - ".github/workflows/offline-data.yml"
+      - "scripts/data/cpt_sbc_verified_patch.json"
+      - "scripts/apply_cpt_sbc_verified_patch.py"
+      - "scripts/ingest_all_india_timetable.py"
+      - "scripts/refresh_all_india_timetable.py"
+      - "scripts/download_schedule_data.py"
+      - "datasets/cpt_sbc_benchmark.json"
+      - "datasets/train_aliases.json"
   workflow_dispatch:
     inputs:
       refresh_nationwide_timetable:
@@ -19,7 +31,7 @@ concurrency:
 jobs:
   build-rail-corridor:
     name: Download existing HOT/OSM extract and build rail_corridor.bin
-    if: ${{ !inputs.refresh_nationwide_timetable }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.refresh_nationwide_timetable }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -108,7 +120,7 @@ jobs:
 
   refresh-nationwide-timetable:
     name: Refresh nationwide timetable and verify 25 CPT services
-    if: ${{ inputs.refresh_nationwide_timetable && github.ref == 'refs/heads/feat/all-india-self-learning-db' }}
+    if: ${{ github.ref == 'refs/heads/feat/all-india-self-learning-db' && (github.event_name == 'push' || inputs.refresh_nationwide_timetable) }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
