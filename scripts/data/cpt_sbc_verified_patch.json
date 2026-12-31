@@ -5,11 +5,17 @@
   "generated_at": "2026-12-31",
   "source_parts": [
     "train data.json (complete records preceding truncation at 17290)",
-    "gemini-code-1798712080615.json (part 2)"
+    "gemini-code-1798712080615.json (part 2)",
+    {
+      "name": "cpt_sbc_final_two_patch",
+      "generated_at": "2026-12-31",
+      "train_numbers": [
+        "16022",
+        "66554"
+      ]
+    }
   ],
-  "missing_train_numbers": [
-    "66554"
-  ],
+  "missing_train_numbers": [],
   "aliases": {
     "16123": "20623",
     "16275": "20676"
@@ -997,7 +1003,8 @@
           "stop_sequence": 1,
           "station_code": "MYS",
           "station_name": "Mysuru Jn",
-          "arrival_time": null,          "departure_time": "18:20",
+          "arrival_time": null,
+          "departure_time": "18:20",
           "halt_min": 0,
           "distance_km": 0,
           "day": 1,
@@ -1996,7 +2003,8 @@
           "stop_sequence": 25,
           "station_code": "GED",
           "station_name": "Guledagudda Road",
-          "arrival_time": "04:52",          "departure_time": "04:53",
+          "arrival_time": "04:52",
+          "departure_time": "04:53",
           "halt_min": 1,
           "distance_km": 746,
           "day": 2,
@@ -2995,7 +3003,8 @@
           "day": 2,
           "platform": "2"
         },
-        {          "stop_sequence": 17,
+        {
+          "stop_sequence": 17,
           "station_code": "ATP",
           "station_name": "Anantapur",
           "arrival_time": "02:08",
@@ -3994,7 +4003,8 @@
           "day": 2,
           "platform": "1"
         },
-        {          "stop_sequence": 37,
+        {
+          "stop_sequence": 37,
           "station_code": "IMR",
           "station_name": "Ibrahimpur H",
           "arrival_time": "08:52",
@@ -4993,7 +5003,8 @@
           "halt_min": 1,
           "distance_km": 29,
           "day": 1,
-          "platform": "1"        },
+          "platform": "1"
+        },
         {
           "stop_sequence": 7,
           "station_code": "MYA",
@@ -5992,7 +6003,8 @@
           "arrival_time": "19:04",
           "departure_time": "19:05",
           "halt_min": 1,
-          "distance_km": 135,          "day": 1
+          "distance_km": 135,
+          "day": 1
         },
         {
           "stop_sequence": 21,
@@ -6738,10 +6750,619 @@
           "platform": "9"
         }
       ]
+    },
+    {
+      "train_no": "16022",
+      "train_name": "KAVERI EXPRESS",
+      "train_type": "Mail & Express",
+      "fare_type": "Mail Express",
+      "zone": "SR",
+      "gauge": "Broad Gauge",
+      "origin_code": "AP",
+      "destination_code": "MAS",
+      "departure_time": "20:40",
+      "arrival_time": "06:45",
+      "duration_minutes": 605,
+      "distance_km": 505,
+      "avg_speed_kmph": 50,
+      "days_of_run_mask": 127,
+      "classes": [
+        "1A",
+        "2A",
+        "3A",
+        "SL",
+        "GN"
+      ],
+      "pantry": false,
+      "arp_days": 60,
+      "rake_shared_with": [
+        "16023",
+        "16024"
+      ],
+      "coach_position": [
+        "LPR",
+        "GN",
+        "GN",
+        "HA1",
+        "A1",
+        "A2",
+        "B1",
+        "B2",
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "S8",
+        "S9",
+        "S10",
+        "GN",
+        "GN",
+        "SLRD"
+      ],
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AP",
+          "station_name": "Ashokapuram",
+          "arrival_time": null,
+          "departure_time": "20:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "MYS",
+          "station_name": "Mysore Jn",
+          "arrival_time": "20:50",
+          "departure_time": "21:00",
+          "halt_min": 10,
+          "distance_km": 6,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "PANP",
+          "station_name": "Pandavapura",
+          "arrival_time": "21:19",
+          "departure_time": "21:20",
+          "halt_min": 1,
+          "distance_km": 25,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "MYA",
+          "station_name": "Mandya",
+          "arrival_time": "21:41",
+          "departure_time": "21:42",
+          "halt_min": 1,
+          "distance_km": 51,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "MAD",
+          "station_name": "Maddur",
+          "arrival_time": "21:58",
+          "departure_time": "21:59",
+          "halt_min": 1,
+          "distance_km": 70,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "CPT",
+          "station_name": "Channapatna",
+          "arrival_time": "22:14",
+          "departure_time": "22:15",
+          "halt_min": 1,
+          "distance_km": 89,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "RMGM",
+          "station_name": "Ramanagaram",
+          "arrival_time": "22:25",
+          "departure_time": "22:26",
+          "halt_min": 1,
+          "distance_km": 100,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "KGI",
+          "station_name": "Kengeri",
+          "arrival_time": "22:53",
+          "departure_time": "22:54",
+          "halt_min": 1,
+          "distance_km": 132,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "SBC",
+          "station_name": "Ksr Bengaluru",
+          "arrival_time": "23:45",
+          "departure_time": "23:50",
+          "halt_min": 5,
+          "distance_km": 144,
+          "day": 1,
+          "platform": "5"
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "BNC",
+          "station_name": "Bangalore Cant",
+          "arrival_time": "00:01",
+          "departure_time": "00:02",
+          "halt_min": 1,
+          "distance_km": 148,
+          "day": 2,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "KJM",
+          "station_name": "Krishnarajapurm",
+          "arrival_time": "00:14",
+          "departure_time": "00:15",
+          "halt_min": 1,
+          "distance_km": 158,
+          "day": 2,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "WFD",
+          "station_name": "Whitefield",
+          "arrival_time": "00:24",
+          "departure_time": "00:25",
+          "halt_min": 1,
+          "distance_km": 167,
+          "day": 2,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "BWT",
+          "station_name": "Bangarapet",
+          "arrival_time": "01:02",
+          "departure_time": "01:03",
+          "halt_min": 1,
+          "distance_km": 214,
+          "day": 2,
+          "platform": "4"
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "KPN",
+          "station_name": "Kuppam",
+          "arrival_time": "01:29",
+          "departure_time": "01:30",
+          "halt_min": 1,
+          "distance_km": 249,
+          "day": 2,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "JTJ",
+          "station_name": "Jolarpettai",
+          "arrival_time": "02:40",
+          "departure_time": "02:45",
+          "halt_min": 5,
+          "distance_km": 292,
+          "day": 2,
+          "platform": "5"
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "KPD",
+          "station_name": "Katpadi Jn",
+          "arrival_time": "03:58",
+          "departure_time": "04:00",
+          "halt_min": 2,
+          "distance_km": 376,
+          "day": 2,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 17,
+          "station_code": "WJR",
+          "station_name": "Walajah Road",
+          "arrival_time": "04:18",
+          "departure_time": "04:20",
+          "halt_min": 2,
+          "distance_km": 401,
+          "day": 2,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 18,
+          "station_code": "SHU",
+          "station_name": "Sholinghur",
+          "arrival_time": "04:33",
+          "departure_time": "04:35",
+          "halt_min": 2,
+          "distance_km": 415,
+          "day": 2,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 19,
+          "station_code": "AVN",
+          "station_name": "Anavardikhanpettai",
+          "arrival_time": "04:43",
+          "departure_time": "04:45",
+          "halt_min": 2,
+          "distance_km": 425,
+          "day": 2,
+          "platform": null
+        },
+        {
+          "stop_sequence": 20,
+          "station_code": "AJJ",
+          "station_name": "Arakkonam",
+          "arrival_time": "05:03",
+          "departure_time": "05:05",
+          "halt_min": 2,
+          "distance_km": 437,
+          "day": 2,
+          "platform": "5"
+        },
+        {
+          "stop_sequence": 21,
+          "station_code": "TRL",
+          "station_name": "Tiruvallur",
+          "arrival_time": "05:28",
+          "departure_time": "05:30",
+          "halt_min": 2,
+          "distance_km": 464,
+          "day": 2,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 22,
+          "station_code": "PER",
+          "station_name": "Perambur (Chennai)",
+          "arrival_time": "05:58",
+          "departure_time": "06:00",
+          "halt_min": 2,
+          "distance_km": 500,
+          "day": 2,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 23,
+          "station_code": "MAS",
+          "station_name": "Mgr Chennai Ctr",
+          "arrival_time": "06:45",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 505,
+          "day": 2,
+          "platform": "9"
+        }
+      ]
+    },
+    {
+      "train_no": "66554",
+      "train_name": "AP-SBC MEMU",
+      "train_type": "MEMU",
+      "fare_type": "Ordinary",
+      "zone": "SWR",
+      "gauge": "Broad Gauge",
+      "origin_code": "AP",
+      "destination_code": "SBC",
+      "departure_time": "05:45",
+      "arrival_time": "09:15",
+      "duration_minutes": 210,
+      "distance_km": 143,
+      "avg_speed_kmph": 41,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "pantry": false,
+      "arp_days": 60,
+      "coach_position": [
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN",
+        "GN"
+      ],
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AP",
+          "station_name": "Ashokapuram",
+          "arrival_time": null,
+          "departure_time": "05:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "CMJ",
+          "station_name": "Chamarajapuram",
+          "arrival_time": "05:49",
+          "departure_time": "05:50",
+          "halt_min": 1,
+          "distance_km": 3,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "MYS",
+          "station_name": "Mysore Jn",
+          "arrival_time": "06:00",
+          "departure_time": "06:10",
+          "halt_min": 10,
+          "distance_km": 5,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "NHY",
+          "station_name": "Naganahalli",
+          "arrival_time": "06:20",
+          "departure_time": "06:21",
+          "halt_min": 1,
+          "distance_km": 14,
+          "day": 1,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "S",
+          "station_name": "Shrirangapatna",
+          "arrival_time": "06:25",
+          "departure_time": "06:26",
+          "halt_min": 1,
+          "distance_km": 20,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "PANP",
+          "station_name": "Pandavapura",
+          "arrival_time": "06:30",
+          "departure_time": "06:31",
+          "halt_min": 1,
+          "distance_km": 25,
+          "day": 1,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "CGKR",
+          "station_name": "Chandragiri Koppal H",
+          "arrival_time": "06:34",
+          "departure_time": "06:35",
+          "halt_min": 1,
+          "distance_km": 29,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "BDRL",
+          "station_name": "Byadrahalli",
+          "arrival_time": "06:41",
+          "departure_time": "06:42",
+          "halt_min": 1,
+          "distance_km": 34,
+          "day": 1,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "Y",
+          "station_name": "Yeliyur",
+          "arrival_time": "06:49",
+          "departure_time": "06:50",
+          "halt_min": 1,
+          "distance_km": 43,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "MYA",
+          "station_name": "Mandya",
+          "arrival_time": "06:57",
+          "departure_time": "06:58",
+          "halt_min": 1,
+          "distance_km": 51,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "HNK",
+          "station_name": "Hanakere",
+          "arrival_time": "07:07",
+          "departure_time": "07:08",
+          "halt_min": 1,
+          "distance_km": 61,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "MAD",
+          "station_name": "Maddur",
+          "arrival_time": "07:15",
+          "departure_time": "07:16",
+          "halt_min": 1,
+          "distance_km": 70,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "NZH",
+          "station_name": "Nidaghatta H",
+          "arrival_time": "07:20",
+          "departure_time": "07:21",
+          "halt_min": 1,
+          "distance_km": 75,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "SET",
+          "station_name": "Settihalli",
+          "arrival_time": "07:27",
+          "departure_time": "07:28",
+          "halt_min": 1,
+          "distance_km": 81,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "CPT",
+          "station_name": "Channapatna",
+          "arrival_time": "07:35",
+          "departure_time": "07:36",
+          "halt_min": 1,
+          "distance_km": 88,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "RMGM",
+          "station_name": "Ramanagaram",
+          "arrival_time": "07:45",
+          "departure_time": "07:46",
+          "halt_min": 1,
+          "distance_km": 99,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 17,
+          "station_code": "KHLL",
+          "station_name": "Ketohalli H",
+          "arrival_time": "07:52",
+          "departure_time": "07:53",
+          "halt_min": 1,
+          "distance_km": 106,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 18,
+          "station_code": "BID",
+          "station_name": "Bidadi",
+          "arrival_time": "07:59",
+          "departure_time": "08:00",
+          "halt_min": 1,
+          "distance_km": 114,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 19,
+          "station_code": "HJL",
+          "station_name": "Hejjala",
+          "arrival_time": "08:05",
+          "departure_time": "08:06",
+          "halt_min": 1,
+          "distance_km": 120,
+          "day": 1,
+          "platform": "1"
+        },
+        {
+          "stop_sequence": 20,
+          "station_code": "KGI",
+          "station_name": "Kengeri",
+          "arrival_time": "08:17",
+          "departure_time": "08:18",
+          "halt_min": 1,
+          "distance_km": 131,
+          "day": 1,
+          "platform": "2"
+        },
+        {
+          "stop_sequence": 21,
+          "station_code": "GNB",
+          "station_name": "Jnana Bharati",
+          "arrival_time": "08:21",
+          "departure_time": "08:22",
+          "halt_min": 1,
+          "distance_km": 135,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 22,
+          "station_code": "NYH",
+          "station_name": "Nayandahalli",
+          "arrival_time": "08:25",
+          "departure_time": "08:26",
+          "halt_min": 1,
+          "distance_km": 136,
+          "day": 1,
+          "platform": "3"
+        },
+        {
+          "stop_sequence": 23,
+          "station_code": "KNDV",
+          "station_name": "Krishnadevaraya Halt",
+          "arrival_time": "08:29",
+          "departure_time": "08:30",
+          "halt_min": 1,
+          "distance_km": 138,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 24,
+          "station_code": "SBC",
+          "station_name": "Ksr Bengaluru",
+          "arrival_time": "09:15",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 143,
+          "day": 1,
+          "platform": "8"
+        }
+      ]
     }
   ],
-  "missing_train_status": {
-    "66554": "MISSING_IN_OPEN_DATA"
-  },
   "stop_day_semantics": "day is the service-day number of the stop arrival; departure may roll into the following day."
 }
