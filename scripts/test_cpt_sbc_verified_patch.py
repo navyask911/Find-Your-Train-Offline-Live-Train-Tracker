@@ -21,14 +21,18 @@ BENCHMARK = ROOT / "datasets" / "cpt_sbc_benchmark.json"
 class VerifiedCptSbcPatchTests(unittest.TestCase):
     def test_fixture_contract_and_day_masks(self):
         patch = load_and_validate_patch(PATCH)
-        self.assertEqual(len(patch["trains"]), 22)
-        self.assertEqual(sum(len(t["stops"]) for t in patch["trains"]), 533)
+        self.assertEqual(len(patch["trains"]), 24)
+        self.assertEqual(sum(len(t["stops"]) for t in patch["trains"]), 580)
         self.assertEqual(patch["aliases"], {"16123": "20623", "16275": "20676"})
-        self.assertEqual(patch["missing_train_numbers"], ["66554"])
+        self.assertEqual(patch["missing_train_numbers"], [])
         trains = {str(t["train_no"]): t for t in patch["trains"]}
         self.assertEqual(trains["17290"]["days_of_run_mask"], 34)
         self.assertEqual(trains["66540"]["days_of_run_mask"], 112)
         self.assertEqual(trains["20676"]["days_of_run_mask"], 127)
+        self.assertEqual(trains["16022"]["days_of_run_mask"], 127)
+        self.assertEqual(trains["66554"]["days_of_run_mask"], 127)
+        self.assertEqual(len(trains["16022"]["stops"]), 23)
+        self.assertEqual(len(trains["66554"]["stops"]), 24)
         dmm = next(s for s in trains["17290"]["stops"] if s["station_code"] == "DMM")
         self.assertEqual((dmm["stop_sequence"], dmm["day"], dmm["arrival_time"], dmm["departure_time"]), (10, 1, "23:58", "00:03"))
 
@@ -50,9 +54,9 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                 connection.close()
 
             report = apply_patch(staged, PATCH)
-            self.assertEqual(report["verified_records"], 22)
-            self.assertEqual(report["verified_stop_rows"], 533)
-            self.assertEqual(report["supplemental_stop_rows_preserved"], 501)
+            self.assertEqual(report["verified_records"], 24)
+            self.assertEqual(report["verified_stop_rows"], 580)
+            self.assertEqual(report["supplemental_stop_rows_preserved"], 548)
             self.assertEqual(report["sqlite_quick_check"], "ok")
 
             connection = sqlite3.connect(staged)
@@ -64,8 +68,30 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                     "SELECT station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint "
                     "FROM schedules WHERE train_no=16022 ORDER BY stop_seq"
                 ).fetchall()
-                self.assertEqual(after_16022, before_16022)
-                self.assertEqual(after_16022_stops, before_16022_stops)
+                self.assertEqual(before_16022, [])
+                self.assertEqual(len(after_16022), 1)
+                self.assertGreater(len(after_16022_stops), 0)
+                self.assertEqual(report["existing_16022_rows"], 1)
+
+                after_66554 = connection.execute(
+                    "SELECT train_no,name,run_days,type FROM trains WHERE train_no=66554"
+                ).fetchall()
+                self.assertEqual(len(after_66554), 1)
+                self.assertEqual(after_66554[0][2], 127)
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM schedule_supplemental_details WHERE train_no=16022"
+                    ).fetchone()[0], 23
+                )
+                self.assertEqual(
+                    connection.execute(
+                        "SELECT COUNT(*) FROM schedule_supplemental_details WHERE train_no=66554"
+                    ).fetchone()[0], 24
+                )
+                zones = dict(connection.execute(
+                    "SELECT train_no,zone FROM train_supplemental_metadata WHERE train_no IN (16022,66554)"
+                ))
+                self.assertEqual(zones, {16022: "SR", 66554: "SWR"})
 
                 aliases = dict(connection.execute(
                     "SELECT alias_train_no,canonical_train_no FROM train_aliases "
@@ -106,12 +132,9 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                 benchmark = run_corridor_benchmark(connection, BENCHMARK)
                 validate_complete_corridor_benchmark(benchmark)
                 self.assertEqual(benchmark["train_numbers_checked"], 25)
+                self.assertEqual(len(benchmark["pass_train_numbers"]), 25)
+                self.assertEqual(benchmark["missing_train_numbers"], [])
                 self.assertEqual(benchmark["timing_mismatch_train_numbers"], [])
-                # 66554 is the sole patch-declared missing service. The base asset has no
-                # 16022 master or schedule row, so the benchmark also reports that unchanged
-                # legacy entry as absent rather than fabricating a PASS.
-                self.assertEqual(sorted(benchmark["missing_train_numbers"]), [16022, 66554])
-                self.assertEqual(report["existing_16022_rows"], 0)
             finally:
                 connection.close()
 
