@@ -173,4 +173,19 @@ The importer preserved 192 station-directory-backed schedule rows and all 196 su
 
 ## Manual Batch 2 import — 1 January 2027
 
-The ten manually supplied routes in `scripts/data/pass_batch_10_manual_batch2.json` are accepted as authoritative user-provided schedules: `53241,53242,53261,53262,53357,53369,53371,53373,53374,53375`. The batch contributes **187 stop records**; supplied platform hints, zero-minute origin/terminus halts, and Monday-bit run-day masks are retained. Train 53369 uses mask 63 (Monday–Saturday); the other nine use mask 127 (daily). The cumulative patch now contains **61 trains and 1,078 stops**, with **162 unresolved** numbers in the 750-number audit. All 187 stop rows are retained in supplemental schedule details; station-directory-backed rows are also mapped into core schedules. Any station codes absent from the existing station directory remain in supplemental details only; no station directory records or coordinates are fabricated. Exact unmapped codes and measured before/after counts will be appended after the database refresh completes.
+The ten manually supplied routes in `scripts/data/pass_batch_10_manual_batch2.json` are accepted as authoritative user-provided schedules: `53241,53242,53261,53262,53357,53369,53371,53373,53374,53375`. The batch contributes **187 stop records**; supplied platform hints, zero-minute origin/terminus halts, and Monday-bit run-day masks are retained. Train 53369 uses mask 63 (Monday–Saturday); the other nine use mask 127 (daily). The cumulative patch now contains **61 trains and 1,078 stops**, with **162 unresolved** numbers in the 750-number audit. All 187 stop rows are retained in supplemental schedule details; station-directory-backed rows are also mapped into core schedules. Any station codes absent from the existing station directory remain in supplemental details only; no station directory records or coordinates are fabricated. ### Measured Batch 2 database delta
+
+The successful Offline Data refresh on [workflow run 53038560079](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53038560079) applied the cumulative 61-train patch to the bundled nationwide timetable. The ten Batch 2 schedules contributed 187 stop rows: **132 mapped into core schedules and 55 retained only in supplemental details**.
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Stations | 8,990 | 8,990 | 0 |
+| Trains | 5,364 | 5,374 | +10 |
+| Core schedule rows | 398,367 | 398,499 | +132 |
+| Aliases | 16 | 16 | 0 |
+| Supplemental stop details | 3,666 | 3,853 | +187 |
+| `timetable.db` bytes | 22,581,248 | 22,581,248 | 0 |
+
+The 55 unmapped Batch 2 stop rows span these **29 station codes**: `BES, BRHI, CHRI, DNWR, DUTR, HZBN, JASH, JAUA, JKDK, KAGA, KAUA, KKAS, KQRT, KSNA, KUJU, KWAR, MHSA, MNDU, NGRH, NVA, NWDH, NWSI, PADH, PDMA, REMA, RHBH, SDWR, SLIA, UWAN`. Every supplied row remains in `schedule_supplemental_details`; unmapped stops were not dropped and no station-directory rows or coordinates were invented. The 61-route patch reports 933 mapped core rows and 1,078 preserved supplemental rows overall, with 145 unmapped rows.
+
+The updated 750-number audit reports **588 covered / 162 missing**: 587 `PRESENT_WITH_STOPS`, 1 `PRESENT_SUPPLEMENTAL_ONLY`, 0 alias-only, and 0 empty. The latter is a covered train whose route is retained in supplemental timetable details despite having fewer than two station-directory-backed core rows. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC regression benchmark remained **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
