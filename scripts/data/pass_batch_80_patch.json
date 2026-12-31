@@ -1,0 +1,4279 @@
+{
+  "schema_version": "1.0",
+  "patch_name": "pass_batch_80_patch",
+  "generated_at": "2026-12-31",
+  "train_count": 34,
+  "stop_count": 254,
+  "missing_train_numbers": [
+    "52145",
+    "52146",
+    "52147",
+    "52148",
+    "52149",
+    "52150",
+    "52151",
+    "52152",
+    "52153",
+    "52154",
+    "52155",
+    "52156",
+    "52157",
+    "52158",
+    "52159",
+    "52160",
+    "52161",
+    "52162",
+    "52163",
+    "52164",
+    "52165",
+    "52166",
+    "52256",
+    "52445",
+    "52446",
+    "52447",
+    "52448",
+    "52539",
+    "52588",
+    "52592",
+    "53009",
+    "53013",
+    "53015",
+    "53027",
+    "53028",
+    "53051",
+    "53053",
+    "53054",
+    "53081",
+    "53082",
+    "53092",
+    "53171",
+    "53176",
+    "53182",
+    "53183",
+    "53184"
+  ],
+  "trains": [
+    {
+      "train_no": "51917",
+      "train_name": "DELHI SHAMLI SEWA",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "NCR",
+      "origin_code": "DLI",
+      "destination_code": "SMQL",
+      "departure_time": "08:40",
+      "arrival_time": "11:50",
+      "duration_minutes": 190,
+      "distance_km": 94,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DLI",
+          "station_name": "Delhi",
+          "arrival_time": null,
+          "departure_time": "08:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "DSA",
+          "station_name": "Delhi Shahdara",
+          "arrival_time": "08:55",
+          "departure_time": "08:57",
+          "halt_min": 2,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "NOLI",
+          "station_name": "Noli",
+          "arrival_time": "09:18",
+          "departure_time": "09:28",
+          "halt_min": 10,
+          "distance_km": 15,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "KEX",
+          "station_name": "Khekra",
+          "arrival_time": "09:43",
+          "departure_time": "09:45",
+          "halt_min": 2,
+          "distance_km": 30,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "BPM",
+          "station_name": "Baghpat Road",
+          "arrival_time": "09:58",
+          "departure_time": "10:00",
+          "halt_min": 2,
+          "distance_km": 39,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "BTU",
+          "station_name": "Baraut",
+          "arrival_time": "10:26",
+          "departure_time": "10:28",
+          "halt_min": 2,
+          "distance_km": 55,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "KPKI",
+          "station_name": "Qasimpur Kheri",
+          "arrival_time": "10:50",
+          "departure_time": "11:00",
+          "halt_min": 10,
+          "distance_km": 65,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "KQL",
+          "station_name": "Kandhla",
+          "arrival_time": "11:25",
+          "departure_time": "11:27",
+          "halt_min": 2,
+          "distance_km": 80,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "SMQL",
+          "station_name": "Shamli",
+          "arrival_time": "11:50",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 94,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "51918",
+      "train_name": "SHAMLI DELHI SEWA",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "NCR",
+      "origin_code": "SMQL",
+      "destination_code": "DLI",
+      "departure_time": "14:00",
+      "arrival_time": "17:10",
+      "duration_minutes": 190,
+      "distance_km": 93,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "SMQL",
+          "station_name": "Shamli",
+          "arrival_time": null,
+          "departure_time": "14:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "KQL",
+          "station_name": "Kandhla",
+          "arrival_time": "14:18",
+          "departure_time": "14:20",
+          "halt_min": 2,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "KPKI",
+          "station_name": "Qasimpur Kheri",
+          "arrival_time": "14:43",
+          "departure_time": "14:45",
+          "halt_min": 2,
+          "distance_km": 29,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "BTU",
+          "station_name": "Baraut",
+          "arrival_time": "15:06",
+          "departure_time": "15:08",
+          "halt_min": 2,
+          "distance_km": 39,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "BPM",
+          "station_name": "Baghpat Road",
+          "arrival_time": "15:26",
+          "departure_time": "15:28",
+          "halt_min": 2,
+          "distance_km": 55,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "KEX",
+          "station_name": "Khekra",
+          "arrival_time": "15:46",
+          "departure_time": "15:48",
+          "halt_min": 2,
+          "distance_km": 65,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "NOLI",
+          "station_name": "Noli",
+          "arrival_time": "16:08",
+          "departure_time": "16:10",
+          "halt_min": 2,
+          "distance_km": 79,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "GPSL",
+          "station_name": "Gokulpur Saboli Halt",
+          "arrival_time": "16:29",
+          "departure_time": "16:30",
+          "halt_min": 1,
+          "distance_km": 84,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "DSA",
+          "station_name": "Delhi Shahdara",
+          "arrival_time": "16:45",
+          "departure_time": "16:47",
+          "halt_min": 2,
+          "distance_km": 87,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "DLI",
+          "station_name": "Delhi",
+          "arrival_time": "17:10",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 93,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52001",
+      "train_name": "BIM WGI PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "WR",
+      "origin_code": "BIM",
+      "destination_code": "WGI",
+      "departure_time": "10:20",
+      "arrival_time": "13:20",
+      "duration_minutes": 180,
+      "distance_km": 63,
+      "days_of_run_mask": 127,
+      "classes": [
+        "CC",
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "BIM",
+          "station_name": "Bilimora Jn",
+          "arrival_time": null,
+          "departure_time": "10:20",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GNV",
+          "station_name": "Gandevi",
+          "arrival_time": "10:23",
+          "departure_time": "10:25",
+          "halt_min": 2,
+          "distance_km": 6,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "CIO",
+          "station_name": "Chikhli Road",
+          "arrival_time": "10:44",
+          "departure_time": "10:46",
+          "halt_min": 2,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "RW",
+          "station_name": "Rankuva",
+          "arrival_time": "11:04",
+          "departure_time": "11:06",
+          "halt_min": 2,
+          "distance_km": 22,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "DOLK",
+          "station_name": "Dholikuva",
+          "arrival_time": "11:22",
+          "departure_time": "11:24",
+          "halt_min": 2,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "ANW",
+          "station_name": "Anaval",
+          "arrival_time": "11:38",
+          "departure_time": "11:43",
+          "halt_min": 5,
+          "distance_km": 35,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "UNI",
+          "station_name": "Unai Vansada Road",
+          "arrival_time": "12:02",
+          "departure_time": "12:05",
+          "halt_min": 3,
+          "distance_km": 42,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "KVO",
+          "station_name": "Kevdi Road",
+          "arrival_time": "12:25",
+          "departure_time": "12:27",
+          "halt_min": 2,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "KMB",
+          "station_name": "Kala Amba",
+          "arrival_time": "12:39",
+          "departure_time": "12:41",
+          "halt_min": 2,
+          "distance_km": 57,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "DNGD",
+          "station_name": "Dungarda",
+          "arrival_time": "12:51",
+          "departure_time": "12:53",
+          "halt_min": 2,
+          "distance_km": 60,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "WGI",
+          "station_name": "Waghai",
+          "arrival_time": "13:20",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 63,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52111",
+      "train_name": "NRLN MAE PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "CR",
+      "origin_code": "NRLN",
+      "destination_code": "MAE",
+      "departure_time": "06:40",
+      "arrival_time": "08:40",
+      "duration_minutes": 120,
+      "distance_km": 20,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "NRLN",
+          "station_name": "Neral Jn",
+          "arrival_time": null,
+          "departure_time": "06:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "JTT",
+          "station_name": "Juma Patti",
+          "arrival_time": "07:15",
+          "departure_time": "07:17",
+          "halt_min": 2,
+          "distance_km": 6,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "WTP",
+          "station_name": "Water Pipe",
+          "arrival_time": "07:52",
+          "departure_time": "07:57",
+          "halt_min": 5,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "ANLG",
+          "station_name": "Aman Lodge",
+          "arrival_time": "08:24",
+          "departure_time": "08:26",
+          "halt_min": 2,
+          "distance_km": 18,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "MAE",
+          "station_name": "Matheran",
+          "arrival_time": "08:40",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 20,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52112",
+      "train_name": "MAE NRLN PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "CR",
+      "origin_code": "MAE",
+      "destination_code": "NRLN",
+      "departure_time": "16:30",
+      "arrival_time": "18:10",
+      "duration_minutes": 100,
+      "distance_km": 20,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "MAE",
+          "station_name": "Matheran",
+          "arrival_time": null,
+          "departure_time": "16:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "ANLG",
+          "station_name": "Aman Lodge",
+          "arrival_time": "16:40",
+          "departure_time": "16:42",
+          "halt_min": 2,
+          "distance_km": 2,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "WTP",
+          "station_name": "Water Pipe",
+          "arrival_time": "17:06",
+          "departure_time": "17:08",
+          "halt_min": 2,
+          "distance_km": 9,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "JTT",
+          "station_name": "Juma Patti",
+          "arrival_time": "17:39",
+          "departure_time": "17:45",
+          "halt_min": 6,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "NRLN",
+          "station_name": "Neral Jn",
+          "arrival_time": "18:10",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 20,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52475",
+      "train_name": "NUPR BJPL PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "NR",
+      "origin_code": "NUPR",
+      "destination_code": "BJPL",
+      "departure_time": "08:00",
+      "arrival_time": "14:55",
+      "duration_minutes": 415,
+      "distance_km": 143,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "NUPR",
+          "station_name": "Nurpur Road",
+          "arrival_time": null,
+          "departure_time": "08:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "TLRA",
+          "station_name": "Talara",
+          "arrival_time": "08:18",
+          "departure_time": "08:20",
+          "halt_min": 2,
+          "distance_km": 10,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "BLDL",
+          "station_name": "Balle Da Pir Larath",
+          "arrival_time": "08:31",
+          "departure_time": "08:32",
+          "halt_min": 1,
+          "distance_km": 16,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "BRMR",
+          "station_name": "Bharmar",
+          "arrival_time": "08:44",
+          "departure_time": "08:45",
+          "halt_min": 1,
+          "distance_km": 24,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "JWLS",
+          "station_name": "Jawanwala Shahr",
+          "arrival_time": "08:59",
+          "departure_time": "09:01",
+          "halt_min": 2,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "HRDR",
+          "station_name": "Harsar Dehri",
+          "arrival_time": "09:18",
+          "departure_time": "09:20",
+          "halt_min": 2,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "MGRP",
+          "station_name": "Meghrajpura",
+          "arrival_time": "09:33",
+          "departure_time": "09:34",
+          "halt_min": 1,
+          "distance_km": 47,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "NGRS",
+          "station_name": "Nagrota Suriyan",
+          "arrival_time": "09:48",
+          "departure_time": "09:50",
+          "halt_min": 2,
+          "distance_km": 50,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "BRHL",
+          "station_name": "Baryal Himachal",
+          "arrival_time": "10:20",
+          "departure_time": "10:21",
+          "halt_min": 1,
+          "distance_km": 54,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "NDBT",
+          "station_name": "Nandpur Bhatauli",
+          "arrival_time": "10:27",
+          "departure_time": "10:28",
+          "halt_min": 1,
+          "distance_km": 56,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "GULR",
+          "station_name": "Guler",
+          "arrival_time": "10:43",
+          "departure_time": "10:45",
+          "halt_min": 2,
+          "distance_km": 63,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "LNS",
+          "station_name": "Lunsu H",
+          "arrival_time": "10:56",
+          "departure_time": "10:57",
+          "halt_min": 1,
+          "distance_km": 67,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "TRPL",
+          "station_name": "Tripal",
+          "arrival_time": "11:06",
+          "departure_time": "11:07",
+          "halt_min": 1,
+          "distance_km": 70,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "JMKR",
+          "station_name": "Jawlmukhi Road",
+          "arrival_time": "11:18",
+          "departure_time": "11:20",
+          "halt_min": 2,
+          "distance_km": 73,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "KPLR",
+          "station_name": "Koparlahar",
+          "arrival_time": "11:38",
+          "departure_time": "11:40",
+          "halt_min": 2,
+          "distance_km": 80,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "KGRA",
+          "station_name": "Kangra",
+          "arrival_time": "12:04",
+          "departure_time": "12:06",
+          "halt_min": 2,
+          "distance_km": 85,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 17,
+          "station_code": "KGMR",
+          "station_name": "Kangra Mandir",
+          "arrival_time": "12:39",
+          "departure_time": "12:40",
+          "halt_min": 1,
+          "distance_km": 88,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 18,
+          "station_code": "SMLT",
+          "station_name": "Samloti",
+          "arrival_time": "12:53",
+          "departure_time": "12:54",
+          "halt_min": 1,
+          "distance_km": 96,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 19,
+          "station_code": "NGRT",
+          "station_name": "Nagrota",
+          "arrival_time": "13:06",
+          "departure_time": "13:08",
+          "halt_min": 2,
+          "distance_km": 105,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 20,
+          "station_code": "CMMG",
+          "station_name": "Chamunda Marg",
+          "arrival_time": "13:18",
+          "departure_time": "13:19",
+          "halt_min": 1,
+          "distance_km": 108,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 21,
+          "station_code": "PRAR",
+          "station_name": "Paror",
+          "arrival_time": "13:32",
+          "departure_time": "13:33",
+          "halt_min": 1,
+          "distance_km": 115,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 22,
+          "station_code": "SLHP",
+          "station_name": "Sulah Hmchl Pdh",
+          "arrival_time": "13:40",
+          "departure_time": "13:41",
+          "halt_min": 1,
+          "distance_km": 117,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 23,
+          "station_code": "PLMX",
+          "station_name": "Palampur Hmchl",
+          "arrival_time": "13:54",
+          "departure_time": "13:56",
+          "halt_min": 2,
+          "distance_km": 126,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 24,
+          "station_code": "PTRJ",
+          "station_name": "Patti Rajpura H",
+          "arrival_time": "14:07",
+          "departure_time": "14:08",
+          "halt_min": 1,
+          "distance_km": 130,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 25,
+          "station_code": "PHRH",
+          "station_name": "Panch Rukhi",
+          "arrival_time": "14:14",
+          "departure_time": "14:15",
+          "halt_min": 1,
+          "distance_km": 132,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 26,
+          "station_code": "MNHL",
+          "station_name": "Majhairan Himachal",
+          "arrival_time": "14:25",
+          "departure_time": "14:26",
+          "halt_min": 1,
+          "distance_km": 139,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 27,
+          "station_code": "BJPL",
+          "station_name": "Baijnathpaprola",
+          "arrival_time": "14:55",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 143,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52476",
+      "train_name": "BJPL NUPR PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "NR",
+      "origin_code": "BJPL",
+      "destination_code": "NUPR",
+      "departure_time": "10:00",
+      "arrival_time": "16:45",
+      "duration_minutes": 405,
+      "distance_km": 158,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "BJPL",
+          "station_name": "Baijnathpaprola",
+          "arrival_time": null,
+          "departure_time": "10:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "MNHL",
+          "station_name": "Majhairan Himachal",
+          "arrival_time": "10:08",
+          "departure_time": "10:09",
+          "halt_min": 1,
+          "distance_km": 5,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "PHRH",
+          "station_name": "Panch Rukhi",
+          "arrival_time": "10:19",
+          "departure_time": "10:20",
+          "halt_min": 1,
+          "distance_km": 12,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "PTRJ",
+          "station_name": "Patti Rajpura H",
+          "arrival_time": "10:28",
+          "departure_time": "10:29",
+          "halt_min": 1,
+          "distance_km": 16,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "PLMX",
+          "station_name": "Palampur Hmchl",
+          "arrival_time": "10:38",
+          "departure_time": "10:40",
+          "halt_min": 2,
+          "distance_km": 20,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "SLHP",
+          "station_name": "Sulah Hmchl Pdh",
+          "arrival_time": "11:10",
+          "departure_time": "11:11",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "PRAR",          "station_name": "Paror",
+          "arrival_time": "11:19",
+          "departure_time": "11:20",
+          "halt_min": 1,
+          "distance_km": 32,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "CMMG",
+          "station_name": "Chamunda Marg",
+          "arrival_time": "11:35",
+          "departure_time": "11:36",
+          "halt_min": 1,
+          "distance_km": 39,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "NGRT",
+          "station_name": "Nagrota",
+          "arrival_time": "11:44",
+          "departure_time": "11:46",
+          "halt_min": 2,
+          "distance_km": 44,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "SMLT",
+          "station_name": "Samloti",
+          "arrival_time": "12:00",
+          "departure_time": "12:01",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "KGMR",
+          "station_name": "Kangra Mandir",
+          "arrival_time": "12:13",
+          "departure_time": "12:14",
+          "halt_min": 1,
+          "distance_km": 61,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "KGRA",
+          "station_name": "Kangra",
+          "arrival_time": "12:24",
+          "departure_time": "12:26",
+          "halt_min": 2,
+          "distance_km": 66,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "KPLR",
+          "station_name": "Koparlahar",
+          "arrival_time": "12:42",
+          "departure_time": "12:44",
+          "halt_min": 2,
+          "distance_km": 70,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "JMKR",
+          "station_name": "Jawlmukhi Road",
+          "arrival_time": "13:00",
+          "departure_time": "13:02",
+          "halt_min": 2,
+          "distance_km": 77,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "TRPL",
+          "station_name": "Tripal",
+          "arrival_time": "13:13",
+          "departure_time": "13:14",
+          "halt_min": 1,
+          "distance_km": 82,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "LNS",
+          "station_name": "Lunsu H",
+          "arrival_time": "13:22",
+          "departure_time": "13:23",
+          "halt_min": 1,
+          "distance_km": 87,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 17,
+          "station_code": "GULR",
+          "station_name": "Guler",
+          "arrival_time": "13:32",
+          "departure_time": "13:34",
+          "halt_min": 2,
+          "distance_km": 91,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 18,
+          "station_code": "NDBT",
+          "station_name": "Nandpur Bhatauli",
+          "arrival_time": "13:46",
+          "departure_time": "13:47",
+          "halt_min": 1,
+          "distance_km": 98,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 19,
+          "station_code": "BRHL",
+          "station_name": "Baryal Himachal",
+          "arrival_time": "13:54",
+          "departure_time": "13:55",
+          "halt_min": 1,
+          "distance_km": 101,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 20,
+          "station_code": "NGRS",
+          "station_name": "Nagrota Suriyan",
+          "arrival_time": "14:03",
+          "departure_time": "14:05",
+          "halt_min": 2,
+          "distance_km": 107,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 21,
+          "station_code": "MGRP",
+          "station_name": "Meghrajpura",
+          "arrival_time": "14:15",
+          "departure_time": "14:16",
+          "halt_min": 1,
+          "distance_km": 112,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 22,
+          "station_code": "HRDR",
+          "station_name": "Harsar Dehri",
+          "arrival_time": "14:29",
+          "departure_time": "14:31",
+          "halt_min": 2,
+          "distance_km": 120,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 23,
+          "station_code": "JWLS",
+          "station_name": "Jawanwala Shahr",
+          "arrival_time": "15:09",
+          "departure_time": "15:10",
+          "halt_min": 1,
+          "distance_km": 128,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 24,
+          "station_code": "BRMR",
+          "station_name": "Bharmar",
+          "arrival_time": "15:49",
+          "departure_time": "15:50",
+          "halt_min": 1,
+          "distance_km": 134,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 25,
+          "station_code": "BLDL",
+          "station_name": "Balle Da Pir Larath",
+          "arrival_time": "16:04",
+          "departure_time": "16:05",
+          "halt_min": 1,
+          "distance_km": 143,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 26,
+          "station_code": "TLRA",
+          "station_name": "Talara",
+          "arrival_time": "16:14",
+          "departure_time": "16:16",
+          "halt_min": 2,
+          "distance_km": 149,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 27,
+          "station_code": "NUPR",
+          "station_name": "Nurpur Road",
+          "arrival_time": "16:45",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 158,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52543",
+      "train_name": "NJP KGN PASS N G",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "NFR",
+      "origin_code": "NJP",
+      "destination_code": "KGN",
+      "departure_time": "08:30",
+      "arrival_time": "13:00",
+      "duration_minutes": 270,
+      "distance_km": 56,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "NJP",
+          "station_name": "New Jalpaiguri",
+          "arrival_time": null,
+          "departure_time": "08:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SGUT",
+          "station_name": "Siliguri Town",
+          "arrival_time": "08:44",
+          "departure_time": "08:45",
+          "halt_min": 1,
+          "distance_km": 5,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "SGUJ",
+          "station_name": "Siliguri Jn",
+          "arrival_time": "08:53",
+          "departure_time": "08:55",
+          "halt_min": 2,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "SN",
+          "station_name": "Sukna",
+          "arrival_time": "09:22",
+          "departure_time": "09:23",
+          "halt_min": 1,
+          "distance_km": 17,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "RTG",
+          "station_name": "Rangtong",
+          "arrival_time": "09:54",
+          "departure_time": "09:55",
+          "halt_min": 1,
+          "distance_km": 25,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "TDH",
+          "station_name": "Tindharia",
+          "arrival_time": "10:58",
+          "departure_time": "10:59",
+          "halt_min": 1,
+          "distance_km": 37,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "GBE",
+          "station_name": "Gayabari",
+          "arrival_time": "11:36",
+          "departure_time": "11:37",
+          "halt_min": 1,
+          "distance_km": 43,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "MHN",
+          "station_name": "Mahanadi",
+          "arrival_time": "12:07",
+          "departure_time": "12:08",
+          "halt_min": 1,
+          "distance_km": 49,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "KGN",
+          "station_name": "Kurseong",
+          "arrival_time": "13:00",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 56,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52546",
+      "train_name": "JUNGLE SAFARI",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "GBE",
+      "destination_code": "SGUJ",
+      "departure_time": "14:45",
+      "arrival_time": "17:55",
+      "duration_minutes": 190,
+      "distance_km": 37,
+      "days_of_run_mask": 96,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "GBE",
+          "station_name": "Gayabari",
+          "arrival_time": null,
+          "departure_time": "14:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "TDH",
+          "station_name": "Tindharia",
+          "arrival_time": "15:25",
+          "departure_time": "15:30",
+          "halt_min": 5,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "RTG",
+          "station_name": "Rangtong",
+          "arrival_time": "16:45",
+          "departure_time": "16:46",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "SN",
+          "station_name": "Sukna",
+          "arrival_time": "17:20",
+          "departure_time": "17:22",
+          "halt_min": 2,
+          "distance_km": 27,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "SGUJ",
+          "station_name": "Siliguri Jn",
+          "arrival_time": "17:55",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 37,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52559",
+      "train_name": "JUNGLE SAFARI",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "SGUJ",
+      "destination_code": "SGUD",
+      "departure_time": "10:30",
+      "arrival_time": "13:35",
+      "duration_minutes": 185,
+      "distance_km": 36,
+      "days_of_run_mask": 96,
+      "classes": [
+        "FC",
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "SGUJ",
+          "station_name": "Siliguri Jn",
+          "arrival_time": null,
+          "departure_time": "10:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SN",
+          "station_name": "Sukna",
+          "arrival_time": "11:05",
+          "departure_time": "11:20",
+          "halt_min": 15,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "RTG",
+          "station_name": "Rangtong",
+          "arrival_time": "11:50",
+          "departure_time": "12:20",
+          "halt_min": 30,
+          "distance_km": 18,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "SGUD",
+          "station_name": "Siliguri",
+          "arrival_time": "13:35",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 36,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52574",
+      "train_name": "JOYRIDE DIESEL",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "11:00",
+      "arrival_time": "12:45",
+      "duration_minutes": 105,
+      "distance_km": 14,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC",
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "11:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "11:45",
+          "departure_time": "12:15",
+          "halt_min": 30,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "12:45",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52590",
+      "train_name": "DARJEELING JOYRIDE",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "15:45",
+      "arrival_time": "17:25",
+      "duration_minutes": 100,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC",
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "15:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "16:30",
+          "departure_time": "16:45",
+          "halt_min": 15,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "17:25",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52591",
+      "train_name": "JOYRIDE DIESEL",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "09:35",
+      "arrival_time": "11:15",
+      "duration_minutes": 100,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "09:35",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "10:20",
+          "departure_time": "10:40",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "11:15",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52593",
+      "train_name": "JOYRIDE STEAM",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "09:15",
+      "arrival_time": "11:10",
+      "duration_minutes": 115,
+      "distance_km": 14,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "09:15",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "10:05",
+          "departure_time": "10:30",
+          "halt_min": 25,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "11:10",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52594",
+      "train_name": "JOYRIDE STEAM",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "09:25",
+      "arrival_time": "11:10",
+      "duration_minutes": 105,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "09:25",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "10:15",
+          "departure_time": "10:35",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "11:10",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52595",
+      "train_name": "JOYRIDE STEAM",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "11:30",
+      "arrival_time": "13:25",
+      "duration_minutes": 115,
+      "distance_km": 14,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "11:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "12:20",
+          "departure_time": "12:45",
+          "halt_min": 25,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "13:25",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52596",
+      "train_name": "JOYRIDE STEAM",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "11:30",
+      "arrival_time": "13:15",
+      "duration_minutes": 105,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "11:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "12:20",
+          "departure_time": "12:40",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "13:15",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52597",
+      "train_name": "JOYRIDE DIESEL",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "11:40",
+      "arrival_time": "13:20",
+      "duration_minutes": 100,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "11:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "12:25",
+          "departure_time": "12:45",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "13:20",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52598",
+      "train_name": "JOYRIDE STEAM",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "13:30",
+      "arrival_time": "15:15",
+      "duration_minutes": 105,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "13:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",
+          "station_name": "Ghum",
+          "arrival_time": "14:20",
+          "departure_time": "14:40",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "15:15",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "52599",
+      "train_name": "JOYRIDE DIESEL",
+      "train_type": "Passenger",
+      "fare_type": "Darjeeling",
+      "zone": "NFR",
+      "origin_code": "DJ",
+      "destination_code": "DJRZ",
+      "departure_time": "13:40",
+      "arrival_time": "15:25",
+      "duration_minutes": 105,
+      "distance_km": 13,
+      "days_of_run_mask": 127,
+      "classes": [
+        "FC"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "DJ",
+          "station_name": "Darjeeling",
+          "arrival_time": null,
+          "departure_time": "13:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GHUM",          "station_name": "Ghum",
+          "arrival_time": "14:25",
+          "departure_time": "14:45",
+          "halt_min": 20,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "DJRZ",
+          "station_name": "To Darjeeling",
+          "arrival_time": "15:25",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53005",
+      "train_name": "KWAE AZ PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "KWAE",
+      "destination_code": "AZ",
+      "departure_time": "08:10",
+      "arrival_time": "10:00",
+      "duration_minutes": 110,
+      "distance_km": 73,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "KWAE",
+          "station_name": "Katwa",
+          "arrival_time": null,
+          "departure_time": "08:10",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "NBKH",
+          "station_name": "Nabagram Kankurhati",
+          "arrival_time": "08:13",
+          "departure_time": "08:14",
+          "halt_min": 1,
+          "distance_km": 3,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "SHBL",
+          "station_name": "Shiblun H",
+          "arrival_time": "08:19",
+          "departure_time": "08:20",
+          "halt_min": 1,
+          "distance_km": 8,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "GGLE",
+          "station_name": "Gangatikuri",
+          "arrival_time": "08:24",
+          "departure_time": "08:25",
+          "halt_min": 1,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "JHBN",
+          "station_name": "Jhamatpur Baharan",
+          "arrival_time": "08:29",
+          "departure_time": "08:30",
+          "halt_min": 1,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "SALE",
+          "station_name": "Salar",
+          "arrival_time": "08:35",
+          "departure_time": "08:36",
+          "halt_min": 1,
+          "distance_km": 17,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "MHTR",
+          "station_name": "Malihati Talibpur Road",
+          "arrival_time": "08:39",
+          "departure_time": "08:40",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "TYAE",
+          "station_name": "Tenya",
+          "arrival_time": "08:44",
+          "departure_time": "08:45",
+          "halt_min": 1,
+          "distance_km": 24,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "MIAN",
+          "station_name": "Miagram H",
+          "arrival_time": "08:49",
+          "departure_time": "08:50",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "BZLE",
+          "station_name": "Bazarsau",
+          "arrival_time": "08:54",
+          "departure_time": "08:55",
+          "halt_min": 1,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "KZPE",
+          "station_name": "Kazipara Halt",
+          "arrival_time": "08:59",
+          "departure_time": "09:00",
+          "halt_min": 1,
+          "distance_km": 34,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "CWLE",
+          "station_name": "Chowrigacha",
+          "arrival_time": "09:05",
+          "departure_time": "09:06",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "KTLR",
+          "station_name": "Kanthalia Road H",
+          "arrival_time": "09:11",
+          "departure_time": "09:12",
+          "halt_min": 1,
+          "distance_km": 43,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "KNSN",
+          "station_name": "Karna Subarna",
+          "arrival_time": "09:17",
+          "departure_time": "09:18",
+          "halt_min": 1,
+          "distance_km": 48,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "JVT",
+          "station_name": "Jibanti H",
+          "arrival_time": "09:23",
+          "departure_time": "09:24",
+          "halt_min": 1,
+          "distance_km": 53,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "KGLE",
+          "station_name": "Khagraghat Road",
+          "arrival_time": "09:29",
+          "departure_time": "09:30",
+          "halt_min": 1,
+          "distance_km": 58,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 17,
+          "station_code": "LCAE",
+          "station_name": "Lalbagh Court Road",
+          "arrival_time": "09:37",
+          "departure_time": "09:38",
+          "halt_min": 1,
+          "distance_km": 66,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 18,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": "10:00",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 73,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53011",
+      "train_name": "KWAE AZ PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "KWAE",
+      "destination_code": "AZ",
+      "departure_time": "13:45",
+      "arrival_time": "15:30",
+      "duration_minutes": 105,
+      "distance_km": 73,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "KWAE",
+          "station_name": "Katwa",
+          "arrival_time": null,
+          "departure_time": "13:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "NBKH",
+          "station_name": "Nabagram Kankurhati",
+          "arrival_time": "13:50",
+          "departure_time": "13:51",
+          "halt_min": 1,
+          "distance_km": 3,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "SHBL",
+          "station_name": "Shiblun H",
+          "arrival_time": "13:55",
+          "departure_time": "13:56",
+          "halt_min": 1,
+          "distance_km": 8,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "GGLE",
+          "station_name": "Gangatikuri",
+          "arrival_time": "14:00",
+          "departure_time": "14:01",
+          "halt_min": 1,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "JHBN",
+          "station_name": "Jhamatpur Baharan",
+          "arrival_time": "14:05",
+          "departure_time": "14:06",
+          "halt_min": 1,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "SALE",
+          "station_name": "Salar",
+          "arrival_time": "14:11",
+          "departure_time": "14:12",
+          "halt_min": 1,
+          "distance_km": 17,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "MHTR",
+          "station_name": "Malihati Talibpur Road",
+          "arrival_time": "14:15",
+          "departure_time": "14:16",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "TYAE",
+          "station_name": "Tenya",
+          "arrival_time": "14:20",
+          "departure_time": "14:21",
+          "halt_min": 1,
+          "distance_km": 24,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "MIAN",
+          "station_name": "Miagram H",
+          "arrival_time": "14:25",
+          "departure_time": "14:26",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "BZLE",
+          "station_name": "Bazarsau",
+          "arrival_time": "14:30",
+          "departure_time": "14:31",
+          "halt_min": 1,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "CWLE",
+          "station_name": "Chowrigacha",
+          "arrival_time": "14:38",
+          "departure_time": "14:39",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "KNSN",
+          "station_name": "Karna Subarna",
+          "arrival_time": "14:47",
+          "departure_time": "14:48",
+          "halt_min": 1,
+          "distance_km": 48,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "JVT",
+          "station_name": "Jibanti H",
+          "arrival_time": "14:53",
+          "departure_time": "14:54",
+          "halt_min": 1,
+          "distance_km": 53,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "KGLE",
+          "station_name": "Khagraghat Road",
+          "arrival_time": "14:59",
+          "departure_time": "15:00",
+          "halt_min": 1,
+          "distance_km": 58,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 15,
+          "station_code": "LCAE",
+          "station_name": "Lalbagh Court Road",
+          "arrival_time": "15:07",
+          "departure_time": "15:08",
+          "halt_min": 1,
+          "distance_km": 66,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 16,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": "15:30",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 73,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53023",
+      "train_name": "AZ RPH PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "AZ",
+      "destination_code": "RPH",
+      "departure_time": "06:00",
+      "arrival_time": "07:40",
+      "duration_minutes": 100,
+      "distance_km": 59,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": null,
+          "departure_time": "06:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "06:03",
+          "departure_time": "06:04",
+          "halt_min": 1,
+          "distance_km": 1,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "GSGB",
+          "station_name": "Gosaingram",
+          "arrival_time": "06:12",
+          "departure_time": "06:13",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "BAA",
+          "station_name": "Barala",
+          "arrival_time": "06:18",
+          "departure_time": "06:19",
+          "halt_min": 1,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "SDI",
+          "station_name": "Sagardighi",
+          "arrival_time": "06:26",
+          "departure_time": "06:27",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGAE",
+          "station_name": "Morgram",
+          "arrival_time": "06:33",
+          "departure_time": "06:34",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "LAP",
+          "station_name": "Lohapur",
+          "arrival_time": "06:40",
+          "departure_time": "06:41",
+          "halt_min": 1,
+          "distance_km": 32,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "TKP",
+          "station_name": "Takipur",
+          "arrival_time": "06:49",
+          "departure_time": "06:50",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "07:07",
+          "departure_time": "07:09",
+          "halt_min": 2,
+          "distance_km": 45,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "07:16",
+          "departure_time": "07:17",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": "07:40",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 59,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53024",
+      "train_name": "RPH AZ PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "RPH",
+      "destination_code": "AZ",
+      "departure_time": "22:15",
+      "arrival_time": "00:05",
+      "duration_minutes": 110,
+      "distance_km": 59,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": null,
+          "departure_time": "22:15",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "22:23",
+          "departure_time": "22:24",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "22:33",
+          "departure_time": "22:34",
+          "halt_min": 1,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "TKP",
+          "station_name": "Takipur",
+          "arrival_time": "22:40",
+          "departure_time": "22:41",
+          "halt_min": 1,
+          "distance_km": 21,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "LAP",
+          "station_name": "Lohapur",
+          "arrival_time": "22:48",
+          "departure_time": "22:49",
+          "halt_min": 1,
+          "distance_km": 27,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGAE",
+          "station_name": "Morgram",
+          "arrival_time": "22:56",
+          "departure_time": "22:57",
+          "halt_min": 1,
+          "distance_km": 33,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "SDI",
+          "station_name": "Sagardighi",
+          "arrival_time": "23:02",
+          "departure_time": "23:03",
+          "halt_min": 1,
+          "distance_km": 40,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "BAA",
+          "station_name": "Barala",
+          "arrival_time": "23:09",
+          "departure_time": "23:10",
+          "halt_min": 1,
+          "distance_km": 48,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "23:54",
+          "departure_time": "23:55",
+          "halt_min": 1,
+          "distance_km": 58,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": "00:05",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 59,
+          "day": 2,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53025",
+      "train_name": "AZ RPH PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "AZ",
+      "destination_code": "RPH",
+      "departure_time": "09:15",
+      "arrival_time": "11:05",
+      "duration_minutes": 110,
+      "distance_km": 59,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": null,
+          "departure_time": "09:15",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "09:18",
+          "departure_time": "09:19",
+          "halt_min": 1,
+          "distance_km": 1,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "GSGB",
+          "station_name": "Gosaingram",
+          "arrival_time": "09:27",
+          "departure_time": "09:28",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "BAA",
+          "station_name": "Barala",
+          "arrival_time": "09:33",
+          "departure_time": "09:34",
+          "halt_min": 1,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "SDI",
+          "station_name": "Sagardighi",
+          "arrival_time": "09:41",
+          "departure_time": "09:42",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGAE",
+          "station_name": "Morgram",
+          "arrival_time": "09:48",
+          "departure_time": "09:49",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "LAP",
+          "station_name": "Lohapur",
+          "arrival_time": "09:55",
+          "departure_time": "09:56",
+          "halt_min": 1,
+          "distance_km": 32,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "TKP",
+          "station_name": "Takipur",
+          "arrival_time": "10:04",
+          "departure_time": "10:05",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "10:28",
+          "departure_time": "10:30",
+          "halt_min": 2,
+          "distance_km": 45,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "10:37",
+          "departure_time": "10:38",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": "11:05",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 59,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53031",
+      "train_name": "AZ RPH PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "AZ",
+      "destination_code": "RPH",
+      "departure_time": "18:40",
+      "arrival_time": "20:25",
+      "duration_minutes": 105,
+      "distance_km": 59,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": null,
+          "departure_time": "18:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "18:43",
+          "departure_time": "18:44",
+          "halt_min": 1,
+          "distance_km": 1,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "GSGB",
+          "station_name": "Gosaingram",
+          "arrival_time": "18:52",
+          "departure_time": "18:53",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "BAA",
+          "station_name": "Barala",
+          "arrival_time": "18:58",
+          "departure_time": "18:59",
+          "halt_min": 1,
+          "distance_km": 11,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "SDI",
+          "station_name": "Sagardighi",
+          "arrival_time": "19:06",
+          "departure_time": "19:07",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGAE",
+          "station_name": "Morgram",
+          "arrival_time": "19:13",
+          "departure_time": "19:14",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "LAP",
+          "station_name": "Lohapur",
+          "arrival_time": "19:20",
+          "departure_time": "19:21",
+          "halt_min": 1,
+          "distance_km": 32,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "TKP",
+          "station_name": "Takipur",
+          "arrival_time": "19:29",
+          "departure_time": "19:30",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "19:55",
+          "departure_time": "19:58",
+          "halt_min": 3,
+          "distance_km": 45,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "20:06",
+          "departure_time": "20:07",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": "20:25",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 59,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53034",
+      "train_name": "RPH AZ PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "RPH",
+      "destination_code": "AZ",
+      "departure_time": "16:05",
+      "arrival_time": "17:45",
+      "duration_minutes": 100,
+      "distance_km": 59,      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": null,
+          "departure_time": "16:05",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "16:13",
+          "departure_time": "16:14",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "16:22",
+          "departure_time": "16:24",
+          "halt_min": 2,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "TKP",
+          "station_name": "Takipur",
+          "arrival_time": "16:30",
+          "departure_time": "16:31",
+          "halt_min": 1,
+          "distance_km": 21,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "LAP",
+          "station_name": "Lohapur",
+          "arrival_time": "16:38",
+          "departure_time": "16:39",
+          "halt_min": 1,
+          "distance_km": 27,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGAE",
+          "station_name": "Morgram",
+          "arrival_time": "16:46",
+          "departure_time": "16:47",
+          "halt_min": 1,
+          "distance_km": 33,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "SDI",
+          "station_name": "Sagardighi",
+          "arrival_time": "16:52",
+          "departure_time": "16:53",
+          "halt_min": 1,
+          "distance_km": 40,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "BAA",
+          "station_name": "Barala",
+          "arrival_time": "16:59",
+          "departure_time": "17:00",
+          "halt_min": 1,
+          "distance_km": 48,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "GSGB",
+          "station_name": "Gosaingram",
+          "arrival_time": "17:04",
+          "departure_time": "17:05",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "17:24",
+          "departure_time": "17:25",
+          "halt_min": 1,
+          "distance_km": 58,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": "17:45",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 59,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53037",
+      "train_name": "SBG BGP PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "SBG",
+      "destination_code": "BGP",
+      "departure_time": "08:45",
+      "arrival_time": "11:00",
+      "duration_minutes": 135,
+      "distance_km": 75,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "SBG",
+          "station_name": "Sahibganj Jn",
+          "arrival_time": null,
+          "departure_time": "08:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "KRMA",
+          "station_name": "Karamtolla",
+          "arrival_time": "08:55",
+          "departure_time": "08:56",
+          "halt_min": 1,
+          "distance_km": 9,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "MZC",
+          "station_name": "Mirza Cheuki",
+          "arrival_time": "09:04",
+          "departure_time": "09:05",
+          "halt_min": 1,
+          "distance_km": 15,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "AMPL",
+          "station_name": "Ammapali",
+          "arrival_time": "09:10",
+          "departure_time": "09:11",
+          "halt_min": 1,
+          "distance_km": 19,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "PPT",
+          "station_name": "Pirpainti",
+          "arrival_time": "09:17",
+          "departure_time": "09:18",
+          "halt_min": 1,
+          "distance_km": 24,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "LKB",
+          "station_name": "Lakshmipur Bhorang",
+          "arrival_time": "09:25",
+          "departure_time": "09:26",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "SVRP",
+          "station_name": "Shivnarayanpur",
+          "arrival_time": "09:33",
+          "departure_time": "09:34",
+          "halt_min": 1,
+          "distance_km": 33,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "BKSL",
+          "station_name": "Bikram Shila",
+          "arrival_time": "09:42",
+          "departure_time": "09:43",
+          "halt_min": 1,
+          "distance_km": 38,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "CLG",
+          "station_name": "Kahalgaon",
+          "arrival_time": "10:07",
+          "departure_time": "10:08",
+          "halt_min": 1,
+          "distance_km": 44,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "EKC",
+          "station_name": "Ekchari",
+          "arrival_time": "10:14",
+          "departure_time": "10:15",
+          "halt_min": 1,
+          "distance_km": 49,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "GGA",
+          "station_name": "Ghoga",
+          "arrival_time": "10:22",
+          "departure_time": "10:23",
+          "halt_min": 1,
+          "distance_km": 54,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "LMM",
+          "station_name": "Lailakh Mamalkha",
+          "arrival_time": "10:31",
+          "departure_time": "10:32",
+          "halt_min": 1,
+          "distance_km": 60,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "SBO",
+          "station_name": "Sabaur",
+          "arrival_time": "10:44",
+          "departure_time": "10:45",
+          "halt_min": 1,
+          "distance_km": 67,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "BGP",
+          "station_name": "Bhagalpur",
+          "arrival_time": "11:00",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 75,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53038",
+      "train_name": "BGP SBG PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "BGP",
+      "destination_code": "SBG",
+      "departure_time": "11:40",
+      "arrival_time": "14:05",
+      "duration_minutes": 145,
+      "distance_km": 75,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "BGP",
+          "station_name": "Bhagalpur",
+          "arrival_time": null,
+          "departure_time": "11:40",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SBO",
+          "station_name": "Sabaur",
+          "arrival_time": "11:49",
+          "departure_time": "11:50",
+          "halt_min": 1,
+          "distance_km": 8,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "LMM",
+          "station_name": "Lailakh Mamalkha",
+          "arrival_time": "12:02",
+          "departure_time": "12:03",
+          "halt_min": 1,
+          "distance_km": 15,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "GGA",
+          "station_name": "Ghoga",
+          "arrival_time": "12:11",
+          "departure_time": "12:12",
+          "halt_min": 1,
+          "distance_km": 21,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "EKC",
+          "station_name": "Ekchari",
+          "arrival_time": "12:25",
+          "departure_time": "12:26",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "CLG",
+          "station_name": "Kahalgaon",
+          "arrival_time": "12:32",
+          "departure_time": "12:33",
+          "halt_min": 1,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "BKSL",
+          "station_name": "Bikram Shila",
+          "arrival_time": "12:44",
+          "departure_time": "12:45",
+          "halt_min": 1,
+          "distance_km": 37,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "SVRP",
+          "station_name": "Shivnarayanpur",
+          "arrival_time": "12:53",
+          "departure_time": "12:54",
+          "halt_min": 1,
+          "distance_km": 42,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "LKB",
+          "station_name": "Lakshmipur Bhorang",
+          "arrival_time": "13:00",
+          "departure_time": "13:01",
+          "halt_min": 1,
+          "distance_km": 47,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "PPT",
+          "station_name": "Pirpainti",
+          "arrival_time": "13:09",
+          "departure_time": "13:10",
+          "halt_min": 1,
+          "distance_km": 51,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "AMPL",
+          "station_name": "Ammapali",
+          "arrival_time": "13:16",
+          "departure_time": "13:17",
+          "halt_min": 1,
+          "distance_km": 56,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "MZC",
+          "station_name": "Mirza Cheuki",
+          "arrival_time": "13:22",
+          "departure_time": "13:23",
+          "halt_min": 1,
+          "distance_km": 60,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "KRMA",
+          "station_name": "Karamtolla",
+          "arrival_time": "13:31",
+          "departure_time": "13:32",
+          "halt_min": 1,
+          "distance_km": 66,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "SBG",
+          "station_name": "Sahibganj Jn",
+          "arrival_time": "14:05",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 75,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53052",
+      "train_name": "NILE AZ PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "NILE",
+      "destination_code": "AZ",
+      "departure_time": "18:30",
+      "arrival_time": "20:00",
+      "duration_minutes": 90,
+      "distance_km": 55,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "NILE",
+          "station_name": "Nimtita",
+          "arrival_time": null,
+          "departure_time": "18:30",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SPLE",
+          "station_name": "Sujnipara",
+          "arrival_time": "18:35",
+          "departure_time": "18:36",
+          "halt_min": 1,
+          "distance_km": 6,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "AHN",
+          "station_name": "Ahiran",
+          "arrival_time": "18:45",
+          "departure_time": "18:46",
+          "halt_min": 1,
+          "distance_km": 13,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "JRLE",
+          "station_name": "Jangipur Road",
+          "arrival_time": "18:52",
+          "departure_time": "18:53",
+          "halt_min": 1,
+          "distance_km": 20,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "GALE",
+          "station_name": "Gankar",
+          "arrival_time": "18:59",
+          "departure_time": "19:00",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "MGLE",
+          "station_name": "Manigram",
+          "arrival_time": "19:07",
+          "departure_time": "19:08",
+          "halt_min": 1,
+          "distance_km": 34,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "MPLR",
+          "station_name": "Mahipal Road",
+          "arrival_time": "19:17",
+          "departure_time": "19:18",
+          "halt_min": 1,
+          "distance_km": 44,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "PRDG",
+          "station_name": "Poradanga H",
+          "arrival_time": "19:23",
+          "departure_time": "19:24",
+          "halt_min": 1,
+          "distance_km": 49,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "ACLE",
+          "station_name": "Azimganj City",
+          "arrival_time": "19:55",
+          "departure_time": "19:56",
+          "halt_min": 1,
+          "distance_km": 54,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "AZ",
+          "station_name": "Azimganj Jn",
+          "arrival_time": "20:00",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 55,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53055",
+      "train_name": "KWAE AMP PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "KWAE",
+      "destination_code": "AMP",
+      "departure_time": "08:20",
+      "arrival_time": "10:10",
+      "duration_minutes": 110,
+      "distance_km": 51,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "KWAE",
+          "station_name": "Katwa",
+          "arrival_time": null,
+          "departure_time": "08:20",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "NBKH",
+          "station_name": "Nabagram Kankurhati",
+          "arrival_time": "08:28",
+          "departure_time": "08:29",
+          "halt_min": 1,
+          "distance_km": 3,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "ABGM",
+          "station_name": "Ambalgram",
+          "arrival_time": "08:35",
+          "departure_time": "08:36",
+          "halt_min": 1,
+          "distance_km": 8,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "PNDI",
+          "station_name": "Pachandi",
+          "arrival_time": "08:43",
+          "departure_time": "08:44",
+          "halt_min": 1,
+          "distance_km": 12,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "NXL",
+          "station_name": "Nirol",
+          "arrival_time": "08:50",
+          "departure_time": "08:51",
+          "halt_min": 1,
+          "distance_km": 16,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "KMPR",
+          "station_name": "Komarpur",
+          "arrival_time": "08:55",
+          "departure_time": "08:56",
+          "halt_min": 1,
+          "distance_km": 18,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "GNND",
+          "station_name": "Jnandas Kandra",
+          "arrival_time": "09:01",
+          "departure_time": "09:03",
+          "halt_min": 2,
+          "distance_km": 21,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "KMDC",
+          "station_name": "Kurmodanga Halt",
+          "arrival_time": "09:07",
+          "departure_time": "09:08",
+          "halt_min": 1,
+          "distance_km": 23,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "DLM",
+          "station_name": "Daskalgram",
+          "arrival_time": "09:12",
+          "departure_time": "09:13",
+          "halt_min": 1,
+          "distance_km": 25,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "KNHR",
+          "station_name": "Kirnahar",
+          "arrival_time": "09:20",
+          "departure_time": "09:22",
+          "halt_min": 2,
+          "distance_km": 30,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "LBP",
+          "station_name": "Labpur",
+          "arrival_time": "09:33",
+          "departure_time": "09:34",
+          "halt_min": 1,
+          "distance_km": 40,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "GPLG",
+          "station_name": "Gopalpurgram",
+          "arrival_time": "09:39",
+          "departure_time": "09:40",
+          "halt_min": 1,
+          "distance_km": 43,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "CWT",
+          "station_name": "Chowhatta",
+          "arrival_time": "09:45",
+          "departure_time": "09:46",
+          "halt_min": 1,
+          "distance_km": 46,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "AMP",
+          "station_name": "Ahmadpur Jn",
+          "arrival_time": "10:10",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 51,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53056",
+      "train_name": "AMP KWAE PASSENGER",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "AMP",
+      "destination_code": "KWAE",
+      "departure_time": "10:45",
+      "arrival_time": "12:20",
+      "duration_minutes": 95,
+      "distance_km": 51,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "AMP",
+          "station_name": "Ahmadpur Jn",
+          "arrival_time": null,
+          "departure_time": "10:45",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "CWT",
+          "station_name": "Chowhatta",
+          "arrival_time": "10:52",
+          "departure_time": "10:53",
+          "halt_min": 1,
+          "distance_km": 6,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "GPLG",
+          "station_name": "Gopalpurgram",
+          "arrival_time": "10:57",
+          "departure_time": "10:58",
+          "halt_min": 1,
+          "distance_km": 9,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "LBP",
+          "station_name": "Labpur",
+          "arrival_time": "11:02",
+          "departure_time": "11:03",
+          "halt_min": 1,
+          "distance_km": 12,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "KNHR",
+          "station_name": "Kirnahar",
+          "arrival_time": "11:13",
+          "departure_time": "11:17",
+          "halt_min": 4,
+          "distance_km": 21,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "DLM",
+          "station_name": "Daskalgram",
+          "arrival_time": "11:23",
+          "departure_time": "11:24",
+          "halt_min": 1,
+          "distance_km": 26,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "KMDC",
+          "station_name": "Kurmodanga Halt",
+          "arrival_time": "11:28",
+          "departure_time": "11:29",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "GNND",
+          "station_name": "Jnandas Kandra",
+          "arrival_time": "11:33",
+          "departure_time": "11:34",
+          "halt_min": 1,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "KMPR",
+          "station_name": "Komarpur",
+          "arrival_time": "11:38",
+          "departure_time": "11:39",
+          "halt_min": 1,
+          "distance_km": 34,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "NXL",
+          "station_name": "Nirol",
+          "arrival_time": "11:43",
+          "departure_time": "11:44",
+          "halt_min": 1,
+          "distance_km": 35,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "PNDI",
+          "station_name": "Pachandi",
+          "arrival_time": "11:49",
+          "departure_time": "11:50",
+          "halt_min": 1,
+          "distance_km": 39,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "ABGM",
+          "station_name": "Ambalgram",
+          "arrival_time": "11:55",
+          "departure_time": "11:56",
+          "halt_min": 1,
+          "distance_km": 44,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "NBKH",
+          "station_name": "Nabagram Kankurhati",
+          "arrival_time": "12:01",
+          "departure_time": "12:02",
+          "halt_min": 1,
+          "distance_km": 48,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 14,
+          "station_code": "KWAE",
+          "station_name": "Katwa",
+          "arrival_time": "12:20",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 51,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53075",
+      "train_name": "RPH BHW PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "RPH",
+      "destination_code": "BHW",
+      "departure_time": "23:00",
+      "arrival_time": "00:57",
+      "duration_minutes": 117,
+      "distance_km": 83,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": null,
+          "departure_time": "23:00",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "23:07",
+          "departure_time": "23:08",
+          "halt_min": 1,
+          "distance_km": 7,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "23:16",          "departure_time": "23:18",
+          "halt_min": 2,
+          "distance_km": 14,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "CTR",
+          "station_name": "Chatra",
+          "arrival_time": "23:26",
+          "departure_time": "23:27",
+          "halt_min": 1,
+          "distance_km": 23,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "MRR",
+          "station_name": "Murarai",
+          "arrival_time": "23:34",
+          "departure_time": "23:35",
+          "halt_min": 1,
+          "distance_km": 31,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "BSBR",
+          "station_name": "Banshlai Bridge",
+          "arrival_time": "23:40",
+          "departure_time": "23:41",
+          "halt_min": 1,
+          "distance_km": 36,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "RJG",
+          "station_name": "Rajgram",
+          "arrival_time": "23:47",
+          "departure_time": "23:48",
+          "halt_min": 1,
+          "distance_km": 43,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "NGF",
+          "station_name": "Nagarnabi",
+          "arrival_time": "23:54",
+          "departure_time": "23:55",
+          "halt_min": 1,
+          "distance_km": 49,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "PKR",
+          "station_name": "Pakur",
+          "arrival_time": "00:02",
+          "departure_time": "00:03",
+          "halt_min": 1,
+          "distance_km": 55,
+          "day": 2,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "TBB",
+          "station_name": "Tilbhita",
+          "arrival_time": "00:08",
+          "departure_time": "00:09",
+          "halt_min": 1,
+          "distance_km": 59,
+          "day": 2,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "KLP",
+          "station_name": "Kotalpukur",
+          "arrival_time": "00:16",
+          "departure_time": "00:17",
+          "halt_min": 1,
+          "distance_km": 66,
+          "day": 2,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "GMAN",
+          "station_name": "Gumani",
+          "arrival_time": "00:42",
+          "departure_time": "00:43",
+          "halt_min": 1,
+          "distance_km": 73,
+          "day": 2,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "BHW",
+          "station_name": "Barharwa Jn",
+          "arrival_time": "00:57",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 83,
+          "day": 2,
+          "platform": null
+        }
+      ]
+    },
+    {
+      "train_no": "53076",
+      "train_name": "BHW RPH PASS",
+      "train_type": "Passenger",
+      "fare_type": "Ordinary",
+      "zone": "ER",
+      "origin_code": "BHW",
+      "destination_code": "RPH",
+      "departure_time": "02:21",
+      "arrival_time": "04:20",
+      "duration_minutes": 119,
+      "distance_km": 83,
+      "days_of_run_mask": 127,
+      "classes": [
+        "GN"
+      ],
+      "arp_days": 60,
+      "stops": [
+        {
+          "stop_sequence": 1,
+          "station_code": "BHW",
+          "station_name": "Barharwa Jn",
+          "arrival_time": null,
+          "departure_time": "02:21",
+          "halt_min": 0,
+          "distance_km": 0,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 2,
+          "station_code": "GMAN",
+          "station_name": "Gumani",
+          "arrival_time": "02:34",
+          "departure_time": "02:35",
+          "halt_min": 1,
+          "distance_km": 10,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 3,
+          "station_code": "KLP",
+          "station_name": "Kotalpukur",
+          "arrival_time": "02:39",
+          "departure_time": "02:40",
+          "halt_min": 1,
+          "distance_km": 16,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 4,
+          "station_code": "TBB",
+          "station_name": "Tilbhita",
+          "arrival_time": "02:48",
+          "departure_time": "02:49",
+          "halt_min": 1,
+          "distance_km": 24,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 5,
+          "station_code": "PKR",
+          "station_name": "Pakur",
+          "arrival_time": "02:54",
+          "departure_time": "02:55",
+          "halt_min": 1,
+          "distance_km": 28,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 6,
+          "station_code": "NGF",
+          "station_name": "Nagarnabi",
+          "arrival_time": "03:02",
+          "departure_time": "03:03",
+          "halt_min": 1,
+          "distance_km": 33,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 7,
+          "station_code": "RJG",
+          "station_name": "Rajgram",
+          "arrival_time": "03:10",
+          "departure_time": "03:11",
+          "halt_min": 1,
+          "distance_km": 40,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 8,
+          "station_code": "BSBR",
+          "station_name": "Banshlai Bridge",
+          "arrival_time": "03:18",
+          "departure_time": "03:19",
+          "halt_min": 1,
+          "distance_km": 47,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 9,
+          "station_code": "MRR",
+          "station_name": "Murarai",
+          "arrival_time": "03:25",
+          "departure_time": "03:26",
+          "halt_min": 1,
+          "distance_km": 52,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 10,
+          "station_code": "CTR",
+          "station_name": "Chatra",
+          "arrival_time": "03:33",
+          "departure_time": "03:34",
+          "halt_min": 1,
+          "distance_km": 60,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 11,
+          "station_code": "NHT",
+          "station_name": "Nalhati Jn",
+          "arrival_time": "03:54",
+          "departure_time": "03:56",
+          "halt_min": 2,
+          "distance_km": 69,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 12,
+          "station_code": "SDLE",
+          "station_name": "Swadinpur",
+          "arrival_time": "04:05",
+          "departure_time": "04:06",
+          "halt_min": 1,
+          "distance_km": 76,
+          "day": 1,
+          "platform": null
+        },
+        {
+          "stop_sequence": 13,
+          "station_code": "RPH",
+          "station_name": "Rampur Hat",
+          "arrival_time": "04:20",
+          "departure_time": null,
+          "halt_min": 0,
+          "distance_km": 83,
+          "day": 1,
+          "platform": null
+        }
+      ]
+    }
+  ]
+}

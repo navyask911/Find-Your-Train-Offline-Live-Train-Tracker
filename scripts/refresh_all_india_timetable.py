@@ -18,11 +18,16 @@ from apply_pass_batch_120_patch import (
     audit_full_route_coverage,
     audit_numbers as audit_core_schedules,
 )
+from apply_pass_batch_80_patch import (
+    apply_patch as apply_pass_batch_80_patch,
+    audit_second_range as audit_second_250_batch,
+)
 from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
 DEFAULT_OUTPUT = Path("data/open-data")
 DEFAULT_PASSENGER_AUDIT = Path("datasets/passenger_memu_special_250.json")
+DEFAULT_SECOND_PASSENGER_AUDIT = Path("datasets/passenger_memu_special_second_250.json")
 
 
 def table_counts(path: Path) -> dict:
@@ -48,17 +53,36 @@ def main() -> int:
     parser.add_argument("--aliases", type=Path, default=Path("datasets/train_aliases.json"))
     parser.add_argument("--benchmark", type=Path, default=Path("datasets/cpt_sbc_benchmark.json"))
     parser.add_argument("--passenger-audit", type=Path, default=DEFAULT_PASSENGER_AUDIT)
+    parser.add_argument("--second-passenger-audit", type=Path, default=DEFAULT_SECOND_PASSENGER_AUDIT)
     args = parser.parse_args()
 
     if not args.database.is_file():
         raise FileNotFoundError(f"Existing bundled timetable not found: {args.database}")
-    if not args.aliases.is_file() or not args.benchmark.is_file() or not args.passenger_audit.is_file():
-        raise FileNotFoundError("Alias provenance, CPT-SBC benchmark and passenger/MEMU audit fixtures are required.")
+    if (
+        not args.aliases.is_file()
+        or not args.benchmark.is_file()
+        or not args.passenger_audit.is_file()
+        or not args.second_passenger_audit.is_file()
+    ):
+        raise FileNotFoundError(
+            "Alias provenance, CPT-SBC benchmark and both 250-train audit fixtures are required."
+        )
 
     passenger_fixture = json.loads(args.passenger_audit.read_text(encoding="utf-8"))
     passenger_numbers = passenger_fixture.get("train_numbers")
     if not isinstance(passenger_numbers, list) or len(passenger_numbers) != 250:
-        raise ValueError("Passenger/MEMU/special audit must contain exactly 250 train number strings")
+        raise ValueError("First passenger/MEMU/special audit must contain exactly 250 train number strings")
+    second_fixture = json.loads(args.second_passenger_audit.read_text(encoding="utf-8"))
+    second_numbers = second_fixture.get("train_numbers")
+    if (
+        second_fixture.get("count") != 250
+        or not isinstance(second_numbers, list)
+        or len(second_numbers) != 250
+        or len(set(second_numbers)) != 250
+        or any(not isinstance(number, str) or len(number) != 5 or not number.isdigit() for number in second_numbers)
+        or any(not 51881 <= int(number) <= 53184 for number in second_numbers)
+    ):
+        raise ValueError("Second passenger audit must contain 250 unique five-digit numbers in 51881-53184")
 
     source_manifest = download_all_sources(args.output_dir)
     datameet = args.output_dir
@@ -86,6 +110,13 @@ def main() -> int:
         pass_batch_report = apply_pass_batch_120_patch(staged_db)
         report["after"] = pass_batch_report["after"]
         report["pass_batch_120_patch"] = pass_batch_report
+
+        pass_batch_80_report = apply_pass_batch_80_patch(staged_db)
+        report["after"] = pass_batch_80_report["after"]
+        report["pass_batch_80_patch"] = pass_batch_80_report
+        report["sqlite_quick_check"] = pass_batch_80_report["sqlite_quick_check"]
+        second_250_audit = audit_second_250_batch(staged_db, second_numbers)
+        report["second_250_audit"] = second_250_audit
 
         core_audit = audit_core_schedules(staged_db, passenger_numbers)
         full_route_audit = audit_full_route_coverage(staged_db, passenger_numbers)
@@ -154,12 +185,24 @@ def main() -> int:
         },
         "verified_patch": report.get("verified_patch"),
         "pass_batch_120_patch": report.get("pass_batch_120_patch"),
+        "pass_batch_80_patch": report.get("pass_batch_80_patch"),
         "passenger_audit": {
             "number_count": len(passenger_numbers),
             "strict_core_schedule_counts": strict_audit["counts"],
             "strict_core_schedule_present_empty": strict_audit["categories"]["PRESENT_EMPTY"],
             "complete_route_detail_counts": complete_audit["counts"],
+            "complete_route_detail_numbers": complete_audit["categories"],
         },
+        "second_250_audit": {
+            "range": second_250_audit["range"],
+            "number_count": second_250_audit["number_count"],
+            "counts": second_250_audit["counts"],
+            "categories": second_250_audit["categories"],
+        },
+        "unmapped_station_codes_preserved_supplemental_only": sorted(
+            set(report.get("pass_batch_120_patch", {}).get("unmapped_station_codes", []))
+            | set(report.get("pass_batch_80_patch", {}).get("unmapped_station_codes", []))
+        ),
         "import_counts": report["counts"],
         "train_type_counts": report["train_type_counts"],
         "category_counts": report["category_counts"],

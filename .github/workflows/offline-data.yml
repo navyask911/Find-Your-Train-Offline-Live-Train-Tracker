@@ -9,16 +9,20 @@ on:
       - ".github/workflows/offline-data.yml"
       - "scripts/data/cpt_sbc_verified_patch.json"
       - "scripts/data/pass_batch_120_patch.json"
+      - "scripts/data/pass_batch_80_patch.json"
       - "scripts/test_all_india_timetable.py"
       - "scripts/test_cpt_sbc_verified_patch.py"
       - "scripts/test_pass_batch_120_patch.py"
+      - "scripts/test_pass_batch_80_patch.py"
       - "scripts/apply_cpt_sbc_verified_patch.py"
       - "scripts/apply_pass_batch_120_patch.py"
+      - "scripts/apply_pass_batch_80_patch.py"
       - "scripts/ingest_all_india_timetable.py"
       - "scripts/refresh_all_india_timetable.py"
       - "scripts/download_schedule_data.py"
       - "datasets/cpt_sbc_benchmark.json"
       - "datasets/passenger_memu_special_250.json"
+      - "datasets/passenger_memu_special_second_250.json"
       - "datasets/train_aliases.json"
   workflow_dispatch:
     inputs:
@@ -144,7 +148,7 @@ jobs:
           python-version: "3.12"
 
       - name: Validate refresh and importer syntax
-        run: python -m py_compile scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/test_all_india_timetable.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py
+        run: python -m py_compile scripts/refresh_all_india_timetable.py scripts/ingest_all_india_timetable.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/apply_pass_batch_80_patch.py scripts/test_all_india_timetable.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py scripts/test_pass_batch_80_patch.py
 
       - name: Run importer regression tests and nationwide timetable refresh
         run: |
@@ -152,6 +156,7 @@ jobs:
           python scripts/test_all_india_timetable.py
           python scripts/test_cpt_sbc_verified_patch.py
           python scripts/test_pass_batch_120_patch.py
+          python scripts/test_pass_batch_80_patch.py
           python scripts/refresh_all_india_timetable.py \
             --database android/app/src/main/assets/timetable.db \
             --output-dir data/open-data \
@@ -172,7 +177,7 @@ jobs:
       - name: Upload refreshed timetable, pinned source checksums and coverage report
         uses: actions/upload-artifact@v4
         with:
-          name: passenger-memu-special-120-refresh
+          name: passenger-memu-special-80-120-refresh
           path: |
             android/app/src/main/assets/timetable.db
             data/open-data/pinned_open_data_manifest.json
