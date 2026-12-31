@@ -132,3 +132,21 @@ Of the 214 IDs left after the previous patch, **10 are resolved in this continua
 The Offline Data workflow regenerates the patch, applies it idempotently to the nationwide timetable, runs importer and 750-number audit tests, and executes SQLite `PRAGMA quick_check`. It commits the refreshed DB and fixture to this feature branch only. Existing station-directory rows, aliases and platform hints are preserved; no station coordinates are inferred for unmapped codes. PR Verification runs KSP Room schema export, Kotlin/Compose compile-only, Android JVM tests, PostgreSQL and Deno regressions; it does not package an APK/AAB or publish a release.
 
 PR #34 remains open and unmerged. Supabase, VibeSync and `PRIVACY_POLICY.md` remain untouched.
+
+
+## Measured final database delta
+
+The completed Offline Data refresh on [workflow run 53016684591](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53016684591) rebuilt and validated the nationwide database with the 41-train patch. These are the measured table counts immediately before and after applying that patch:
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Stations | 8,990 | 8,990 | 0 |
+| Trains | 5,344 | 5,354 | +10 |
+| Core schedule rows | 397,971 | 398,175 | +204 |
+| Aliases | 16 | 16 | 0 |
+| Supplemental stop details | 3,264 | 3,470 | +206 |
+| `timetable.db` bytes | 22,581,248 | 22,581,248 | 0 |
+
+All 206 new stop records are preserved in supplemental timetable details; 204 are additionally mapped into the existing station directory and inserted into core schedules. The station directory and alias table are unchanged. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC regression checked all 25 benchmark trains: **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
+
+The final 750-number audit from the same refresh is 568 `PRESENT_WITH_STOPS` and 182 `MISSING`, with zero supplemental-only, alias-only or empty entries. Of the 214 IDs remaining before this continuation, these ten were resolved: `55069,55070,55071,55072,55088,55091,55092,55095,55097,55667`.
