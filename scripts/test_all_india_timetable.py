@@ -83,15 +83,16 @@ class AllIndiaTimetableTests(unittest.TestCase):
         self.assertLessEqual(len(data["services"]), 25)
         self.assertEqual(data["expected_train_numbers"], 25)
         required = {
-            66540: ("MEMU", "AP", "SBC", "18:08", "19:50"),
-            16219: ("Express", "CMNR", "TPTY", "18:29", "20:10"),
-            17290: ("Express", "MYS", "CCT", "18:36", "20:05"),
-            16236: ("Express", "MYS", "TN", "19:32", "21:05"),
-            16592: ("Express", "MYS", "UBL", "20:05", "21:40"),
-            16227: ("Express", "MYS", "TLGP", "21:01", "23:05"),
-            66598: ("MEMU", "AP", "SBC", "21:53", "00:05"),
+            66540: ("MEMU", "CPT", "SBC", "18:08", "19:50"),
+            16219: ("Express", "CPT", "SBC", "18:29", "20:10"),
+            17290: ("Express", "CPT", "SBC", "18:36", "20:05"),
+            16236: ("Express", "CPT", "SBC", "19:32", "21:05"),
+            16592: ("Express", "CPT", "SBC", "20:05", "21:40"),
+            16227: ("Express", "CPT", "SBC", "21:01", "23:05"),
+            66598: ("MEMU", "CPT", "SBC", "21:53", "00:05"),
+            # 16022 must remain exactly as it was in the base timetable; no patch row supplied.
             16022: ("Express", "AP", "MAS", "22:15", "23:45"),
-            56231: ("Passenger", "MYS", "SMVB", "23:23", "00:35"),
+            56231: ("Passenger", "CPT", "SBC", "23:23", "00:35"),
         }
         by_number = {
             number: service for service in data["services"] for number in service["train_numbers"]
