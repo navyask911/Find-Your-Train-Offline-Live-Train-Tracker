@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/offline-data.yml"
       - "scripts/data/cpt_sbc_verified_patch.json"
+      - "scripts/test_all_india_timetable.py"
       - "scripts/apply_cpt_sbc_verified_patch.py"
       - "scripts/ingest_all_india_timetable.py"
       - "scripts/refresh_all_india_timetable.py"
