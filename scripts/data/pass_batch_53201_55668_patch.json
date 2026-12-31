@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "patch_name": "pass_batch_53201_55668_patch",
-  "generated_at": "2026-12-31",
+  "generated_at": "2027-01-01",
   "train_count": 41,
   "stop_count": 695,
   "input_entry_count": 751,
@@ -8864,5 +8864,118 @@
         }
       ]
     }
-  ]
+  ],
+  "batch_1_verification": {
+    "checked_train_numbers": [
+      "53221",
+      "53222",
+      "53223",
+      "53224",
+      "53225",
+      "53226",
+      "53237",
+      "53238",
+      "53239",
+      "53240"
+    ],
+    "added_train_numbers": [],
+    "skipped_train_numbers": [
+      "53221",
+      "53222",
+      "53223",
+      "53224",
+      "53225",
+      "53226",
+      "53237",
+      "53238",
+      "53239",
+      "53240"
+    ],
+    "skipped_reasons": [
+      {
+        "train_no": "53221",
+        "reason": "Conflicting complete schedules: eTrain.info and RailYatri list 21:30–23:55, while ConfirmTkt lists 18:15–20:10. Departure and arrival cannot be reconciled, so no stop data was imported.",
+        "source_urls": [
+          "https://etrain.info/train/Rgd-Bkp-Pass-53221/schedule",
+          "https://www.railyatri.in/trains/route-53221-rajgir-bakhtiyarpur-passenger",
+          "https://www.confirmtkt.com/train-schedule/53221"
+        ]
+      },
+      {
+        "train_no": "53222",
+        "reason": "Conflicting timetable and status: eRail labels the service Cancelled and lists 16:00–19:00; ConfirmTkt lists 15:30–17:20. The reported operation status and times disagree, so no stop data was imported.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53222",
+          "https://www.railyatri.in/stations/bakhtiyarpur-jn-bkp",
+          "https://www.confirmtkt.com/train-schedule/53222-Bakhtiyarpur---Rajgir-Passenger-%28UnReserved%29"
+        ]
+      },
+      {
+        "train_no": "53223",
+        "reason": "eRail explicitly reports “Train is not in operation currently”, while eTrain.info and RailYatri publish a 09:30–12:30 timetable. The operating status conflicts with the timetable listings.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53223",
+          "https://etrain.info/train/Rgd-Bkp-Pass-53223/schedule",
+          "https://www.railyatri.in/trains/route-53223-rajgir-bakhtiyarpur-passenger"
+        ]
+      },
+      {
+        "train_no": "53224",
+        "reason": "eRail explicitly reports “Train is not in operation currently”, while eTrain.info lists a 05:45–08:50 service. The operating status conflicts with the published schedule.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53224",
+          "https://etrain.info/train/Bkp-Rgd-Pass-53224/schedule"
+        ]
+      },
+      {
+        "train_no": "53225",
+        "reason": "eTrain.info and RailYatri list a 13:30 departure, but ConfirmTkt lists 13:00; reported route distance also differs (137 km versus approximately 140.6 km). The schedule cannot be normalized without choosing between conflicting public records.",
+        "source_urls": [
+          "https://etrain.info/train/Bkp-Gaya-Pass-53225/schedule",
+          "https://www.railyatri.in/trains/route-53225-bakhtiyarpur-gaya-passenger",
+          "https://www.confirmtkt.com/train-schedule/53225-"
+        ]
+      },
+      {
+        "train_no": "53226",
+        "reason": "Conflicting complete timetables: eTrain.info lists a 07:55 departure, while ConfirmTkt's full 39-stop timetable lists 07:40; their arrival times also differ (14:30 versus 14:00). No stop data was imported.",
+        "source_urls": [
+          "https://etrain.info/train/Gaya-Bkp-Pass-53226/schedule",
+          "https://www.confirmtkt.com/train-schedule/53226-GAYA---BAKHTIYARPUR-PASSENGER-%28UNRESERVED%29"
+        ]
+      },
+      {
+        "train_no": "53237",
+        "reason": "eRail explicitly reports “Train is not in operation currently”, while eTrain.info publishes a daily timetable (18:10–20:30). The operational status conflicts with the timetable listing.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53237",
+          "https://etrain.info/train/Pnbe-Gaya-Passenger-53237/schedule"
+        ]
+      },
+      {
+        "train_no": "53238",
+        "reason": "eRail labels the train Cancelled, while eTrain.info publishes a daily timetable beginning at 05:20. The cancellation flag conflicts with the timetable listing.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53238",
+          "https://etrain.info/train/Gaya-Pnbe-Passenger-53238/schedule"
+        ]
+      },
+      {
+        "train_no": "53239",
+        "reason": "eRail explicitly reports “Train is not in operation currently”, while eTrain.info publishes a daily timetable beginning at 09:30. The operational status conflicts with the timetable listing.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53239?view_mode=m",
+          "https://etrain.info/train/Pnbe-Gaya-Passenger-53239/schedule"
+        ]
+      },
+      {
+        "train_no": "53240",
+        "reason": "eRail explicitly reports “Train is not in operation currently”, while eTrain.info publishes a daily timetable beginning at 14:10. The operational status conflicts with the timetable listing.",
+        "source_urls": [
+          "https://erail.in/train-enquiry/53240",
+          "https://etrain.info/train/Gaya-Pnbe-Passenger-53240/schedule"
+        ]
+      }
+    ]
+  }
 }

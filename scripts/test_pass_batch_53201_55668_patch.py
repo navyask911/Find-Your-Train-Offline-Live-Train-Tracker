@@ -18,6 +18,13 @@ class PassBatch53201To55668Tests(unittest.TestCase):
         self.assertEqual((patch["train_count"], patch["stop_count"]), (41, 695))
         self.assertEqual(len(patch["missing_train_numbers"]), 182)
         self.assertEqual(len(set(patch["missing_train_numbers"])), 182)
+        batch1 = patch["batch_1_verification"]
+        expected_batch1 = ["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"]
+        self.assertEqual(batch1["checked_train_numbers"], expected_batch1)
+        self.assertEqual(batch1["added_train_numbers"], [])
+        self.assertEqual(batch1["skipped_train_numbers"], expected_batch1)
+        self.assertEqual([item["train_no"] for item in batch1["skipped_reasons"]], expected_batch1)
+        self.assertTrue(all(item["reason"] and item["source_urls"] for item in batch1["skipped_reasons"]))
         keys = [(t["train_no"], s["station_code"], s["stop_sequence"]) for t in patch["trains"] for s in t["stops"]]
         self.assertEqual((len(keys), len(set(keys))), (695, 695))
         masks = {t["train_no"]: t["days_of_run_mask"] for t in patch["trains"]}
