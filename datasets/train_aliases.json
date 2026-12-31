@@ -3,8 +3,8 @@
   "day_bit_order": "MTWTFSS (Monday=bit0 through Sunday=bit6)",
   "aliases": [
     {
-      "previous_train_no": 20676,
-      "canonical_train_no": 16275,
+      "previous_train_no": 16275,
+      "canonical_train_no": 20676,
       "effective_from": "2027-01-01",
       "effective_to": null,
       "canonical_name": "Vishwamanava Express",
@@ -51,8 +51,8 @@
       "source_url": "https://swr.indianrailways.gov.in/documents/press-release/preview/1398"
     },
     {
-      "previous_train_no": 20623,
-      "canonical_train_no": 16123,
+      "previous_train_no": 16123,
+      "canonical_train_no": 20623,
       "effective_from": "2027-01-01",
       "effective_to": null,
       "canonical_name": "Malgudi Daily Express",
