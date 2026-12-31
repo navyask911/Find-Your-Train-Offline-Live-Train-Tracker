@@ -17,7 +17,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
         patch = load_and_validate_patch(DEFAULT_PATCH)
         self.assertEqual((patch["train_count"], patch["stop_count"]), (51, 891))
         self.assertEqual(len(patch["missing_train_numbers"]), 172)
-        self.assertEqual(len(set(patch["missing_train_numbers"])), 182)
+        self.assertEqual(len(set(patch["missing_train_numbers"])), 172)
         batch1 = patch["batch_1_verification"]
         expected_batch1 = ["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"]
         self.assertEqual(batch1["checked_train_numbers"], expected_batch1)
