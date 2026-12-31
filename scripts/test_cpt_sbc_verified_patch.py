@@ -107,7 +107,11 @@ class VerifiedCptSbcPatchTests(unittest.TestCase):
                 validate_complete_corridor_benchmark(benchmark)
                 self.assertEqual(benchmark["train_numbers_checked"], 25)
                 self.assertEqual(benchmark["timing_mismatch_train_numbers"], [])
-                self.assertIn(66554, benchmark["missing_train_numbers"])
+                # 66554 is the sole patch-declared missing service. The base asset has no
+                # 16022 master or schedule row, so the benchmark also reports that unchanged
+                # legacy entry as absent rather than fabricating a PASS.
+                self.assertEqual(sorted(benchmark["missing_train_numbers"]), [16022, 66554])
+                self.assertEqual(report["existing_16022_rows"], 0)
             finally:
                 connection.close()
 
