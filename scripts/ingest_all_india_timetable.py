@@ -689,6 +689,15 @@ def apply_aliases(conn: sqlite3.Connection, aliases: list[dict]) -> Counter:
     for row in aliases:
         previous = row["previous_train_no"]
         canonical = row["canonical_train_no"]
+
+        # Remove a stale reverse-direction alias from an earlier catalogue. Without this,
+        # a renumbering correction such as 16123 -> 20623 would leave both directions
+        # present and resolve_alias() would correctly reject the resulting cycle.
+        conn.execute(
+            "DELETE FROM train_aliases WHERE alias_train_no = ? AND canonical_train_no = ?",
+            (canonical, previous),
+        )
+
         old_row = conn.execute(
             "SELECT name, run_days, type FROM trains WHERE train_no = ?", (previous,)
         ).fetchone()
