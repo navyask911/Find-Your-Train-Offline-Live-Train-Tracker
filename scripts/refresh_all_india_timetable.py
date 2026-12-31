@@ -158,11 +158,11 @@ def main() -> int:
 
         range_750_audit = audit_range_750(staged_db, range_numbers)
         expected_range_counts = {
-            "PRESENT_WITH_STOPS": 568,
+            "PRESENT_WITH_STOPS": 578,
             "PRESENT_SUPPLEMENTAL_ONLY": 0,
             "PRESENT_VIA_ALIAS": 0,
             "PRESENT_EMPTY": 0,
-            "MISSING": 182,
+            "MISSING": 172,
         }
         if range_750_audit["counts"] != expected_range_counts:
             raise RuntimeError(

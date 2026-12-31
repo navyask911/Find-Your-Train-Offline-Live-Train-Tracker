@@ -12,8 +12,8 @@ from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
-EXPECTED_TRAIN_COUNT = 41
-EXPECTED_STOP_COUNT = 695
+EXPECTED_TRAIN_COUNT = 51
+EXPECTED_STOP_COUNT = 891
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 TRAIN_NO = re.compile(r"^\d{5}$")
 ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in", "confirmtkt.com", "www.confirmtkt.com"}
@@ -68,16 +68,22 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         if not isinstance(distance_total, (int, float)) or isinstance(distance_total, bool) or distance_total <= 0:
             raise ValueError(f"Train {number} has invalid distance_km")
         urls = train.get("source_urls")
-        if not isinstance(urls, list) or len(urls) < 2:
-            raise ValueError(f"Train {number} must cite at least two public timetable sources")
-        hosts = set()
-        for url in urls:
-            parsed = urlparse(url) if isinstance(url, str) else None
-            if parsed is None or parsed.scheme != "https" or parsed.hostname not in ALLOWED_SOURCE_HOSTS:
-                raise ValueError(f"Train {number} has an unapproved or malformed source URL: {url!r}")
-            hosts.add(parsed.hostname)
-        if len(hosts) < 2:
-            raise ValueError(f"Train {number} needs two independent source domains")
+        if train.get("source_type") == "manual_user_supplied":
+            if train.get("source_file") != "scripts/data/pass_batch_10_manual_batch1.json" or urls != []:
+                raise ValueError(f"Train {number} has invalid manual Batch 1 provenance")
+            if not isinstance(train.get("notes"), str) or not train["notes"].strip():
+                raise ValueError(f"Train {number} manual provenance notes are missing")
+        else:
+            if not isinstance(urls, list) or len(urls) < 2:
+                raise ValueError(f"Train {number} must cite at least two public timetable sources")
+            hosts = set()
+            for url in urls:
+                parsed = urlparse(url) if isinstance(url, str) else None
+                if parsed is None or parsed.scheme != "https" or parsed.hostname not in ALLOWED_SOURCE_HOSTS:
+                    raise ValueError(f"Train {number} has an unapproved or malformed source URL: {url!r}")
+                hosts.add(parsed.hostname)
+            if len(hosts) < 2:
+                raise ValueError(f"Train {number} needs two independent source domains")
         stops = train["stops"]
         if not isinstance(stops, list) or len(stops) < 2:
             raise ValueError(f"Train {number} requires at least origin and destination stops")
@@ -117,10 +123,17 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
                 raise ValueError(f"Train {number}/{code} is not strictly chronological")
             previous_departure = departure
             expected_halt = None if arr is None or dep is None else (_clock_minutes(dep) - _clock_minutes(arr)) % 1440
-            if stop.get("halt_min") != expected_halt:
+            actual_halt = stop.get("halt_min")
+            if arr is None or dep is None:
+                if actual_halt not in (None, 0):
+                    raise ValueError(f"Train {number}/{code} terminal halt_min must be null or zero")
+            elif actual_halt != expected_halt:
                 raise ValueError(f"Train {number}/{code} halt_min disagrees with timetable times")
-            if stop.get("platform") is not None:
-                raise ValueError("Platform values were not corroborated consistently; keep them null")
+            platform = stop.get("platform")
+            if platform is not None and (
+                isinstance(platform, bool) or not isinstance(platform, (str, int)) or not str(platform).strip()
+            ):
+                raise ValueError(f"Train {number}/{code} has an invalid platform value")
         if stops[0].get("arrival_time") is not None:
             raise ValueError(f"Train {number} origin arrival must remain null")
         if stops[-1].get("departure_time") is not None:
@@ -143,8 +156,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 182:
-        raise ValueError("Expected 182 source-unverified numbers to remain unresolved")
+    if len(missing) != 172:
+        raise ValueError("Expected 172 source-unverified numbers to remain unresolved after manual Batch 1")
     return patch
 
 def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
@@ -181,6 +194,12 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                 conn.execute("""INSERT INTO trains(train_no,name,run_days,type,previous_train_no) VALUES(?,?,?,?,NULL)
                     ON CONFLICT(train_no) DO UPDATE SET name=excluded.name,run_days=excluded.run_days,type=excluded.type,previous_train_no=NULL""",
                     (number, train["train_name"], train["days_of_run_mask"], train["train_type"]))
+                source_urls = train.get("source_urls", [])
+                metadata_notes = (
+                    "Manual user-supplied verified data (" + train["source_file"] + "): " + train["notes"]
+                    if train.get("source_type") == "manual_user_supplied"
+                    else "Verified sources: " + " ; ".join(source_urls)
+                )
                 conn.execute("""INSERT INTO train_supplemental_metadata(
                     train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,source_patch_id,train_no_text,notes
                     ) VALUES(?,?,?,?,?,?,?,?,?,?,?)
@@ -189,7 +208,7 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                     train_no_text=excluded.train_no_text,notes=excluded.notes""",
                     (number, train.get("fare_type"), train.get("zone"), None,
                      json.dumps(train.get("classes", []), ensure_ascii=False), None, train.get("arp_days"), None,
-                     PATCH_ID, raw_no, "Verified sources: " + " ; ".join(train["source_urls"])))
+                     PATCH_ID, raw_no, metadata_notes))
                 conn.execute("DELETE FROM schedules WHERE train_no=?", (number,))
                 conn.execute("DELETE FROM schedule_supplemental_details WHERE train_no=?", (number,))
                 for stop in train["stops"]:
@@ -201,7 +220,8 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                         ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                         (number, code, stop["stop_sequence"], stop.get("station_name"),
                          stop.get("arrival_time"), stop.get("departure_time"), arr, dep,
-                         stop.get("halt_min"), float(stop["distance_km"]), stop["day"], None, PATCH_ID))
+                         stop.get("halt_min"), float(stop["distance_km"]), stop["day"],
+                         None if stop.get("platform") is None else str(stop["platform"]), PATCH_ID))
                     supplemental_rows += 1
                     station_id = station_ids.get(code)
                     if station_id is None:
@@ -210,8 +230,9 @@ def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, A
                         continue
                     conn.execute("""INSERT INTO schedules(
                         train_no,station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint
-                        ) VALUES(?,?,?,?,?,?,NULL)""",
-                        (number, station_id, stop["stop_sequence"], arr, dep, float(stop["distance_km"])))
+                        ) VALUES(?,?,?,?,?,?,?)""",
+                        (number, station_id, stop["stop_sequence"], arr, dep, float(stop["distance_km"]),
+                         None if stop.get("platform") is None else str(stop["platform"]))
                     core_rows += 1
         quick = str(conn.execute("PRAGMA quick_check").fetchone()[0])
         if quick != "ok":

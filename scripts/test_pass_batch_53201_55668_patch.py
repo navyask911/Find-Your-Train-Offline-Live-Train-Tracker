@@ -15,32 +15,41 @@ AUDIT_FIXTURE = ROOT / "datasets/passenger_memu_special_53201_55668_750.json"
 class PassBatch53201To55668Tests(unittest.TestCase):
     def test_patch_schema_sources_day_masks_and_stop_uniqueness(self):
         patch = load_and_validate_patch(DEFAULT_PATCH)
-        self.assertEqual((patch["train_count"], patch["stop_count"]), (41, 695))
-        self.assertEqual(len(patch["missing_train_numbers"]), 182)
+        self.assertEqual((patch["train_count"], patch["stop_count"]), (51, 891))
+        self.assertEqual(len(patch["missing_train_numbers"]), 172)
         self.assertEqual(len(set(patch["missing_train_numbers"])), 182)
         batch1 = patch["batch_1_verification"]
         expected_batch1 = ["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"]
         self.assertEqual(batch1["checked_train_numbers"], expected_batch1)
-        self.assertEqual(batch1["added_train_numbers"], [])
-        self.assertEqual(batch1["skipped_train_numbers"], expected_batch1)
-        self.assertEqual([item["train_no"] for item in batch1["skipped_reasons"]], expected_batch1)
-        self.assertTrue(all(item["reason"] and item["source_urls"] for item in batch1["skipped_reasons"]))
+        self.assertEqual(batch1["added_train_numbers"], expected_batch1)
+        self.assertEqual(batch1["skipped_train_numbers"], [])
+        self.assertEqual(batch1["source_file"], "scripts/data/pass_batch_10_manual_batch1.json")
+        self.assertEqual(batch1["stop_count"], 196)
+        manual_doc = json.loads((ROOT / "scripts/data/pass_batch_10_manual_batch1.json").read_text(encoding="utf-8"))
+        self.assertEqual((manual_doc["train_count"], manual_doc["stop_count"]), (10, 196))
+        self.assertEqual([t["train_no"] for t in manual_doc["trains"]], expected_batch1)
+        patch_manual = {t["train_no"]: t for t in patch["trains"] if t.get("source_type") == "manual_user_supplied"}
+        self.assertEqual(set(patch_manual), set(expected_batch1))
+        self.assertEqual(sum(len(t["stops"]) for t in patch_manual.values()), 196)
+        self.assertTrue(all(t.get("source_urls") == [] for t in patch_manual.values()))
         keys = [(t["train_no"], s["station_code"], s["stop_sequence"]) for t in patch["trains"] for s in t["stops"]]
-        self.assertEqual((len(keys), len(set(keys))), (695, 695))
+        self.assertEqual((len(keys), len(set(keys))), (891, 891))
         masks = {t["train_no"]: t["days_of_run_mask"] for t in patch["trains"]}
         self.assertEqual(masks["53201"], 63)
         self.assertEqual(masks["53202"], 63)
         for number in ("53365", "53366", "53370"):
             self.assertEqual(masks[number], 63)
         self.assertEqual(masks["54337"], 59)
-        self.assertTrue(all(masks[n] == 127 for n in set(masks) - {"53201", "53202", "53365", "53366", "53370", "54337"}))
+        self.assertTrue(all(masks[n] == 127 for n in set(masks) - {"53201", "53202", "53221", "53222", "53223", "53224", "53225", "53226", "53365", "53366", "53370", "54337"}))
+        self.assertTrue(all(masks[n] == 63 for n in ("53221", "53222", "53223", "53224", "53225", "53226")))
+        self.assertTrue(all(masks[n] == 127 for n in ("53237", "53238", "53239", "53240")))
         for number in ("55069", "55070", "55071", "55072", "55088", "55091", "55092", "55095", "55097", "55667"):
             self.assertEqual(masks[number], 127)
         self.assertEqual(next(t for t in patch["trains"] if t["train_no"] == "55095")["stops"][-1]["day"], 2)
         self.assertEqual({u.split("/")[2] for u in next(t for t in patch["trains"] if t["train_no"] == "55667")["source_urls"]}, {"erail.in", "www.confirmtkt.com"})
         overnight = next(t for t in patch["trains"] if t["train_no"] == "55047")
         self.assertEqual((overnight["stops"][0]["day"], overnight["stops"][1]["day"], overnight["stops"][-1]["day"]), (1, 2, 2))
-        self.assertTrue(all(len(t["source_urls"]) == 2 for t in patch["trains"]))
+        self.assertTrue(all(len(t["source_urls"]) == 2 for t in patch["trains"] if t.get("source_type") != "manual_user_supplied"))
 
     def test_apply_preserves_unmapped_codes_and_is_idempotent(self):
         self.assertTrue(DATABASE.is_file(), f"Missing bundled DB: {DATABASE}")
@@ -60,7 +69,7 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             conn.close()
             first = apply_patch(staged, DEFAULT_PATCH)
             self.assertEqual(first["sqlite_quick_check"], "ok")
-            self.assertEqual((first["patched_train_count"], first["route_stop_count"], first["supplemental_stop_rows_preserved"]), (41, 695, 695))
+            self.assertEqual((first["patched_train_count"], first["route_stop_count"], first["supplemental_stop_rows_preserved"]), (51, 891, 891))
             conn = sqlite3.connect(staged)
             after = {table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("stations", "trains", "schedules", "train_aliases", "schedule_supplemental_details")}
             self.assertEqual(after["stations"], before["stations"])
@@ -71,6 +80,16 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)).fetchone()[0], 695)
             unmapped = {row[0] for row in conn.execute("SELECT DISTINCT station_code FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,)) if row[0] not in station_codes}
             self.assertEqual(unmapped, set(first["unmapped_station_codes"]))
+            for manual_train in manual_doc["trains"]:
+                for supplied_stop in manual_train["stops"]:
+                    if supplied_stop.get("platform") is None:
+                        continue
+                    stored = conn.execute(
+                        "SELECT platform FROM schedule_supplemental_details WHERE train_no=? AND station_code=? AND stop_sequence=?",
+                        (int(manual_train["train_no"]), supplied_stop["station_code"], supplied_stop["stop_sequence"]),
+                    ).fetchone()
+                    self.assertIsNotNone(stored)
+                    self.assertEqual(stored[0], str(supplied_stop["platform"]))
             self.assertTrue(unmapped.issubset({row[0] for row in conn.execute("SELECT DISTINCT station_code FROM schedule_supplemental_details WHERE source_patch_id=?", (PATCH_ID,))}))
             self.assertEqual(conn.execute("PRAGMA quick_check").fetchone()[0], "ok")
             conn.close()
@@ -91,8 +110,8 @@ class PassBatch53201To55668Tests(unittest.TestCase):
             apply_patch(staged, DEFAULT_PATCH)
             audit = audit_train_numbers(staged, numbers)
             self.assertEqual(audit["counts"], {
-                "PRESENT_WITH_STOPS": 568, "PRESENT_SUPPLEMENTAL_ONLY": 0,
-                "PRESENT_VIA_ALIAS": 0, "PRESENT_EMPTY": 0, "MISSING": 182,
+                "PRESENT_WITH_STOPS": 578, "PRESENT_SUPPLEMENTAL_ONLY": 0,
+                "PRESENT_VIA_ALIAS": 0, "PRESENT_EMPTY": 0, "MISSING": 172,
             })
             self.assertEqual(set(audit["categories"]["MISSING"]), set(load_and_validate_patch(DEFAULT_PATCH)["missing_train_numbers"]))
 
