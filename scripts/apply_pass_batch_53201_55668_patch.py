@@ -12,8 +12,8 @@ from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
-EXPECTED_TRAIN_COUNT = 51
-EXPECTED_STOP_COUNT = 891
+EXPECTED_TRAIN_COUNT = 61
+EXPECTED_STOP_COUNT = 1078
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 TRAIN_NO = re.compile(r"^\d{5}$")
 ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in", "confirmtkt.com", "www.confirmtkt.com"}
@@ -69,8 +69,11 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
             raise ValueError(f"Train {number} has invalid distance_km")
         urls = train.get("source_urls")
         if train.get("source_type") == "manual_user_supplied":
-            if train.get("source_file") != "scripts/data/pass_batch_10_manual_batch1.json" or urls != []:
-                raise ValueError(f"Train {number} has invalid manual Batch 1 provenance")
+            if train.get("source_file") not in {
+                "scripts/data/pass_batch_10_manual_batch1.json",
+                "scripts/data/pass_batch_10_manual_batch2.json",
+            } or urls != []:
+                raise ValueError(f"Train {number} has invalid manual batch provenance")
             if not isinstance(train.get("notes"), str) or not train["notes"].strip():
                 raise ValueError(f"Train {number} manual provenance notes are missing")
         else:
@@ -156,8 +159,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 172:
-        raise ValueError("Expected 172 source-unverified numbers to remain unresolved after manual Batch 1")
+    if len(missing) != 162:
+        raise ValueError("Expected 162 source-unverified numbers to remain unresolved after manual Batch 2")
     return patch
 
 def table_counts(conn: sqlite3.Connection) -> dict[str, int]:

@@ -12,6 +12,7 @@ on:
       - "scripts/data/pass_batch_80_patch.json"
       - "scripts/data/pass_batch_53201_55668_patch.json"
       - "scripts/data/pass_batch_10_manual_batch1.json"
+      - "scripts/data/pass_batch_10_manual_batch2.json"
       - "scripts/generate_pass_batch_53201_55668_patch.py"
       - "scripts/test_all_india_timetable.py"
       - "scripts/test_cpt_sbc_verified_patch.py"

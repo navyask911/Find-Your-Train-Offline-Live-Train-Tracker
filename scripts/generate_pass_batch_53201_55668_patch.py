@@ -8,10 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
 MANUAL_BATCH_1_PATH = ROOT / "scripts/data/pass_batch_10_manual_batch1.json"
 MANUAL_BATCH_1_RELATIVE_PATH = "scripts/data/pass_batch_10_manual_batch1.json"
+MANUAL_BATCH_2_PATH = ROOT / "scripts/data/pass_batch_10_manual_batch2.json"
+MANUAL_BATCH_2_RELATIVE_PATH = "scripts/data/pass_batch_10_manual_batch2.json"
 TRAIN_NUMBERS = """53201,53202,53203,53204,53211,53212,53213,53214,53219,53221,53222,53223,53224,53225,53226,53229,53230,53231,53232,53233,53234,53237,53238,53239,53240,53241,53242,53261,53262,53323,53324,53325,53326,53327,53328,53333,53334,53339,53340,53343,53344,53347,53348,53349,53350,53351,53352,53357,53358,53363,53364,53365,53366,53369,53370,53371,53372,53373,53374,53375,53376,53401,53402,53403,53404,53408,53411,53412,53415,53416,53417,53418,53423,53424,53431,53432,53433,53434,53435,53436,53441,53442,53443,53444,53479,53480,53481,53482,53483,53484,53485,53486,53487,53488,53489,53490,53491,53492,53493,53494,53495,53496,53497,53498,53511,53512,53513,53514,53515,53516,53517,53518,53519,53520,53523,53524,53525,53526,53551,53552,53554,53555,53556,53611,53612,53630,53641,53642,53643,53644,53645,53646,53647,53648,54005,54006,54007,54008,54009,54010,54011,54012,54013,54014,54015,54016,54018,54019,54020,54023,54024,54025,54026,54031,54032,54033,54034,54035,54036,54037,54038,54039,54040,54041,54042,54043,54044,54047,54048,54049,54050,54051,54052,54053,54054,54055,54056,54057,54058,54059,54060,54071,54072,54075,54076,54077,54078,54085,54086,54091,54092,54101,54102,54103,54104,54109,54110,54153,54154,54155,54156,54157,54158,54191,54192,54193,54194,54201,54202,54211,54212,54213,54214,54221,54222,54223,54224,54225,54226,54227,54228,54231,54232,54233,54234,54237,54238,54239,54240,54243,54244,54251,54252,54253,54254,54255,54256,54261,54262,54263,54264,54265,54266,54267,54268,54270,54271,54272,54273,54274,54281,54282,54283,54284,54291,54292,54293,54294,54301,54302,54305,54306,54307,54308,54309,54310,54311,54312,54313,54314,54315,54316,54321,54322,54323,54324,54325,54326,54327,54328,54329,54330,54331,54332,54333,54334,54335,54336,54337,54338,54341,54342,54351,54352,54353,54354,54355,54356,54371,54372,54373,54374,54375,54376,54381,54382,54383,54384,54385,54386,54387,54388,54389,54390,54391,54392,54395,54396,54397,54398,54401,54402,54403,54404,54405,54406,54411,54412,54413,54414,54416,54417,54420,54421,54423,54424,54461,54462,54463,54464,54465,54466,54467,54468,54469,54470,54473,54474,54481,54482,54483,54484,54485,54486,54531,54532,54539,54540,54541,54542,54551,54552,54553,54557,54558,54559,54560,54561,54562,54563,54564,54571,54572,54575,54576,54581,54582,54601,54602,54603,54604,54605,54606,54610,54611,54612,54613,54614,54615,54616,54621,54622,54625,54626,54631,54632,54633,54634,54635,54636,54637,54638,54641,54642,54643,54644,54645,54646,54652,54653,54701,54702,54703,54704,54753,54754,54755,54756,54757,54758,54759,54760,54761,54762,54763,54764,54765,54766,54767,54768,54781,54782,54785,54786,54787,54788,54789,54790,54793,54794,54803,54804,54805,54806,54813,54814,54819,54820,54821,54822,54825,54826,54835,54836,54879,54880,54881,54882,55001,55002,55009,55010,55011,55012,55017,55018,55019,55020,55021,55022,55025,55026,55027,55028,55029,55030,55031,55032,55033,55034,55035,55036,55037,55038,55039,55040,55041,55042,55043,55044,55045,55046,55047,55048,55049,55051,55052,55055,55056,55059,55060,55061,55062,55063,55064,55065,55066,55067,55068,55069,55070,55071,55072,55073,55074,55075,55076,55079,55080,55081,55082,55083,55084,55085,55086,55087,55088,55089,55090,55091,55092,55093,55094,55095,55096,55097,55098,55101,55102,55103,55104,55105,55106,55107,55108,55109,55110,55111,55112,55113,55114,55115,55116,55117,55118,55121,55122,55123,55124,55125,55126,55127,55128,55129,55130,55131,55132,55133,55134,55135,55136,55137,55138,55139,55140,55141,55142,55145,55146,55159,55160,55163,55164,55165,55166,55169,55170,55171,55172,55173,55174,55175,55176,55177,55178,55179,55180,55181,55182,55183,55184,55210,55219,55223,55224,55231,55232,55239,55240,55301,55302,55303,55304,55305,55306,55307,55308,55309,55310,55311,55312,55313,55314,55315,55316,55317,55318,55319,55320,55321,55322,55323,55324,55325,55326,55327,55328,55329,55330,55331,55332,55333,55334,55335,55336,55337,55338,55339,55340,55341,55342,55343,55344,55345,55346,55347,54005,55348,55349,55350,55351,55352,55353,55354,55355,55356,55357,55358,55359,55360,55361,55362,55363,55364,55365,55366,55369,55371,55372,55374,55375,55377,55378,55421,55422,55465,55466,55501,55502,55503,55504,55511,55512,55513,55514,55517,55518,55519,55520,55523,55524,55533,55549,55550,55553,55554,55555,55556,55559,55560,55563,55564,55565,55566,55567,55568,55569,55570,55571,55572,55575,55576,55577,55578,55579,55580,55581,55582,55583,55584,55585,55586,55587,55588,55601,55602,55603,55604,55605,55606,55607,55608,55610,55619,55620,55661,55662,55665,55666,55667,55668"""
 UNRESOLVED = """53221,53222,53223,53224,53225,53226,53237,53238,53239,53240,53241,53242,53261,53262,53357,53365,53366,53369,53370,53371,53372,53373,53374,53375,53376,53408,53433,53434,53435,53436,53479,53480,53486,53488,53489,53495,53496,53497,53498,53515,53516,53523,53524,53525,53526,53555,53556,54010,54019,54020,54025,54026,54191,54194,54201,54202,54213,54214,54337,54338,54423,54424,54610,54652,54759,54760,54761,54762,54763,54764,54765,54766,54767,54768,54789,54790,54825,54826,54835,54836,54879,54880,55048,55051,55052,55055,55056,55059,55060,55061,55062,55063,55064,55065,55066,55067,55068,55069,55070,55071,55072,55073,55074,55075,55076,55079,55080,55081,55082,55083,55084,55085,55086,55087,55088,55089,55090,55091,55092,55093,55094,55095,55096,55097,55098,55105,55106,55141,55163,55164,55165,55166,55169,55170,55171,55172,55173,55174,55175,55176,55177,55178,55179,55180,55181,55182,55183,55184,55223,55224,55336,55340,55343,55344,55345,55346,55350,55351,55352,55353,55354,55355,55356,55357,55358,55359,55360,55361,55362,55363,55364,55365,55366,55369,55371,55372,55374,55375,55377,55378,55421,55422,55465,55466,55523,55524,55533,55550,55563,55564,55571,55572,55579,55580,55581,55582,55583,55584,55585,55586,55587,55588,55601,55602,55605,55606,55619,55620,55661,55662,55665,55666,55667,55668"""
 
 BATCH_1_VERIFICATION = json.loads(r'''{"checked_train_numbers":["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"],"added_train_numbers":["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"],"skipped_train_numbers":[],"source_file":"scripts/data/pass_batch_10_manual_batch1.json","source_type":"manually_supplied_verified_data","stop_count":196}''')
+BATCH_2_VERIFICATION = json.loads(r'''{"checked_train_numbers":["53241","53242","53261","53262","53357","53369","53371","53373","53374","53375"],"added_train_numbers":["53241","53242","53261","53262","53357","53369","53371","53373","53374","53375"],"skipped_train_numbers":[],"source_file":"scripts/data/pass_batch_10_manual_batch2.json","source_type":"manually_supplied_verified_data","stop_count":187}''')
 
 # (train number, public name, zone, Monday-bit mask, two independent timetable URLs, stops)
 # Stop tuple: (code, name, arrival, departure, distance km, journey day).
@@ -51,49 +54,58 @@ def main() -> None:
     target_numbers = sorted(set(TRAIN_NUMBERS.split(",")))
     if len(TRAIN_NUMBERS.split(",")) != 751 or len(target_numbers) != 750:
         raise ValueError("Expected 751 supplied entries and 750 distinct target train numbers")
-    manual_document = json.loads(MANUAL_BATCH_1_PATH.read_text(encoding="utf-8"))
-    if (
-        manual_document.get("schema_version") != "1.0"
-        or manual_document.get("patch_name") != "pass_batch_10_manual_batch1"
-        or manual_document.get("train_count") != 10
-        or manual_document.get("stop_count") != 196
-        or len(manual_document.get("trains", [])) != 10
-    ):
-        raise ValueError("Manual Batch 1 source file must contain exactly 10 trains / 196 stops")
     manual_records = []
     manual_numbers = []
-    manual_stop_count = 0
-    for supplied in manual_document["trains"]:
-        record = dict(supplied)
-        number = record.get("train_no")
-        if not isinstance(number, str) or len(number) != 5 or not number.isdigit():
-            raise ValueError(f"Invalid manual Batch 1 train number: {number!r}")
-        if number in manual_numbers:
-            raise ValueError(f"Duplicate manual Batch 1 train number: {number}")
-        if record.get("days_of_run_mask") not in (63, 127):
-            raise ValueError(f"Manual Batch 1 train {number} must use the Monday-bit 63 or 127 mask")
-        manual_numbers.append(number)
-        manual_stop_count += len(record.get("stops", []))
-        record["source_urls"] = []
-        record["source_type"] = "manual_user_supplied"
-        record["source_file"] = MANUAL_BATCH_1_RELATIVE_PATH
-        record["notes"] = (
-            "Manually supplied verified timetable accepted as authoritative for Batch 1. "
-            "Stop names, times, distances, platforms and run-day mask are retained from the supplied file; "
-            "no station coordinates or directory rows are inferred."
-        )
-        manual_records.append(record)
-    if sorted(manual_numbers) != sorted(["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"]):
-        raise ValueError("Manual Batch 1 source file train numbers do not match the agreed ten-train batch")
-    if manual_stop_count != 196:
-        raise ValueError(f"Manual Batch 1 must contain exactly 196 stops, found {manual_stop_count}")
+    manual_inputs = [
+        (MANUAL_BATCH_1_PATH, MANUAL_BATCH_1_RELATIVE_PATH, "pass_batch_10_manual_batch1", 196,
+         ["53221","53222","53223","53224","53225","53226","53237","53238","53239","53240"], "Batch 1"),
+        (MANUAL_BATCH_2_PATH, MANUAL_BATCH_2_RELATIVE_PATH, "pass_batch_10_manual_batch2", 187,
+         ["53241","53242","53261","53262","53357","53369","53371","53373","53374","53375"], "Batch 2"),
+    ]
+    for manual_path, relative_path, expected_patch_name, expected_stops, expected_numbers, batch_label in manual_inputs:
+        manual_document = json.loads(manual_path.read_text(encoding="utf-8"))
+        if (
+            manual_document.get("schema_version") != "1.0"
+            or manual_document.get("patch_name") != expected_patch_name
+            or manual_document.get("train_count") != 10
+            or manual_document.get("stop_count") != expected_stops
+            or len(manual_document.get("trains", [])) != 10
+        ):
+            raise ValueError(f"Manual {batch_label} source file must contain exactly 10 trains / {expected_stops} stops")
+        batch_numbers = []
+        batch_stop_count = 0
+        for supplied in manual_document["trains"]:
+            record = dict(supplied)
+            number = record.get("train_no")
+            if not isinstance(number, str) or len(number) != 5 or not number.isdigit():
+                raise ValueError(f"Invalid manual {batch_label} train number: {number!r}")
+            if number in batch_numbers or number in manual_numbers:
+                raise ValueError(f"Duplicate manual {batch_label} train number: {number}")
+            if record.get("days_of_run_mask") not in (63, 127):
+                raise ValueError(f"Manual {batch_label} train {number} must use the Monday-bit 63 or 127 mask")
+            batch_numbers.append(number)
+            manual_numbers.append(number)
+            batch_stop_count += len(record.get("stops", []))
+            record["source_urls"] = []
+            record["source_type"] = "manual_user_supplied"
+            record["source_file"] = relative_path
+            record["notes"] = (
+                f"Manually supplied verified timetable accepted as authoritative for {batch_label}. "
+                "Stop names, times, distances, platforms and run-day mask are retained from the supplied file; "
+                "no station coordinates or directory rows are inferred."
+            )
+            manual_records.append(record)
+        if sorted(batch_numbers) != sorted(expected_numbers):
+            raise ValueError(f"Manual {batch_label} source file train numbers do not match the agreed ten-train batch")
+        if batch_stop_count != expected_stops:
+            raise ValueError(f"Manual {batch_label} must contain exactly {expected_stops} stops, found {batch_stop_count}")
 
     resolved_numbers = {route[0] for route in ROUTES} | set(manual_numbers)
     unresolved = sorted(set(UNRESOLVED.split(",")) - resolved_numbers)
-    if len(ROUTES) != 41 or len(resolved_numbers) != 51:
-        raise ValueError("Expected 41 existing routes plus 10 manually supplied Batch 1 routes")
-    if len(unresolved) != 172:
-        raise ValueError("Expected 172 train numbers to remain unresolved after manual Batch 1")
+    if len(ROUTES) != 41 or len(resolved_numbers) != 61:
+        raise ValueError("Expected 41 existing routes plus 20 manually supplied Batch 1 and Batch 2 routes")
+    if len(unresolved) != 162:
+        raise ValueError("Expected 162 train numbers to remain unresolved after manual Batch 2")
     trains = []
     for number, name, zone, mask, sources, raw_stops in ROUTES:
         stops = []
@@ -123,13 +135,14 @@ def main() -> None:
     trains.sort(key=lambda item: item["train_no"])
     if set(t["train_no"] for t in trains) & set(unresolved):
         raise ValueError("A train cannot be imported and unresolved")
-    if sum(len(t["stops"]) for t in trains) != 891:
-        raise ValueError("Expected 891 validated station-stop records (695 existing + 196 manual)")
+    if sum(len(t["stops"]) for t in trains) != 1078:
+        raise ValueError("Expected 1078 validated station-stop records (695 existing + 196 Batch 1 + 187 Batch 2)")
     patch = {
         "schema_version": "1.0", "patch_name": "pass_batch_53201_55668_patch", "generated_at": "2027-01-01",
         "train_count": len(trains), "stop_count": sum(len(t["stops"]) for t in trains),
         "input_entry_count": 751, "distinct_input_count": 750, "duplicate_input_train_numbers": {"54005": 2},
         "missing_train_numbers": unresolved, "trains": trains, "batch_1_verification": BATCH_1_VERIFICATION,
+        "batch_2_verification": BATCH_2_VERIFICATION,
     }
     patch_path = ROOT / "scripts/data/pass_batch_53201_55668_patch.json"
     audit_path = ROOT / "datasets/passenger_memu_special_53201_55668_750.json"

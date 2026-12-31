@@ -169,3 +169,8 @@ Measured counts immediately before and after the 10-route application:
 | `timetable.db` bytes | 22,581,248 | 22,581,248 | 0 |
 
 The importer preserved 192 station-directory-backed schedule rows and all 196 supplemental stop records. SQLite `PRAGMA quick_check` returned `ok`. The CPT–SBC benchmark remained **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**. The offline refresh also completed its post-import 750-number audit at 578/172.
+
+
+## Manual Batch 2 import — 1 January 2027
+
+The ten manually supplied routes in `scripts/data/pass_batch_10_manual_batch2.json` are accepted as authoritative user-provided schedules: `53241,53242,53261,53262,53357,53369,53371,53373,53374,53375`. The batch contributes **187 stop records**; supplied platform hints, zero-minute origin/terminus halts, and Monday-bit run-day masks are retained. Train 53369 uses mask 63 (Monday–Saturday); the other nine use mask 127 (daily). The cumulative patch now contains **61 trains and 1,078 stops**, with **162 unresolved** numbers in the 750-number audit. All 187 stop rows are retained in supplemental schedule details; station-directory-backed rows are also mapped into core schedules. Any station codes absent from the existing station directory remain in supplemental details only; no station directory records or coordinates are fabricated. Exact unmapped codes and measured before/after counts will be appended after the database refresh completes.
