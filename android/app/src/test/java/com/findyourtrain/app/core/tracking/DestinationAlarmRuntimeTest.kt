@@ -10,15 +10,18 @@ class DestinationAlarmRuntimeTest {
     fun stopAlarmActionStopsRingingAndCleansResourcesOnce() {
         var cleanupCalls = 0
         val ringing = DestinationAlarmRingingState { cleanupCalls++ }
+        val stopAction = "com.findyourtrain.app.ACTION_STOP_ALARM"
+        val actionHandler = DestinationAlarmStopActionHandler { ringing.stop() }
 
+        assertFalse(actionHandler.handle("some.other.action", stopAction))
         assertTrue(ringing.start())
         assertTrue(ringing.isRinging)
-        assertTrue(ringing.stop())
+        assertTrue(actionHandler.handle(stopAction, stopAction))
         assertFalse(ringing.isRinging)
         assertEquals(1, cleanupCalls)
 
         // A repeated STOP_ALARM action is safe and does not clean twice.
-        assertFalse(ringing.stop())
+        assertTrue(actionHandler.handle(stopAction, stopAction))
         assertEquals(1, cleanupCalls)
     }
 

@@ -126,3 +126,14 @@ class DestinationAlarmRingingState(
 internal fun <T> selectDestinationAlarmStation(selected: T?, finalStop: T?): T? =
     selected ?: finalStop
 
+/** Routes the explicit notification action to the same cleanup path as service teardown. */
+class DestinationAlarmStopActionHandler(
+    private val stopRinging: () -> Unit
+) {
+    fun handle(action: String?, stopAction: String): Boolean {
+        if (action != stopAction) return false
+        stopRinging()
+        return true
+    }
+}
+

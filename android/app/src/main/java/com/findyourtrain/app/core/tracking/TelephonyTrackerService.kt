@@ -181,6 +181,8 @@ class TelephonyTrackerService : Service() {
     private var alarmWakeLockRenewalJob: Job? = null
     private val destinationAlarmRingingState =
         DestinationAlarmRingingState { stopAlarmResources() }
+    private val destinationAlarmStopActionHandler =
+        DestinationAlarmStopActionHandler { stopAlarmRinging() }
 
     companion object {
         const val TRACKING_CHANNEL_ID = "find_your_train_tracking"
@@ -339,14 +341,13 @@ class TelephonyTrackerService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) return restoreAfterStickyRestart(flags, startId)
+        if (destinationAlarmStopActionHandler.handle(intent.action, ACTION_STOP_ALARM)) {
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(ALARM_NOTIFICATION_ID)
+            return START_STICKY
+        }
 
         when (intent.action) {
-            ACTION_STOP_ALARM -> {
-                stopAlarmRinging()
-                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                    .cancel(ALARM_NOTIFICATION_ID)
-            }
-
             ACTION_STOP -> {
                 stopTracking()
                 stopSelf(startId)

@@ -655,7 +655,14 @@ private fun LiveTrackerContent(
         val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
         val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
         val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmedForTrain
-        val alarm = alarmOverride ?: if (shouldArmDestinationAlarm) target?.let {
+        val notificationsAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (alarmOverride != null && !notificationsAllowed) {
+            statusFeedback = "Destination alarm was not started. Allow notifications in Android Settings, then try again."
+            return
+        }
+        val alarm = alarmOverride ?: if (notificationsAllowed && shouldArmDestinationAlarm) target?.let {
             DestinationAlarmConfig(
                 trainNo = trainNo,
                 stationCode = it.stationCode,
@@ -674,10 +681,10 @@ private fun LiveTrackerContent(
         )
         try {
             ContextCompat.startForegroundService(context, intent)
-            statusFeedback = if (alarmOverride != null) {
-                "Tracking started and destination alarm armed for ${alarmOverride.stationName}."
-            } else {
-                "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+            statusFeedback = when {
+                alarmOverride != null -> "Tracking started and destination alarm armed for ${alarmOverride.stationName}."
+                !notificationsAllowed -> "Tracking started without a destination alarm. Allow notifications to arm a background alarm."
+                else -> "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
             }
         } catch (_: SecurityException) {
             statusFeedback = "Android blocked the location foreground service. Check location permissions and retry."
