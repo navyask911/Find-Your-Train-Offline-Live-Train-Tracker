@@ -20,11 +20,14 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
 
+      - name: Generate eTrain.info 64251-64566 MEMU/EMU patch
+        run: python scripts/generate_etrain_memu_batch_64251_64566_patch.py
+
       - name: Generate audited 53201-55668 patch and 750-number fixture
         run: python scripts/generate_pass_batch_53201_55668_patch.py
 
       - name: Validate offline data builder Python syntax
-        run: python -m py_compile scripts/build_databases.py scripts/download_hdx_railways.py scripts/download_schedule_data.py scripts/ingest_all_india_timetable.py scripts/refresh_all_india_timetable.py scripts/generate_pass_batch_53201_55668_patch.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/apply_pass_batch_80_patch.py scripts/apply_pass_batch_53201_55668_patch.py scripts/apply_pass_batch_manual_99_patch.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py scripts/test_pass_batch_80_patch.py scripts/test_pass_batch_53201_55668_patch.py scripts/test_pass_batch_manual_99_patch.py scripts/verify_databases.py
+        run: python -m py_compile scripts/build_databases.py scripts/download_hdx_railways.py scripts/download_schedule_data.py scripts/ingest_all_india_timetable.py scripts/refresh_all_india_timetable.py scripts/generate_pass_batch_53201_55668_patch.py scripts/apply_cpt_sbc_verified_patch.py scripts/apply_pass_batch_120_patch.py scripts/apply_pass_batch_80_patch.py scripts/apply_pass_batch_53201_55668_patch.py scripts/apply_pass_batch_manual_99_patch.py scripts/generate_etrain_memu_batch_64251_64566_patch.py scripts/apply_etrain_memu_batch_64251_64566_patch.py scripts/test_etrain_memu_batch_64251_64566_patch.py scripts/test_cpt_sbc_verified_patch.py scripts/test_pass_batch_120_patch.py scripts/test_pass_batch_80_patch.py scripts/test_pass_batch_53201_55668_patch.py scripts/test_pass_batch_manual_99_patch.py scripts/verify_databases.py
 
       - name: Run all-India timetable ingestion regression tests
         run: python scripts/test_all_india_timetable.py
@@ -43,6 +46,9 @@ jobs:
 
       - name: Run manually supplied 99-train schedule patch tests
         run: python scripts/test_pass_batch_manual_99_patch.py
+
+      - name: Run eTrain.info 99-train MEMU/EMU schedule patch tests
+        run: python scripts/test_etrain_memu_batch_64251_64566_patch.py
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
