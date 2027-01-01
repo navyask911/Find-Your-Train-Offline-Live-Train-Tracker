@@ -250,3 +250,38 @@ A small set of source station-name variants was observed for shared station code
 ### Remaining missing train numbers
 
 54826, 55172, 55173, 55174, 55175, 55176, 55177, 55178, 55179, 55180, 55181, 55182, 55183, 55184, 55223, 55224, 55336, 55340, 55344, 55345, 55346, 55350, 55351, 55352, 55353, 55355, 55356, 55357, 55358, 55359, 55360, 55361, 55362, 55363, 55364, 55365, 55366, 55369, 55371, 55372, 55374, 55375, 55377, 55378, 55422, 55465, 55523, 55524, 55533, 55550, 55563, 55564, 55571, 55572, 55579, 55580, 55581, 55582, 55583, 55584, 55585, 55586, 55587, 55588, 55601, 55602, 55605, 55606, 55619, 55620, 55661, 55662, 55666
+
+## Batch 5: eTrain schedules 54826–55666 (2027-01-01)
+
+- Parsed **74 input headings into 72 unique passenger trains**. Repeated headings for **54826** and **55363** were de-duplicated before import.
+- Zone counts: **NER 39, ECR 19, NFR 12, NWR 1**, plus train **55369** whose source zone was `-` and is stored as SQL/JSON null.
+- Preserved **1,016 ordered stoppages** with station names/codes, distance, nullable platform, times, and arrival/departure day markers. The Day 2 rollover for **55336** and **55346** is retained.
+- All 72 services use GN/UNRESERVED and ARP 60. Partial run-day masks were retained: **55181–55184 = 63; 55601 = 112; 55602 = 97; 55605 = 10; 55606 = 20; 55661–55662 = 95**. All other supplied routes are Daily (127).
+- **48 supplied coach compositions** were stored; 24 trains without a supplied composition retain null.
+- **72 new trains inserted**, **14 new station codes** inserted with 0,0 coordinate placeholders, **1,016 core schedule rows** and **1,016 supplemental stop-detail rows** added. Existing station-directory/map metadata was preserved. Parse failures: **0**; unmapped station stops: **0**; duplicate train/stoppage keys: **0**.
+- SQLite `PRAGMA quick_check`: **ok**.
+
+### Timetable database before and after Batch 5
+
+| Metric | Before | After | Delta |
+|---|---:|---:|---:|
+| Stations | 9,064 | 9,078 | +14 |
+| Trains | 5,463 | 5,535 | +72 |
+| Core schedule rows | 400,354 | 401,370 | +1,016 |
+| Train aliases | 16 | 16 | 0 |
+| Supplemental stop details | 5,559 | 6,575 | +1,016 |
+| Coach layouts | 53 | 101 | +48 |
+| `timetable.db` bytes | 22,872,064 | 23,072,768 | +200,704 |
+
+### Coverage and verification
+
+- Updated 750-number audit: **749 PRESENT_WITH_STOPS, 1 MISSING, 0 PRESENT_EMPTY, 0 supplemental-only, 0 alias-only**.
+- The sole remaining missing train number is **55362**. No schedule block for 55362 was present in the supplied raw text, so no route was fabricated.
+- CPT–SBC benchmark: **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
+- Offline timetable refresh: [run 53108359174 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53108359174).
+- PR Verification: [run 53108363415 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53108363415). Python syntax/ingestion/audit, Room KSP schema export, Kotlin/Compose compile-only, Android JVM tests, PostgreSQL and Deno checks passed. No APK/AAB or release task was run.
+- Source fixture: `scripts/data/etrain_manual_schedules_54826_55666.json`.
+
+Remaining `missing_train_numbers`:
+
+`55362`
