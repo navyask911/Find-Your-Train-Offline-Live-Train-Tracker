@@ -275,13 +275,55 @@ A small set of source station-name variants was observed for shared station code
 
 ### Coverage and verification
 
-- Updated 750-number audit: **749 PRESENT_WITH_STOPS, 1 MISSING, 0 PRESENT_EMPTY, 0 supplemental-only, 0 alias-only**.
-- The sole remaining missing train number is **55362**. No schedule block for 55362 was present in the supplied raw text, so no route was fabricated.
+- At the Batch 5 snapshot, before the follow-up schedule was supplied, the 750-number audit was **749 PRESENT_WITH_STOPS, 1 MISSING, 0 PRESENT_EMPTY, 0 supplemental-only, 0 alias-only**.
+- The only unresolved entry at that snapshot was **55362**. Its supplied schedule is imported in the follow-up section below; the final 750-number audit is now 750/750 present with stops.
 - CPT–SBC benchmark: **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
 - Offline timetable refresh: [run 53108359174 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53108359174).
 - PR Verification: [run 53108363415 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53108363415). Python syntax/ingestion/audit, Room KSP schema export, Kotlin/Compose compile-only, Android JVM tests, PostgreSQL and Deno checks passed. No APK/AAB or release task was run.
 - Source fixture: `scripts/data/etrain_manual_schedules_54826_55666.json`.
 
-Remaining `missing_train_numbers`:
 
-`55362`
+## Follow-up: train 55362 completes the 750-number range (2027-01-01)
+
+The user supplied the missing **MLN PBE PASS (55362)** schedule. It runs daily in NER as an unreserved Passenger service (GN class, ARP 60), from **MAILANI (MLN) at 17:55** to **PILIBHIT JN (PBE) at 20:50**. The route has **13 ordered stops**, covers **67 km**, and has a scheduled duration of **175 minutes**. The supplied coach composition is `ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD`.
+
+| Stop | Code | Station | Arrival | Departure | Distance | Halt | Platform |
+|---:|---|---|---|---|---:|---:|---|
+| 1 | MLN | MAILANI | — | 17:55 | 0 km | — | — |
+| 2 | ALNP | AKELA HANSPUR H | 18:02 | 18:03 | 5 km | 1 min | — |
+| 3 | SW | SEHRAMAU | 18:10 | 18:12 | 9 km | 2 min | — |
+| 4 | KRYA | KURRAIYA | 18:18 | 18:20 | 16 km | 2 min | — |
+| 5 | DYK | DUDHIA KHURD | 18:33 | 18:35 | 23 km | 2 min | — |
+| 6 | UDKN | UDAYPUR KHURD H | 18:50 | 18:51 | 27 km | 1 min | — |
+| 7 | PP | PURANPUR | 18:56 | 19:00 | 32 km | 4 min | — |
+| 8 | PRSP | PRASADPUR H | 19:07 | 19:08 | 39 km | 1 min | — |
+| 9 | SG | SHAHGARH | 19:13 | 19:15 | 43 km | 2 min | — |
+| 10 | SNDY | SANDAI H | 19:21 | 19:22 | 48 km | 1 min | — |
+| 11 | MALA | MALA | 19:53 | 19:55 | 55 km | 2 min | — |
+| 12 | DYU | DIYURI H | 20:06 | 20:07 | 60 km | 1 min | — |
+| 13 | PBE | PILIBHIT JN | 20:50 | — | 67 km | — | 4 |
+
+The updated Batch 5 fixture now contains **75 input headings / 73 unique trains / 1,029 stops**. The cumulative import patch contains **223 unique trains and 3,813 stop records**, with `missing_train_numbers: []`. All 13 stops have matching station-directory entries already present, so this addition created no station rows or coordinate placeholders. It inserted one train, 13 core schedule rows, 13 supplemental stop-detail rows and one coach layout.
+
+### Database after importing 55362
+
+| Metric | Before | After | Delta |
+|---|---:|---:|---:|
+| Stations | 9,078 | 9,078 | 0 |
+| Trains | 5,535 | 5,536 | +1 |
+| Core schedule rows | 401,370 | 401,383 | +13 |
+| Train aliases | 16 | 16 | 0 |
+| Supplemental stop details | 6,575 | 6,588 | +13 |
+| Coach layouts | 101 | 102 | +1 |
+| `timetable.db` bytes | 23,072,768 | 23,085,056 | +12,288 |
+
+The final **750-number audit is 750 PRESENT_WITH_STOPS, 0 PRESENT_SUPPLEMENTAL_ONLY, 0 PRESENT_VIA_ALIAS, 0 PRESENT_EMPTY, and 0 MISSING**. SQLite `PRAGMA quick_check` returned `ok`; the importer reported zero unmapped stops and zero new stations. The CPT–SBC benchmark remains **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
+
+- Offline timetable refresh: [run 53109692952 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53109692952).
+- Refreshed database artifact includes the final `timetable.db` and `timetable_refresh_report.json`; measured final database size is **23,085,056 bytes**.
+- The report supersedes the pre-follow-up Batch 5 missing-number snapshot above.
+- Raw normalized source: `scripts/data/etrain_manual_schedules_54826_55666.json`.
+
+Final `missing_train_numbers`:
+
+`[]`
