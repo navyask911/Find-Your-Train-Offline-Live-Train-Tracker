@@ -1,0 +1,16638 @@
+LJN CNB MEMU (64251)
+LUCKNOW NE to KANPUR CENTRAL	LJN CNB MEMU (64251)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LJN
+ 	
+LUCKNOW NE
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+05:30 (Day 1)
+2
+MKG
+ 	
+MANAK NAGAR
+5 kmsPlatform: 3
+A
+D
+05:43 (Day 1)
+05:44 (Day 1)
+3
+AMS
+ 	
+AMAUSI
+13 kmsPlatform:
+A
+D
+05:51 (Day 1)
+05:52 (Day 1)
+4
+POF
+ 	
+PIPARSAND
+19 kmsPlatform: 1
+A
+D
+05:57 (Day 1)
+05:58 (Day 1)
+5
+HRN
+ 	
+HARAUNI
+25 kmsPlatform: 1
+A
+D
+06:04 (Day 1)
+06:05 (Day 1)
+6
+JTU
+ 	
+JAITIPUR
+33 kmsPlatform: 1
+A
+D
+06:11 (Day 1)
+06:12 (Day 1)
+7
+KVX
+ 	
+KUSUMBHI
+37 kmsPlatform: 1
+A
+D
+06:16 (Day 1)
+06:17 (Day 1)
+8
+AJ
+ 	
+AJGAIN
+41 kmsPlatform: 2
+A
+D
+06:21 (Day 1)
+06:22 (Day 1)
+9
+SIC
+ 	
+SONIK
+48 kmsPlatform: 1
+A
+D
+06:28 (Day 1)
+06:29 (Day 1)
+10
+ON
+ 	
+UNNAO JN
+56 kmsPlatform: 2
+A
+D
+06:34 (Day 1)
+06:36 (Day 1)
+11
+MGW
+ 	
+MAGARWARA
+62 kmsPlatform:
+A
+D
+06:46 (Day 1)
+06:47 (Day 1)
+12
+CPB
+ 	
+KANPUR BRIDGE RB
+70 kmsPlatform: 2
+A
+D
+06:58 (Day 1)
+06:59 (Day 1)
+13
+CNB
+ 	
+KANPUR CENTRAL
+74 kmsPlatform: 9
+A
+D
+07:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+CNB LKO MEMU (64252)
+KANPUR CENTRAL to LUCKNOW NE	CNB LKO MEMU (64252)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+CNB
+ 	
+KANPUR CENTRAL
+0 kmsPlatform: 8
+A
+D
+Source (Day 1)
+16:20 (Day 1)
+2
+CPB
+ 	
+KANPUR BRIDGE RB
+4 kmsPlatform: 1
+A
+D
+16:28 (Day 1)
+16:29 (Day 1)
+3
+MGW
+ 	
+MAGARWARA
+11 kmsPlatform: 2
+A
+D
+16:35 (Day 1)
+16:36 (Day 1)
+4
+ON
+ 	
+UNNAO JN
+17 kmsPlatform: 3
+A
+D
+16:42 (Day 1)
+16:44 (Day 1)
+5
+SIC
+ 	
+SONIK
+26 kmsPlatform: 1
+A
+D
+16:52 (Day 1)
+16:53 (Day 1)
+6
+AJ
+ 	
+AJGAIN
+33 kmsPlatform:
+A
+D
+16:59 (Day 1)
+17:00 (Day 1)
+7
+KVX
+ 	
+KUSUMBHI
+37 kmsPlatform:
+A
+D
+17:04 (Day 1)
+17:05 (Day 1)
+8
+JTU
+ 	
+JAITIPUR
+41 kmsPlatform: 2
+A
+D
+17:09 (Day 1)
+17:10 (Day 1)
+9
+HRN
+ 	
+HARAUNI
+49 kmsPlatform: 1
+A
+D
+17:18 (Day 1)
+17:19 (Day 1)
+10
+POF
+ 	
+PIPARSAND
+55 kmsPlatform: 2
+A
+D
+17:24 (Day 1)
+17:25 (Day 1)
+11
+AMS
+ 	
+AMAUSI
+61 kmsPlatform: 2
+A
+D
+17:35 (Day 1)
+17:36 (Day 1)
+12
+MKG
+ 	
+MANAK NAGAR
+69 kmsPlatform: 1
+A
+D
+17:47 (Day 1)
+17:48 (Day 1)
+13
+LJN
+ 	
+LUCKNOW NE
+74 kmsPlatform: 2
+A
+D
+18:05 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+ASH KAP MEMU (64253)
+AISHBAGH to KALIANPUR	ASH KAP MEMU (64253)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+ASH
+ 	
+AISHBAGH
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+15:15 (Day 1)
+2
+AMS
+ 	
+AMAUSI
+15 kmsPlatform: 1
+A
+D
+15:36 (Day 1)
+15:37 (Day 1)
+3
+POF
+ 	
+PIPARSAND
+21 kmsPlatform: 1
+A
+D
+15:42 (Day 1)
+15:43 (Day 1)
+4
+HRN
+ 	
+HARAUNI
+27 kmsPlatform: 1
+A
+D
+15:51 (Day 1)
+15:52 (Day 1)
+5
+JTU
+ 	
+JAITIPUR
+35 kmsPlatform: 1
+A
+D
+15:59 (Day 1)
+16:00 (Day 1)
+6
+KVX
+ 	
+KUSUMBHI
+39 kmsPlatform: 1
+A
+D
+16:02 (Day 1)
+16:03 (Day 1)
+7
+AJ
+ 	
+AJGAIN
+43 kmsPlatform: 1
+A
+D
+16:07 (Day 1)
+16:08 (Day 1)
+8
+SIC
+ 	
+SONIK
+50 kmsPlatform: 1
+A
+D
+16:14 (Day 1)
+16:15 (Day 1)
+9
+ON
+ 	
+UNNAO JN
+59 kmsPlatform: 2
+A
+D
+16:21 (Day 1)
+16:23 (Day 1)
+10
+MGW
+ 	
+MAGARWARA
+65 kmsPlatform:
+A
+D
+16:31 (Day 1)
+16:32 (Day 1)
+11
+CPB
+ 	
+KANPUR BRIDGE RB
+72 kmsPlatform: 2
+A
+D
+16:40 (Day 1)
+16:41 (Day 1)
+12
+CNB
+ 	
+KANPUR CENTRAL
+76 kmsPlatform: 8
+A
+D
+17:08 (Day 1)
+17:10 (Day 1)
+13
+CPA
+ 	
+KANPUR ANWRGANJ
+78 kmsPlatform: 1
+A
+D
+17:20 (Day 1)
+17:21 (Day 1)
+14
+RPO
+ 	
+RAWATPUR
+82 kmsPlatform: 1
+A
+D
+17:25 (Day 1)
+17:26 (Day 1)
+15
+KAP
+ 	
+KALIANPUR
+87 kmsPlatform: 1
+A
+D
+17:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+CNB LJN MEMU (64254)
+KANPUR CENTRAL to LUCKNOW NE	CNB LJN MEMU (64254)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+CNB
+ 	
+KANPUR CENTRAL
+0 kmsPlatform: 8
+A
+D
+Source (Day 1)
+22:15 (Day 1)
+2
+CPB
+ 	
+KANPUR BRIDGE RB
+4 kmsPlatform: 1
+A
+D
+22:23 (Day 1)
+22:24 (Day 1)
+3
+MGW
+ 	
+MAGARWARA
+11 kmsPlatform: 1
+A
+D
+22:30 (Day 1)
+22:31 (Day 1)
+4
+ON
+ 	
+UNNAO JN
+17 kmsPlatform: 1
+A
+D
+22:38 (Day 1)
+22:40 (Day 1)
+5
+SIC
+ 	
+SONIK
+26 kmsPlatform:
+A
+D
+22:46 (Day 1)
+22:47 (Day 1)
+6
+AJ
+ 	
+AJGAIN
+33 kmsPlatform: 2
+A
+D
+22:53 (Day 1)
+22:54 (Day 1)
+7
+KVX
+ 	
+KUSUMBHI
+37 kmsPlatform:
+A
+D
+22:58 (Day 1)
+22:59 (Day 1)
+8
+JTU
+ 	
+JAITIPUR
+41 kmsPlatform:
+A
+D
+23:03 (Day 1)
+23:04 (Day 1)
+9
+HRN
+ 	
+HARAUNI
+49 kmsPlatform:
+A
+D
+23:12 (Day 1)
+23:13 (Day 1)
+10
+POF
+ 	
+PIPARSAND
+55 kmsPlatform:
+A
+D
+23:28 (Day 1)
+23:29 (Day 1)
+11
+AMS
+ 	
+AMAUSI
+61 kmsPlatform:
+A
+D
+23:39 (Day 1)
+23:40 (Day 1)
+12
+MKG
+ 	
+MANAK NAGAR
+69 kmsPlatform: 1
+A
+D
+23:52 (Day 1)
+23:53 (Day 1)
+13
+LJN
+ 	
+LUCKNOW NE
+74 kmsPlatform: 2
+A
+D
+00:05 (Day 2)
+Destination (Day 2)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UTR CNB MEMU (64255)
+UTRAHTIA to KANPUR CENTRAL	UTR CNB MEMU (64255)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UTR
+ 	
+UTRAHTIA
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+17:15 (Day 1)
+2
+LKO
+ 	
+LUCKNOW NR
+12 kmsPlatform:
+A
+D
+17:45 (Day 1)
+17:55 (Day 1)
+3
+MKG
+ 	
+MANAK NAGAR
+17 kmsPlatform: 1
+A
+D
+18:13 (Day 1)
+18:14 (Day 1)
+4
+AMS
+ 	
+AMAUSI
+25 kmsPlatform: 1
+A
+D
+18:26 (Day 1)
+18:27 (Day 1)
+5
+POF
+ 	
+PIPARSAND
+31 kmsPlatform: 1
+A
+D
+18:33 (Day 1)
+18:34 (Day 1)
+6
+HRN
+ 	
+HARAUNI
+37 kmsPlatform: 1
+A
+D
+18:41 (Day 1)
+18:42 (Day 1)
+7
+JTU
+ 	
+JAITIPUR
+45 kmsPlatform: 1
+A
+D
+18:49 (Day 1)
+18:50 (Day 1)
+8
+KVX
+ 	
+KUSUMBHI
+49 kmsPlatform: 1
+A
+D
+18:56 (Day 1)
+18:57 (Day 1)
+9
+AJ
+ 	
+AJGAIN
+53 kmsPlatform: 1
+A
+D
+19:03 (Day 1)
+19:04 (Day 1)
+10
+SIC
+ 	
+SONIK
+60 kmsPlatform: 1
+A
+D
+19:12 (Day 1)
+19:13 (Day 1)
+11
+ON
+ 	
+UNNAO JN
+69 kmsPlatform: 2
+A
+D
+19:21 (Day 1)
+19:23 (Day 1)
+12
+MGW
+ 	
+MAGARWARA
+75 kmsPlatform: 1
+A
+D
+19:33 (Day 1)
+19:34 (Day 1)
+13
+CPB
+ 	
+KANPUR BRIDGE RB
+82 kmsPlatform: 1
+A
+D
+19:45 (Day 1)
+19:46 (Day 1)
+14
+CNB
+ 	
+KANPUR CENTRAL
+86 kmsPlatform: 8
+A
+D
+20:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+LKO CPA MEMU (64257)
+LUCKNOW NE to KANPUR ANWRGANJ	LKO CPA MEMU (64257)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LJN
+ 	
+LUCKNOW NE
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+22:10 (Day 1)
+2
+MKG
+ 	
+MANAK NAGAR
+5 kmsPlatform: 1
+A
+D
+22:26 (Day 1)
+22:27 (Day 1)
+3
+AMS
+ 	
+AMAUSI
+13 kmsPlatform:
+A
+D
+22:33 (Day 1)
+22:34 (Day 1)
+4
+POF
+ 	
+PIPARSAND
+19 kmsPlatform:
+A
+D
+22:39 (Day 1)
+22:40 (Day 1)
+5
+HRN
+ 	
+HARAUNI
+25 kmsPlatform: 2
+A
+D
+22:45 (Day 1)
+22:46 (Day 1)
+6
+JTU
+ 	
+JAITIPUR
+33 kmsPlatform:
+A
+D
+22:52 (Day 1)
+22:53 (Day 1)
+7
+KVX
+ 	
+KUSUMBHI
+37 kmsPlatform: 1
+A
+D
+22:57 (Day 1)
+22:58 (Day 1)
+8
+AJ
+ 	
+AJGAIN
+41 kmsPlatform:
+A
+D
+23:02 (Day 1)
+23:03 (Day 1)
+9
+SIC
+ 	
+SONIK
+48 kmsPlatform:
+A
+D
+23:09 (Day 1)
+23:10 (Day 1)
+10
+ON
+ 	
+UNNAO JN
+56 kmsPlatform: 2
+A
+D
+23:16 (Day 1)
+23:18 (Day 1)
+11
+MGW
+ 	
+MAGARWARA
+62 kmsPlatform:
+A
+D
+23:31 (Day 1)
+23:32 (Day 1)
+12
+CPB
+ 	
+KANPUR BRIDGE RB
+70 kmsPlatform:
+A
+D
+23:43 (Day 1)
+23:44 (Day 1)
+13
+CNB
+ 	
+KANPUR CENTRAL
+74 kmsPlatform: 9
+A
+D
+23:55 (Day 1)
+00:05 (Day 2)
+14
+CPA
+ 	
+KANPUR ANWRGANJ
+76 kmsPlatform:
+A
+D
+00:20 (Day 2)
+Destination (Day 2)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNK LJN MEMU (64260)
+PANKI DHAM to LUCKNOW NE	PNK LJN MEMU (64260)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NCR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNKD
+ 	
+PANKI DHAM
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+06:00 (Day 1)
+2
+GOY
+ 	
+GOVINDPURI
+7 kmsPlatform: 2
+A
+D
+06:11 (Day 1)
+06:12 (Day 1)
+3
+CNB
+ 	
+KANPUR CENTRAL
+13 kmsPlatform: 9
+A
+D
+06:20 (Day 1)
+06:30 (Day 1)
+4
+CPB
+ 	
+KANPUR BRIDGE RB
+17 kmsPlatform: 1
+A
+D
+06:38 (Day 1)
+06:39 (Day 1)
+5
+MGW
+ 	
+MAGARWARA
+24 kmsPlatform: 2
+A
+D
+06:45 (Day 1)
+06:46 (Day 1)
+6
+ON
+ 	
+UNNAO JN
+30 kmsPlatform: 3
+A
+D
+06:52 (Day 1)
+06:54 (Day 1)
+7
+SIC
+ 	
+SONIK
+39 kmsPlatform: 1
+A
+D
+07:02 (Day 1)
+07:03 (Day 1)
+8
+AJ
+ 	
+AJGAIN
+46 kmsPlatform: 1
+A
+D
+07:09 (Day 1)
+07:10 (Day 1)
+9
+KVX
+ 	
+KUSUMBHI
+50 kmsPlatform: 2
+A
+D
+07:14 (Day 1)
+07:15 (Day 1)
+10
+JTU
+ 	
+JAITIPUR
+54 kmsPlatform: 1
+A
+D
+07:19 (Day 1)
+07:20 (Day 1)
+11
+HRN
+ 	
+HARAUNI
+62 kmsPlatform: 3
+A
+D
+07:28 (Day 1)
+07:29 (Day 1)
+12
+POF
+ 	
+PIPARSAND
+68 kmsPlatform: 2
+A
+D
+07:40 (Day 1)
+07:41 (Day 1)
+13
+AMS
+ 	
+AMAUSI
+74 kmsPlatform: 1
+A
+D
+07:56 (Day 1)
+07:57 (Day 1)
+14
+MKG
+ 	
+MANAK NAGAR
+82 kmsPlatform: 2
+A
+D
+08:04 (Day 1)
+08:05 (Day 1)
+15
+LJN
+ 	
+LUCKNOW NE
+87 kmsPlatform: 1
+A
+D
+08:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+BBK ASH MEMU (64271)
+BARABANKI JN to AISHBAGH	BBK ASH MEMU (64271)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+BBK
+ 	
+BARABANKI JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+13:35 (Day 1)
+2
+SFH
+ 	
+SAFEDABAD
+7 kmsPlatform: 1
+A
+D
+13:44 (Day 1)
+13:45 (Day 1)
+3
+JRR
+ 	
+JUGAUR
+11 kmsPlatform:
+A
+D
+13:53 (Day 1)
+13:54 (Day 1)
+4
+ML
+ 	
+MALHOUR
+16 kmsPlatform: 1
+A
+D
+14:02 (Day 1)
+14:03 (Day 1)
+5
+GTNR
+ 	
+GOMATI NAGAR
+20 kmsPlatform: 1
+A
+D
+14:12 (Day 1)
+14:13 (Day 1)
+6
+BNZ
+ 	
+BADSHAHNAGAR
+24 kmsPlatform: 1
+A
+D
+14:18 (Day 1)
+14:20 (Day 1)
+7
+DAL
+ 	
+DALIGANJ
+29 kmsPlatform: 2
+A
+D
+14:28 (Day 1)
+14:30 (Day 1)
+8
+LC
+ 	
+LUCKNOW CITY
+31 kmsPlatform: 1
+A
+D
+14:43 (Day 1)
+14:45 (Day 1)
+9
+ASH
+ 	
+AISHBAGH
+33 kmsPlatform: 4
+A
+D
+15:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+LJN BBK MEMU (64272)
+LUCKNOW NE to BARABANKI JN	LJN BBK MEMU (64272)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LJN
+ 	
+LUCKNOW NE
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+08:30 (Day 1)
+2
+ASH
+ 	
+AISHBAGH
+3 kmsPlatform: 1
+A
+D
+08:39 (Day 1)
+08:40 (Day 1)
+3
+LC
+ 	
+LUCKNOW CITY
+5 kmsPlatform: 1
+A
+D
+08:46 (Day 1)
+08:47 (Day 1)
+4
+DAL
+ 	
+DALIGANJ
+7 kmsPlatform: 2
+A
+D
+08:53 (Day 1)
+08:54 (Day 1)
+5
+BNZ
+ 	
+BADSHAHNAGAR
+12 kmsPlatform: 2
+A
+D
+08:59 (Day 1)
+09:01 (Day 1)
+6
+GTNR
+ 	
+GOMATI NAGAR
+16 kmsPlatform: 1
+A
+D
+09:07 (Day 1)
+09:08 (Day 1)
+7
+ML
+ 	
+MALHOUR
+20 kmsPlatform: 2
+A
+D
+09:15 (Day 1)
+09:16 (Day 1)
+8
+JRR
+ 	
+JUGAUR
+26 kmsPlatform:
+A
+D
+09:22 (Day 1)
+09:23 (Day 1)
+9
+SFH
+ 	
+SAFEDABAD
+29 kmsPlatform:
+A
+D
+09:31 (Day 1)
+09:32 (Day 1)
+10
+BBK
+ 	
+BARABANKI JN
+36 kmsPlatform: 2
+A
+D
+09:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+BBK LJN MEMU (64273)
+BARABANKI JN to LUCKNOW NE	BBK LJN MEMU (64273)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+BBK
+ 	
+BARABANKI JN
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+16:15 (Day 1)
+2
+SFH
+ 	
+SAFEDABAD
+7 kmsPlatform: 1
+A
+D
+16:31 (Day 1)
+16:32 (Day 1)
+3
+ML
+ 	
+MALHOUR
+16 kmsPlatform: 2
+A
+D
+16:48 (Day 1)
+16:49 (Day 1)
+4
+GTNR
+ 	
+GOMATI NAGAR
+20 kmsPlatform: 3
+A
+D
+16:58 (Day 1)
+16:59 (Day 1)
+5
+BNZ
+ 	
+BADSHAHNAGAR
+24 kmsPlatform: 1
+A
+D
+17:08 (Day 1)
+17:10 (Day 1)
+6
+DAL
+ 	
+DALIGANJ
+29 kmsPlatform: 1
+A
+D
+17:21 (Day 1)
+17:22 (Day 1)
+7
+LC
+ 	
+LUCKNOW CITY
+31 kmsPlatform: 1
+A
+D
+17:32 (Day 1)
+17:34 (Day 1)
+8
+ASH
+ 	
+AISHBAGH
+33 kmsPlatform: 1
+A
+D
+17:54 (Day 1)
+17:56 (Day 1)
+9
+LJN
+ 	
+LUCKNOW NE
+36 kmsPlatform: 5
+A
+D
+18:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+LJN BBK MEMU (64274)
+LUCKNOW NE to BARABANKI JN	LJN BBK MEMU (64274)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LJN
+ 	
+LUCKNOW NE
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+18:15 (Day 1)
+2
+ASH
+ 	
+AISHBAGH
+3 kmsPlatform: 1
+A
+D
+18:24 (Day 1)
+18:25 (Day 1)
+3
+LC
+ 	
+LUCKNOW CITY
+5 kmsPlatform: 1
+A
+D
+18:30 (Day 1)
+18:32 (Day 1)
+4
+DAL
+ 	
+DALIGANJ
+7 kmsPlatform:
+A
+D
+18:40 (Day 1)
+18:41 (Day 1)
+5
+BNZ
+ 	
+BADSHAHNAGAR
+12 kmsPlatform: 1
+A
+D
+18:48 (Day 1)
+18:50 (Day 1)
+6
+GTNR
+ 	
+GOMATI NAGAR
+16 kmsPlatform: 1
+A
+D
+19:01 (Day 1)
+19:03 (Day 1)
+7
+ML
+ 	
+MALHOUR
+20 kmsPlatform: 2
+A
+D
+19:22 (Day 1)
+19:23 (Day 1)
+8
+JRR
+ 	
+JUGAUR
+26 kmsPlatform: 1
+A
+D
+19:28 (Day 1)
+19:29 (Day 1)
+9
+SFH
+ 	
+SAFEDABAD
+29 kmsPlatform:
+A
+D
+19:34 (Day 1)
+19:35 (Day 1)
+10
+BBK
+ 	
+BARABANKI JN
+36 kmsPlatform: 1
+A
+D
+19:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+BBK LJN MEMU (64275)
+BARABANKI JN to LUCKNOW NE	BBK LJN MEMU (64275)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+BBK
+ 	
+BARABANKI JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+20:15 (Day 1)
+2
+SFH
+ 	
+SAFEDABAD
+7 kmsPlatform: 1
+A
+D
+20:26 (Day 1)
+20:27 (Day 1)
+3
+JRR
+ 	
+JUGAUR
+11 kmsPlatform: 1
+A
+D
+20:32 (Day 1)
+20:33 (Day 1)
+4
+ML
+ 	
+MALHOUR
+16 kmsPlatform: 3
+A
+D
+20:43 (Day 1)
+20:44 (Day 1)
+5
+GTNR
+ 	
+GOMATI NAGAR
+20 kmsPlatform: 1
+A
+D
+20:50 (Day 1)
+20:51 (Day 1)
+6
+BNZ
+ 	
+BADSHAHNAGAR
+24 kmsPlatform: 1
+A
+D
+20:53 (Day 1)
+20:55 (Day 1)
+7
+DAL
+ 	
+DALIGANJ
+29 kmsPlatform: 1
+A
+D
+21:05 (Day 1)
+21:06 (Day 1)
+8
+LC
+ 	
+LUCKNOW CITY
+31 kmsPlatform: 1
+A
+D
+21:13 (Day 1)
+21:15 (Day 1)
+9
+ASH
+ 	
+AISHBAGH
+33 kmsPlatform: 2
+A
+D
+21:26 (Day 1)
+21:28 (Day 1)
+10
+LJN
+ 	
+LUCKNOW NE
+36 kmsPlatform: 1
+A
+D
+21:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+SOP UTR MEMU (64281)
+SHIUPUR to UTRAHTIA	SOP UTR MEMU (64281)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SOP
+ 	
+SHIUPUR
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+05:00 (Day 1)
+2
+BTP
+ 	
+BABATPUR
+13 kmsPlatform:
+A
+D
+05:12 (Day 1)
+05:13 (Day 1)
+3
+JLL
+ 	
+JALALGANJ
+33 kmsPlatform:
+A
+D
+05:30 (Day 1)
+05:31 (Day 1)
+4
+JOP
+ 	
+JAUNPUR CITY
+52 kmsPlatform:
+A
+D
+05:55 (Day 1)
+05:56 (Day 1)
+5
+SKN
+ 	
+SRIKRISHN NAGAR
+79 kmsPlatform:
+A
+D
+06:19 (Day 1)
+06:20 (Day 1)
+6
+KEPR
+ 	
+KOIRIPUR
+98 kmsPlatform:
+A
+D
+06:35 (Day 1)
+06:36 (Day 1)
+7
+LBA
+ 	
+LAMBHUA
+116 kmsPlatform:
+A
+D
+06:49 (Day 1)
+06:50 (Day 1)
+8
+SLN
+ 	
+SULTANPUR
+138 kmsPlatform: 1
+A
+D
+07:25 (Day 1)
+07:30 (Day 1)
+9
+BDKN
+ 	
+BANDHUA KALAN
+146 kmsPlatform: 1
+A
+D
+07:41 (Day 1)
+07:42 (Day 1)
+10
+SHNG
+ 	
+SHIVNAGAR
+159 kmsPlatform: 1
+A
+D
+07:53 (Day 1)
+07:54 (Day 1)
+11
+MFKA
+ 	
+MUSAFIR KHANA
+169 kmsPlatform: 1
+A
+D
+08:03 (Day 1)
+08:04 (Day 1)
+12
+AHZ
+ 	
+ADHINPUR
+178 kmsPlatform: 1
+A
+D
+08:12 (Day 1)
+08:13 (Day 1)
+13
+WGJ
+ 	
+WARISGANJ H
+181 kmsPlatform:
+A
+D
+08:18 (Day 1)
+08:19 (Day 1)
+14
+NHH
+ 	
+NIHALGARH
+188 kmsPlatform:
+A
+D
+08:26 (Day 1)
+08:27 (Day 1)
+15
+SYW
+ 	
+SINDURWA
+196 kmsPlatform: 1
+A
+D
+08:34 (Day 1)
+08:35 (Day 1)
+16
+AKJ
+ 	
+AKBARGANJ
+203 kmsPlatform:
+A
+D
+08:42 (Day 1)
+08:43 (Day 1)
+17
+CHBS
+ 	
+CHAUBISI
+212 kmsPlatform: 1
+A
+D
+08:51 (Day 1)
+08:52 (Day 1)
+18
+HGH
+ 	
+HAIDERGARH
+220 kmsPlatform: 1
+A
+D
+09:00 (Day 1)
+09:01 (Day 1)
+19
+TEG
+ 	
+TRIBEDIGANJ
+228 kmsPlatform: 2
+A
+D
+09:09 (Day 1)
+09:10 (Day 1)
+20
+CDRL
+ 	
+CHHANDRAULI
+236 kmsPlatform: 2
+A
+D
+09:18 (Day 1)
+09:19 (Day 1)
+21
+RMNR
+ 	
+RAHMAT NAGAR
+245 kmsPlatform: 2
+A
+D
+09:27 (Day 1)
+09:28 (Day 1)
+22
+APG
+ 	
+ANUPGANJ
+251 kmsPlatform: 2
+A
+D
+09:34 (Day 1)
+09:35 (Day 1)
+23
+BKKS
+ 	
+BAKKAS
+259 kmsPlatform: 1
+A
+D
+09:43 (Day 1)
+09:44 (Day 1)
+24
+UTR
+ 	
+UTRAHTIA
+265 kmsPlatform: 1
+A
+D
+10:25 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UTR SOP MEMU (64282)
+UTRAHTIA to SHIUPUR	UTR SOP MEMU (64282)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UTR
+ 	
+UTRAHTIA
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+17:10 (Day 1)
+2
+BKKS
+ 	
+BAKKAS
+6 kmsPlatform: 2
+A
+D
+17:19 (Day 1)
+17:20 (Day 1)
+3
+APG
+ 	
+ANUPGANJ
+14 kmsPlatform: 1
+A
+D
+17:27 (Day 1)
+17:28 (Day 1)
+4
+RMNR
+ 	
+RAHMAT NAGAR
+20 kmsPlatform: 1
+A
+D
+17:34 (Day 1)
+17:35 (Day 1)
+5
+CDRL
+ 	
+CHHANDRAULI
+29 kmsPlatform: 2
+A
+D
+17:43 (Day 1)
+17:44 (Day 1)
+6
+TEG
+ 	
+TRIBEDIGANJ
+37 kmsPlatform: 1
+A
+D
+17:51 (Day 1)
+17:52 (Day 1)
+7
+HGH
+ 	
+HAIDERGARH
+45 kmsPlatform: 1
+A
+D
+17:59 (Day 1)
+18:00 (Day 1)
+8
+CHBS
+ 	
+CHAUBISI
+53 kmsPlatform: 1
+A
+D
+18:07 (Day 1)
+18:08 (Day 1)
+9
+AKJ
+ 	
+AKBARGANJ
+62 kmsPlatform:
+A
+D
+18:15 (Day 1)
+18:16 (Day 1)
+10
+SYW
+ 	
+SINDURWA
+70 kmsPlatform: 1
+A
+D
+18:23 (Day 1)
+18:24 (Day 1)
+11
+NHH
+ 	
+NIHALGARH
+77 kmsPlatform:
+A
+D
+18:31 (Day 1)
+18:32 (Day 1)
+12
+WGJ
+ 	
+WARISGANJ H
+84 kmsPlatform:
+A
+D
+18:39 (Day 1)
+18:40 (Day 1)
+13
+AHZ
+ 	
+ADHINPUR
+87 kmsPlatform: 1
+A
+D
+18:45 (Day 1)
+18:46 (Day 1)
+14
+MFKA
+ 	
+MUSAFIR KHANA
+96 kmsPlatform: 1
+A
+D
+18:54 (Day 1)
+18:55 (Day 1)
+15
+SHNG
+ 	
+SHIVNAGAR
+106 kmsPlatform: 1
+A
+D
+19:04 (Day 1)
+19:05 (Day 1)
+16
+BDKN
+ 	
+BANDHUA KALAN
+119 kmsPlatform: 2
+A
+D
+19:16 (Day 1)
+19:17 (Day 1)
+17
+SLN
+ 	
+SULTANPUR
+127 kmsPlatform: 1
+A
+D
+19:30 (Day 1)
+19:35 (Day 1)
+18
+LBA
+ 	
+LAMBHUA
+149 kmsPlatform:
+A
+D
+19:55 (Day 1)
+19:56 (Day 1)
+19
+KEPR
+ 	
+KOIRIPUR
+167 kmsPlatform:
+A
+D
+20:12 (Day 1)
+20:13 (Day 1)
+20
+SKN
+ 	
+SRIKRISHN NAGAR
+186 kmsPlatform:
+A
+D
+20:28 (Day 1)
+20:29 (Day 1)
+21
+JOP
+ 	
+JAUNPUR CITY
+213 kmsPlatform:
+A
+D
+20:50 (Day 1)
+20:51 (Day 1)
+22
+JLL
+ 	
+JALALGANJ
+232 kmsPlatform:
+A
+D
+21:17 (Day 1)
+21:18 (Day 1)
+23
+BTP
+ 	
+BABATPUR
+252 kmsPlatform:
+A
+D
+21:48 (Day 1)
+21:49 (Day 1)
+24
+SOP
+ 	
+SHIUPUR
+265 kmsPlatform:
+A
+D
+22:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64401)
+GHAZIABAD to DELHI	GZB DLI EMU (64401)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+10:40 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 2
+A
+D
+10:48 (Day 1)
+10:49 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform: 1
+A
+D
+10:56 (Day 1)
+10:57 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+14 kmsPlatform: 2
+A
+D
+11:02 (Day 1)
+11:03 (Day 1)
+5
+DLI
+ 	
+DELHI
+20 kmsPlatform: 2
+A
+D
+11:25 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64403)
+GHAZIABAD to DELHI	GZB DLI EMU (64403)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+17:15 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+6 kmsPlatform: 2
+A
+D
+17:24 (Day 1)
+17:25 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform:
+A
+D
+17:29 (Day 1)
+17:30 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+13 kmsPlatform: 4
+A
+D
+17:34 (Day 1)
+17:35 (Day 1)
+5
+DLI
+ 	
+DELHI
+19 kmsPlatform: 13
+A
+D
+18:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64407)
+GHAZIABAD to DELHI	GZB DLI EMU (64407)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+18:20 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 2
+A
+D
+18:29 (Day 1)
+18:29 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform:
+A
+D
+18:35 (Day 1)
+18:35 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+14 kmsPlatform: 4
+A
+D
+18:39 (Day 1)
+18:39 (Day 1)
+5
+DLI
+ 	
+DELHI
+20 kmsPlatform: 11
+A
+D
+19:05 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64409)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64409)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+22:35 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 1
+A
+D
+22:41 (Day 1)
+22:42 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform:
+A
+D
+22:47 (Day 1)
+22:48 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+14 kmsPlatform: 1
+A
+D
+22:52 (Day 1)
+22:53 (Day 1)
+5
+DLI
+ 	
+DELHI
+20 kmsPlatform: 5
+A
+D
+23:18 (Day 1)
+23:20 (Day 1)
+6
+DSB
+ 	
+SADAR BAZAR
+21 kmsPlatform:
+A
+D
+23:27 (Day 1)
+23:28 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+23 kmsPlatform: 2
+A
+D
+23:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+SBB DLI EMU (64411)
+SAHIBABAD to DELHI	SBB DLI EMU (64411)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SBB
+ 	
+SAHIBABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+08:50 (Day 1)
+2
+CNJ
+ 	
+CHANDER NAGAR H
+4 kmsPlatform:
+A
+D
+08:56 (Day 1)
+08:57 (Day 1)
+3
+ANVR
+ 	
+ANAND VIHAR
+6 kmsPlatform: 2
+A
+D
+08:59 (Day 1)
+09:00 (Day 1)
+4
+TKJ
+ 	
+TILAK BRIDGE
+16 kmsPlatform:
+A
+D
+09:07 (Day 1)
+09:08 (Day 1)
+5
+CSB
+ 	
+SHIVAJI BRIDGE
+18 kmsPlatform: 1
+A
+D
+09:11 (Day 1)
+09:12 (Day 1)
+6
+NDLS
+ 	
+NEW DELHI
+19 kmsPlatform: 5
+A
+D
+09:23 (Day 1)
+09:25 (Day 1)
+7
+DSB
+ 	
+SADAR BAZAR
+20 kmsPlatform: 4
+A
+D
+09:33 (Day 1)
+09:34 (Day 1)
+8
+DLI
+ 	
+DELHI
+22 kmsPlatform: 1
+A
+D
+10:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64415)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64415)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+23:00 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 1
+A
+D
+23:09 (Day 1)
+23:09 (Day 1)
+3
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+23:17 (Day 1)
+23:17 (Day 1)
+4
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform:
+A
+D
+23:24 (Day 1)
+23:24 (Day 1)
+5
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 2
+A
+D
+23:28 (Day 1)
+23:28 (Day 1)
+6
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 11
+A
+D
+23:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NZM EMU (64420)
+GHAZIABAD to H NIZAMUDDIN	GZB NZM EMU (64420)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+00:10 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 2
+A
+D
+00:19 (Day 1)
+00:20 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform:
+A
+D
+00:25 (Day 1)
+00:26 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+14 kmsPlatform: 2
+A
+D
+00:30 (Day 1)
+00:31 (Day 1)
+5
+DLI
+ 	
+DELHI
+20 kmsPlatform: 6
+A
+D
+00:53 (Day 1)
+00:55 (Day 1)
+6
+NDLS
+ 	
+NEW DELHI
+23 kmsPlatform: 1
+A
+D
+01:13 (Day 1)
+01:15 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 4
+A
+D
+01:20 (Day 1)
+01:21 (Day 1)
+8
+TKJ
+ 	
+TILAK BRIDGE
+26 kmsPlatform: 1
+A
+D
+01:23 (Day 1)
+01:24 (Day 1)
+9
+NZM
+ 	
+H NIZAMUDDIN
+30 kmsPlatform: 5
+A
+D
+01:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64421)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64421)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+04:10 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+6 kmsPlatform: 3
+A
+D
+04:19 (Day 1)
+04:20 (Day 1)
+3
+ANVR
+ 	
+ANAND VIHAR
+12 kmsPlatform: 2
+A
+D
+04:26 (Day 1)
+04:27 (Day 1)
+4
+TKJ
+ 	
+TILAK BRIDGE
+22 kmsPlatform: 2
+A
+D
+04:34 (Day 1)
+04:35 (Day 1)
+5
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 2
+A
+D
+04:38 (Day 1)
+04:39 (Day 1)
+6
+NDLS
+ 	
+NEW DELHI
+25 kmsPlatform: 1
+A
+D
+04:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS GZB EMU (64422)
+NEW DELHI to GHAZIABAD	NDLS GZB EMU (64422)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 13
+A
+D
+Source (Day 1)
+00:10 (Day 1)
+2
+CSB
+ 	
+SHIVAJI BRIDGE
+1 kmsPlatform: 4
+A
+D
+00:14 (Day 1)
+00:14 (Day 1)
+3
+TKJ
+ 	
+TILAK BRIDGE
+3 kmsPlatform: 1
+A
+D
+00:19 (Day 1)
+00:19 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform:
+A
+D
+00:28 (Day 1)
+00:28 (Day 1)
+5
+SBB
+ 	
+SAHIBABAD
+19 kmsPlatform: 3
+A
+D
+00:38 (Day 1)
+00:38 (Day 1)
+6
+GZB
+ 	
+GHAZIABAD
+26 kmsPlatform: 1
+A
+D
+01:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64423)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64423)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+09:50 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+09:58 (Day 1)
+09:59 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 2
+A
+D
+10:04 (Day 1)
+10:05 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+10:07 (Day 1)
+10:08 (Day 1)
+5
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+10:15 (Day 1)
+10:16 (Day 1)
+6
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 1
+A
+D
+10:19 (Day 1)
+10:20 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 1
+A
+D
+10:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS GZB EMU (64424)
+NEW DELHI to GHAZIABAD	NDLS GZB EMU (64424)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 8
+A
+D
+Source (Day 1)
+09:10 (Day 1)
+2
+CSB
+ 	
+SHIVAJI BRIDGE
+1 kmsPlatform: 4
+A
+D
+09:14 (Day 1)
+09:15 (Day 1)
+3
+TKJ
+ 	
+TILAK BRIDGE
+3 kmsPlatform: 4
+A
+D
+09:18 (Day 1)
+09:19 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 2
+A
+D
+09:27 (Day 1)
+09:28 (Day 1)
+5
+CNJ
+ 	
+CHANDER NAGAR H
+15 kmsPlatform:
+A
+D
+09:30 (Day 1)
+09:31 (Day 1)
+6
+SBB
+ 	
+SAHIBABAD
+19 kmsPlatform: 1
+A
+D
+09:37 (Day 1)
+09:38 (Day 1)
+7
+GZB
+ 	
+GHAZIABAD
+26 kmsPlatform: 1
+A
+D
+09:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64425)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64425)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+12:40 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 1
+A
+D
+12:48 (Day 1)
+12:49 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 2
+A
+D
+12:54 (Day 1)
+12:55 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+12:57 (Day 1)
+12:58 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 1
+A
+D
+13:00 (Day 1)
+13:01 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+13:05 (Day 1)
+13:06 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+13:09 (Day 1)
+13:10 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 1
+A
+D
+13:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64427)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64427)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+15:10 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+6 kmsPlatform: 2
+A
+D
+15:19 (Day 1)
+15:20 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 2
+A
+D
+15:24 (Day 1)
+15:25 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+12 kmsPlatform: 2
+A
+D
+15:27 (Day 1)
+15:28 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 1
+A
+D
+15:31 (Day 1)
+15:32 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+22 kmsPlatform: 3
+A
+D
+15:39 (Day 1)
+15:40 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+15:43 (Day 1)
+15:44 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+25 kmsPlatform: 5
+A
+D
+16:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64429)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64429)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+16:30 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+16:39 (Day 1)
+16:40 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 2
+A
+D
+16:44 (Day 1)
+16:45 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 2
+A
+D
+16:47 (Day 1)
+16:48 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 2
+A
+D
+16:50 (Day 1)
+16:51 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+16:55 (Day 1)
+16:56 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+16:59 (Day 1)
+17:00 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 10
+A
+D
+17:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64431)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64431)
+Running Days: MON TUE WED THU FRI
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+16:40 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+16:48 (Day 1)
+16:48 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 1
+A
+D
+16:54 (Day 1)
+16:54 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform:
+A
+D
+16:57 (Day 1)
+16:57 (Day 1)
+5
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform:
+A
+D
+17:04 (Day 1)
+17:04 (Day 1)
+6
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+17:08 (Day 1)
+17:08 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 5
+A
+D
+17:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS GZB EMU (64432)
+NEW DELHI to GHAZIABAD	NDLS GZB EMU (64432)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 9
+A
+D
+Source (Day 1)
+13:50 (Day 1)
+2
+CSB
+ 	
+SHIVAJI BRIDGE
+1 kmsPlatform: 4
+A
+D
+13:53 (Day 1)
+13:54 (Day 1)
+3
+TKJ
+ 	
+TILAK BRIDGE
+3 kmsPlatform: 4
+A
+D
+13:57 (Day 1)
+13:58 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+14:04 (Day 1)
+14:05 (Day 1)
+5
+CNJ
+ 	
+CHANDER NAGAR H
+15 kmsPlatform: 1
+A
+D
+14:07 (Day 1)
+14:08 (Day 1)
+6
+SBB
+ 	
+SAHIBABAD
+19 kmsPlatform: 1
+A
+D
+14:13 (Day 1)
+14:14 (Day 1)
+7
+GZB
+ 	
+GHAZIABAD
+26 kmsPlatform: 5
+A
+D
+14:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64433)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64433)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+16:50 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+16:58 (Day 1)
+16:58 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform:
+A
+D
+17:04 (Day 1)
+17:04 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+17:07 (Day 1)
+17:07 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 2
+A
+D
+17:10 (Day 1)
+17:10 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+17:15 (Day 1)
+17:15 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+17:19 (Day 1)
+17:19 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 4
+A
+D
+17:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64437)
+GHAZIABAD to DELHI	GZB DLI EMU (64437)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+06:10 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+06:19 (Day 1)
+06:20 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 1
+A
+D
+06:24 (Day 1)
+06:25 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 2
+A
+D
+06:27 (Day 1)
+06:28 (Day 1)
+5
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 4
+A
+D
+06:33 (Day 1)
+06:34 (Day 1)
+6
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+06:37 (Day 1)
+06:38 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 11
+A
+D
+06:53 (Day 1)
+06:55 (Day 1)
+8
+DSB
+ 	
+SADAR BAZAR
+27 kmsPlatform:
+A
+D
+07:02 (Day 1)
+07:03 (Day 1)
+9
+DLI
+ 	
+DELHI
+29 kmsPlatform: 5
+A
+D
+07:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64439)
+GHAZIABAD to DELHI	GZB DLI EMU (64439)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+08:05 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 2
+A
+D
+08:14 (Day 1)
+08:14 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform:
+A
+D
+08:20 (Day 1)
+08:20 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 2
+A
+D
+08:23 (Day 1)
+08:23 (Day 1)
+5
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+08:31 (Day 1)
+08:31 (Day 1)
+6
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+08:34 (Day 1)
+08:35 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 2
+A
+D
+08:48 (Day 1)
+08:50 (Day 1)
+8
+DSB
+ 	
+SADAR BAZAR
+27 kmsPlatform: 1
+A
+D
+08:58 (Day 1)
+08:59 (Day 1)
+9
+DLI
+ 	
+DELHI
+29 kmsPlatform: 2
+A
+D
+09:15 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB NDLS EMU (64441)
+GHAZIABAD to NEW DELHI	GZB NDLS EMU (64441)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+17:20 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+17:28 (Day 1)
+17:28 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 1
+A
+D
+17:34 (Day 1)
+17:35 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+17:37 (Day 1)
+17:38 (Day 1)
+5
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+17:45 (Day 1)
+17:46 (Day 1)
+6
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform:
+A
+D
+17:49 (Day 1)
+17:50 (Day 1)
+7
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 11
+A
+D
+18:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64443)
+GHAZIABAD to DELHI	GZB DLI EMU (64443)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+18:30 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+18:38 (Day 1)
+18:38 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 1
+A
+D
+18:44 (Day 1)
+18:44 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 1
+A
+D
+18:47 (Day 1)
+18:47 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 1
+A
+D
+18:50 (Day 1)
+18:50 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+18:55 (Day 1)
+18:55 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 3
+A
+D
+18:59 (Day 1)
+18:59 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 9
+A
+D
+19:18 (Day 1)
+19:20 (Day 1)
+9
+DSB
+ 	
+SADAR BAZAR
+27 kmsPlatform: 3
+A
+D
+19:27 (Day 1)
+19:28 (Day 1)
+10
+DLI
+ 	
+DELHI
+29 kmsPlatform: 1
+A
+D
+19:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB DLI EMU (64445)
+GHAZIABAD to DELHI	GZB DLI EMU (64445)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+19:25 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+19:33 (Day 1)
+19:34 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+11 kmsPlatform: 2
+A
+D
+19:41 (Day 1)
+19:42 (Day 1)
+4
+DSA
+ 	
+DELHI SHAHDARA
+14 kmsPlatform: 4
+A
+D
+19:44 (Day 1)
+19:45 (Day 1)
+5
+DLI
+ 	
+DELHI
+20 kmsPlatform: 6
+A
+D
+20:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+DLI PNP EMU (64451)
+DELHI to PANIPAT JN	DLI PNP EMU (64451)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN13
+GN14
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+16:40 (Day 1)
+2
+SZM
+ 	
+SUBZI MANDI
+3 kmsPlatform: 1
+A
+D
+16:54 (Day 1)
+16:55 (Day 1)
+3
+DAZ
+ 	
+DELHI AZADPUR
+7 kmsPlatform: 2
+A
+D
+17:01 (Day 1)
+17:02 (Day 1)
+4
+ANDI
+ 	
+ADRSH NGR DELHI
+9 kmsPlatform: 2
+A
+D
+17:07 (Day 1)
+17:08 (Day 1)
+5
+BHD
+ 	
+BADLI
+14 kmsPlatform: 2
+A
+D
+17:13 (Day 1)
+17:14 (Day 1)
+6
+KHKN
+ 	
+KHERA KALAN
+17 kmsPlatform: 2
+A
+D
+17:18 (Day 1)
+17:19 (Day 1)
+7
+HUK
+ 	
+HOLAMBI KALAN
+21 kmsPlatform: 2
+A
+D
+17:23 (Day 1)
+17:24 (Day 1)
+8
+NUR
+ 	
+NARELA
+26 kmsPlatform: 2
+A
+D
+17:30 (Day 1)
+17:31 (Day 1)
+9
+RDDE
+ 	
+RATHDHANA
+33 kmsPlatform: 1
+A
+D
+17:37 (Day 1)
+17:38 (Day 1)
+10
+HNN
+ 	
+HARSANA KALAN
+38 kmsPlatform: 2
+A
+D
+17:42 (Day 1)
+17:43 (Day 1)
+11
+SNP
+ 	
+SONIPAT JN
+43 kmsPlatform: 2
+A
+D
+17:51 (Day 1)
+17:52 (Day 1)
+12
+SLKN
+ 	
+SANDAL KALAN
+52 kmsPlatform: 2
+A
+D
+18:00 (Day 1)
+18:01 (Day 1)
+13
+RUG
+ 	
+RAJLU GARHI
+55 kmsPlatform: 2
+A
+D
+18:04 (Day 1)
+18:05 (Day 1)
+14
+GNU
+ 	
+GANAUR
+59 kmsPlatform: 1
+A
+D
+18:10 (Day 1)
+18:11 (Day 1)
+15
+BDMJ
+ 	
+BHODWAL MAJRI
+65 kmsPlatform: 2
+A
+D
+18:15 (Day 1)
+18:16 (Day 1)
+16
+SMK
+ 	
+SAMALKHA
+71 kmsPlatform: 2
+A
+D
+18:23 (Day 1)
+18:24 (Day 1)
+17
+DWNA
+ 	
+DIWANA
+80 kmsPlatform: 2
+A
+D
+18:32 (Day 1)
+18:33 (Day 1)
+18
+PNP
+ 	
+PANIPAT JN
+88 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+KKDE DLI EMU (64452)
+KURUKSHETRA JN to DELHI	KKDE DLI EMU (64452)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN13
+GN14
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+05:55 (Day 1)
+2
+AMIN
+ 	
+AMIN
+9 kmsPlatform: 1
+A
+D
+06:02 (Day 1)
+06:03 (Day 1)
+3
+NLKR
+ 	
+NILOKHERI
+17 kmsPlatform: 1
+A
+D
+06:11 (Day 1)
+06:12 (Day 1)
+4
+TRR
+ 	
+TARAORI
+21 kmsPlatform: 2
+A
+D
+06:17 (Day 1)
+06:18 (Day 1)
+5
+BZK
+ 	
+BHAINI KHURD
+26 kmsPlatform: 1
+A
+D
+06:24 (Day 1)
+06:25 (Day 1)
+6
+KUN
+ 	
+KARNAL
+33 kmsPlatform: 1
+A
+D
+06:31 (Day 1)
+06:33 (Day 1)
+7
+BZJT
+ 	
+BAZIDA JATAN
+43 kmsPlatform: 1
+A
+D
+06:42 (Day 1)
+06:43 (Day 1)
+8
+GRA
+ 	
+GHARAUNDA
+51 kmsPlatform: 1
+A
+D
+06:50 (Day 1)
+06:51 (Day 1)
+9
+KFU
+ 	
+KOHAND
+56 kmsPlatform: 1
+A
+D
+06:57 (Day 1)
+06:58 (Day 1)
+10
+BBDE
+ 	
+BABARPUR
+61 kmsPlatform: 2
+A
+D
+07:04 (Day 1)
+07:05 (Day 1)
+11
+PNP
+ 	
+PANIPAT JN
+67 kmsPlatform: 2
+A
+D
+07:10 (Day 1)
+07:12 (Day 1)
+12
+DWNA
+ 	
+DIWANA
+76 kmsPlatform: 1
+A
+D
+07:20 (Day 1)
+07:21 (Day 1)
+13
+SMK
+ 	
+SAMALKHA
+84 kmsPlatform: 1
+A
+D
+07:29 (Day 1)
+07:30 (Day 1)
+14
+BDMJ
+ 	
+BHODWAL MAJRI
+91 kmsPlatform: 1
+A
+D
+07:36 (Day 1)
+07:37 (Day 1)
+15
+GNU
+ 	
+GANAUR
+97 kmsPlatform: 1
+A
+D
+07:43 (Day 1)
+07:44 (Day 1)
+16
+RUG
+ 	
+RAJLU GARHI
+101 kmsPlatform: 1
+A
+D
+07:49 (Day 1)
+07:50 (Day 1)
+17
+SLKN
+ 	
+SANDAL KALAN
+104 kmsPlatform: 1
+A
+D
+07:54 (Day 1)
+07:55 (Day 1)
+18
+SNP
+ 	
+SONIPAT JN
+113 kmsPlatform: 1
+A
+D
+08:02 (Day 1)
+08:04 (Day 1)
+19
+HNN
+ 	
+HARSANA KALAN
+118 kmsPlatform: 1
+A
+D
+08:11 (Day 1)
+08:12 (Day 1)
+20
+RDDE
+ 	
+RATHDHANA
+123 kmsPlatform: 1
+A
+D
+08:18 (Day 1)
+08:19 (Day 1)
+21
+NUR
+ 	
+NARELA
+130 kmsPlatform: 1
+A
+D
+08:26 (Day 1)
+08:27 (Day 1)
+22
+HUK
+ 	
+HOLAMBI KALAN
+135 kmsPlatform: 1
+A
+D
+08:33 (Day 1)
+08:34 (Day 1)
+23
+KHKN
+ 	
+KHERA KALAN
+139 kmsPlatform: 1
+A
+D
+08:38 (Day 1)
+08:39 (Day 1)
+24
+BHD
+ 	
+BADLI
+142 kmsPlatform: 1
+A
+D
+08:43 (Day 1)
+08:44 (Day 1)
+25
+ANDI
+ 	
+ADRSH NGR DELHI
+147 kmsPlatform: 1
+A
+D
+08:49 (Day 1)
+08:50 (Day 1)
+26
+DAZ
+ 	
+DELHI AZADPUR
+149 kmsPlatform: 1
+A
+D
+08:54 (Day 1)
+08:55 (Day 1)
+27
+SZM
+ 	
+SUBZI MANDI
+153 kmsPlatform: 2
+A
+D
+09:01 (Day 1)
+09:02 (Day 1)
+28
+DLI
+ 	
+DELHI
+156 kmsPlatform: 1
+A
+D
+09:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+DLI PNP EMU (64453)
+DELHI to PANIPAT JN	DLI PNP EMU (64453)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+17:35 (Day 1)
+2
+SZM
+ 	
+SUBZI MANDI
+3 kmsPlatform: 1
+A
+D
+17:48 (Day 1)
+17:49 (Day 1)
+3
+DAZ
+ 	
+DELHI AZADPUR
+7 kmsPlatform: 2
+A
+D
+17:55 (Day 1)
+17:56 (Day 1)
+4
+ANDI
+ 	
+ADRSH NGR DELHI
+9 kmsPlatform: 2
+A
+D
+18:01 (Day 1)
+18:02 (Day 1)
+5
+BHD
+ 	
+BADLI
+14 kmsPlatform: 2
+A
+D
+18:07 (Day 1)
+18:08 (Day 1)
+6
+KHKN
+ 	
+KHERA KALAN
+17 kmsPlatform: 2
+A
+D
+18:12 (Day 1)
+18:13 (Day 1)
+7
+HUK
+ 	
+HOLAMBI KALAN
+21 kmsPlatform: 2
+A
+D
+18:17 (Day 1)
+18:18 (Day 1)
+8
+NUR
+ 	
+NARELA
+26 kmsPlatform: 2
+A
+D
+18:24 (Day 1)
+18:25 (Day 1)
+9
+RDDE
+ 	
+RATHDHANA
+33 kmsPlatform: 2
+A
+D
+18:32 (Day 1)
+18:33 (Day 1)
+10
+HNN
+ 	
+HARSANA KALAN
+38 kmsPlatform: 2
+A
+D
+18:39 (Day 1)
+18:40 (Day 1)
+11
+SNP
+ 	
+SONIPAT JN
+43 kmsPlatform: 2
+A
+D
+18:46 (Day 1)
+18:47 (Day 1)
+12
+SLKN
+ 	
+SANDAL KALAN
+52 kmsPlatform: 1
+A
+D
+18:55 (Day 1)
+18:56 (Day 1)
+13
+RUG
+ 	
+RAJLU GARHI
+55 kmsPlatform: 2
+A
+D
+19:00 (Day 1)
+19:01 (Day 1)
+14
+GNU
+ 	
+GANAUR
+59 kmsPlatform: 2
+A
+D
+19:06 (Day 1)
+19:07 (Day 1)
+15
+BDMJ
+ 	
+BHODWAL MAJRI
+65 kmsPlatform: 2
+A
+D
+19:13 (Day 1)
+19:14 (Day 1)
+16
+SMK
+ 	
+SAMALKHA
+71 kmsPlatform: 2
+A
+D
+19:20 (Day 1)
+19:21 (Day 1)
+17
+DWNA
+ 	
+DIWANA
+80 kmsPlatform: 2
+A
+D
+19:29 (Day 1)
+19:30 (Day 1)
+18
+PNP
+ 	
+PANIPAT JN
+88 kmsPlatform: 1
+A
+D
+19:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+KKDE DLI MEMU (64454)
+KURUKSHETRA JN to DELHI	KKDE DLI MEMU (64454)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+12:50 (Day 1)
+2
+AMIN
+ 	
+AMIN
+9 kmsPlatform: 1
+A
+D
+12:56 (Day 1)
+12:57 (Day 1)
+3
+NLKR
+ 	
+NILOKHERI
+17 kmsPlatform: 1
+A
+D
+13:04 (Day 1)
+13:05 (Day 1)
+4
+TRR
+ 	
+TARAORI
+21 kmsPlatform: 2
+A
+D
+13:10 (Day 1)
+13:11 (Day 1)
+5
+BZK
+ 	
+BHAINI KHURD
+26 kmsPlatform: 1
+A
+D
+13:15 (Day 1)
+13:16 (Day 1)
+6
+KUN
+ 	
+KARNAL
+33 kmsPlatform: 1
+A
+D
+13:21 (Day 1)
+13:22 (Day 1)
+7
+BZJT
+ 	
+BAZIDA JATAN
+43 kmsPlatform: 1
+A
+D
+13:30 (Day 1)
+13:31 (Day 1)
+8
+GRA
+ 	
+GHARAUNDA
+51 kmsPlatform: 1
+A
+D
+13:37 (Day 1)
+13:38 (Day 1)
+9
+KFU
+ 	
+KOHAND
+56 kmsPlatform: 2
+A
+D
+13:42 (Day 1)
+13:43 (Day 1)
+10
+BBDE
+ 	
+BABARPUR
+61 kmsPlatform: 1
+A
+D
+13:48 (Day 1)
+13:49 (Day 1)
+11
+PNP
+ 	
+PANIPAT JN
+67 kmsPlatform: 2
+A
+D
+13:55 (Day 1)
+13:56 (Day 1)
+12
+DWNA
+ 	
+DIWANA
+76 kmsPlatform: 1
+A
+D
+14:01 (Day 1)
+14:02 (Day 1)
+13
+SMK
+ 	
+SAMALKHA
+84 kmsPlatform: 1
+A
+D
+14:07 (Day 1)
+14:08 (Day 1)
+14
+BDMJ
+ 	
+BHODWAL MAJRI
+91 kmsPlatform: 1
+A
+D
+14:16 (Day 1)
+14:17 (Day 1)
+15
+GNU
+ 	
+GANAUR
+97 kmsPlatform: 1
+A
+D
+14:22 (Day 1)
+14:23 (Day 1)
+16
+RUG
+ 	
+RAJLU GARHI
+101 kmsPlatform: 1
+A
+D
+14:30 (Day 1)
+14:31 (Day 1)
+17
+SLKN
+ 	
+SANDAL KALAN
+104 kmsPlatform: 1
+A
+D
+14:36 (Day 1)
+14:37 (Day 1)
+18
+SNP
+ 	
+SONIPAT JN
+113 kmsPlatform: 1
+A
+D
+14:50 (Day 1)
+14:51 (Day 1)
+19
+HNN
+ 	
+HARSANA KALAN
+118 kmsPlatform: 1
+A
+D
+14:55 (Day 1)
+14:56 (Day 1)
+20
+RDDE
+ 	
+RATHDHANA
+123 kmsPlatform: 1
+A
+D
+15:01 (Day 1)
+15:02 (Day 1)
+21
+NUR
+ 	
+NARELA
+130 kmsPlatform: 1
+A
+D
+15:08 (Day 1)
+15:09 (Day 1)
+22
+HUK
+ 	
+HOLAMBI KALAN
+135 kmsPlatform: 1
+A
+D
+15:14 (Day 1)
+15:15 (Day 1)
+23
+KHKN
+ 	
+KHERA KALAN
+139 kmsPlatform: 1
+A
+D
+15:18 (Day 1)
+15:19 (Day 1)
+24
+BHD
+ 	
+BADLI
+142 kmsPlatform: 1
+A
+D
+15:24 (Day 1)
+15:25 (Day 1)
+25
+ANDI
+ 	
+ADRSH NGR DELHI
+147 kmsPlatform: 1
+A
+D
+15:29 (Day 1)
+15:30 (Day 1)
+26
+DAZ
+ 	
+DELHI AZADPUR
+149 kmsPlatform: 1
+A
+D
+15:33 (Day 1)
+15:34 (Day 1)
+27
+SZM
+ 	
+SUBZI MANDI
+153 kmsPlatform: 2
+A
+D
+15:44 (Day 1)
+15:45 (Day 1)
+28
+DLI
+ 	
+DELHI
+156 kmsPlatform: 3
+A
+D
+16:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NZM KKDE MEMU (64461)
+H NIZAMUDDIN to KURUKSHETRA JN	NZM KKDE MEMU (64461)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NZM
+ 	
+H NIZAMUDDIN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+18:10 (Day 1)
+2
+TKJ
+ 	
+TILAK BRIDGE
+5 kmsPlatform: 3
+A
+D
+18:15 (Day 1)
+18:16 (Day 1)
+3
+CSB
+ 	
+SHIVAJI BRIDGE
+6 kmsPlatform: 3
+A
+D
+18:21 (Day 1)
+18:22 (Day 1)
+4
+NDLS
+ 	
+NEW DELHI
+7 kmsPlatform: 10
+A
+D
+18:33 (Day 1)
+18:35 (Day 1)
+5
+DSB
+ 	
+SADAR BAZAR
+9 kmsPlatform: 3
+A
+D
+18:43 (Day 1)
+18:44 (Day 1)
+6
+SZM
+ 	
+SUBZI MANDI
+11 kmsPlatform: 1
+A
+D
+18:52 (Day 1)
+18:53 (Day 1)
+7
+DAZ
+ 	
+DELHI AZADPUR
+16 kmsPlatform: 2
+A
+D
+18:59 (Day 1)
+19:00 (Day 1)
+8
+ANDI
+ 	
+ADRSH NGR DELHI
+17 kmsPlatform: 2
+A
+D
+19:05 (Day 1)
+19:06 (Day 1)
+9
+BHD
+ 	
+BADLI
+22 kmsPlatform: 2
+A
+D
+19:11 (Day 1)
+19:12 (Day 1)
+10
+KHKN
+ 	
+KHERA KALAN
+25 kmsPlatform: 2
+A
+D
+19:16 (Day 1)
+19:17 (Day 1)
+11
+HUK
+ 	
+HOLAMBI KALAN
+29 kmsPlatform: 2
+A
+D
+19:21 (Day 1)
+19:22 (Day 1)
+12
+NUR
+ 	
+NARELA
+34 kmsPlatform: 2
+A
+D
+19:28 (Day 1)
+19:29 (Day 1)
+13
+RDDE
+ 	
+RATHDHANA
+41 kmsPlatform: 2
+A
+D
+19:36 (Day 1)
+19:37 (Day 1)
+14
+HNN
+ 	
+HARSANA KALAN
+46 kmsPlatform: 1
+A
+D
+19:41 (Day 1)
+19:42 (Day 1)
+15
+SNP
+ 	
+SONIPAT JN
+52 kmsPlatform: 2
+A
+D
+19:51 (Day 1)
+19:52 (Day 1)
+16
+SLKN
+ 	
+SANDAL KALAN
+60 kmsPlatform: 1
+A
+D
+20:00 (Day 1)
+20:01 (Day 1)
+17
+RUG
+ 	
+RAJLU GARHI
+63 kmsPlatform: 1
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+18
+GNU
+ 	
+GANAUR
+68 kmsPlatform: 1
+A
+D
+20:11 (Day 1)
+20:12 (Day 1)
+19
+BDMJ
+ 	
+BHODWAL MAJRI
+73 kmsPlatform: 2
+A
+D
+20:18 (Day 1)
+20:19 (Day 1)
+20
+SMK
+ 	
+SAMALKHA
+80 kmsPlatform: 2
+A
+D
+20:25 (Day 1)
+20:26 (Day 1)
+21
+DWNA
+ 	
+DIWANA
+88 kmsPlatform: 2
+A
+D
+20:36 (Day 1)
+20:37 (Day 1)
+22
+PNP
+ 	
+PANIPAT JN
+97 kmsPlatform: 3
+A
+D
+20:55 (Day 1)
+20:56 (Day 1)
+23
+BBDE
+ 	
+BABARPUR
+103 kmsPlatform: 2
+A
+D
+21:02 (Day 1)
+21:03 (Day 1)
+24
+KFU
+ 	
+KOHAND
+108 kmsPlatform:
+A
+D
+21:09 (Day 1)
+21:10 (Day 1)
+25
+GRA
+ 	
+GHARAUNDA
+113 kmsPlatform: 2
+A
+D
+21:16 (Day 1)
+21:17 (Day 1)
+26
+BZJT
+ 	
+BAZIDA JATAN
+121 kmsPlatform: 2
+A
+D
+21:24 (Day 1)
+21:25 (Day 1)
+27
+KUN
+ 	
+KARNAL
+131 kmsPlatform: 2
+A
+D
+21:33 (Day 1)
+21:34 (Day 1)
+28
+BZK
+ 	
+BHAINI KHURD
+138 kmsPlatform: 1
+A
+D
+21:42 (Day 1)
+21:43 (Day 1)
+29
+TRR
+ 	
+TARAORI
+143 kmsPlatform: 1
+A
+D
+21:49 (Day 1)
+21:50 (Day 1)
+30
+NLKR
+ 	
+NILOKHERI
+147 kmsPlatform: 1
+A
+D
+21:55 (Day 1)
+21:56 (Day 1)
+31
+AMIN
+ 	
+AMIN
+156 kmsPlatform: 2
+A
+D
+22:04 (Day 1)
+22:05 (Day 1)
+32
+KKDE
+ 	
+KURUKSHETRA JN
+164 kmsPlatform: 1
+A
+D
+22:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+KKDE NZM MEMU (64462)
+KURUKSHETRA JN to H NIZAMUDDIN	KKDE NZM MEMU (64462)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+05:35 (Day 1)
+2
+AMIN
+ 	
+AMIN
+9 kmsPlatform: 1
+A
+D
+05:42 (Day 1)
+05:43 (Day 1)
+3
+NLKR
+ 	
+NILOKHERI
+17 kmsPlatform: 1
+A
+D
+05:50 (Day 1)
+05:51 (Day 1)
+4
+TRR
+ 	
+TARAORI
+21 kmsPlatform: 2
+A
+D
+05:56 (Day 1)
+05:57 (Day 1)
+5
+BZK
+ 	
+BHAINI KHURD
+26 kmsPlatform: 1
+A
+D
+06:02 (Day 1)
+06:03 (Day 1)
+6
+KUN
+ 	
+KARNAL
+33 kmsPlatform: 1
+A
+D
+06:09 (Day 1)
+06:10 (Day 1)
+7
+BZJT
+ 	
+BAZIDA JATAN
+43 kmsPlatform: 1
+A
+D
+06:19 (Day 1)
+06:20 (Day 1)
+8
+GRA
+ 	
+GHARAUNDA
+51 kmsPlatform: 1
+A
+D
+06:27 (Day 1)
+06:28 (Day 1)
+9
+KFU
+ 	
+KOHAND
+56 kmsPlatform: 1
+A
+D
+06:33 (Day 1)
+06:34 (Day 1)
+10
+BBDE
+ 	
+BABARPUR
+61 kmsPlatform: 1
+A
+D
+06:39 (Day 1)
+06:40 (Day 1)
+11
+PNP
+ 	
+PANIPAT JN
+67 kmsPlatform: 2
+A
+D
+06:50 (Day 1)
+06:52 (Day 1)
+12
+DWNA
+ 	
+DIWANA
+76 kmsPlatform: 1
+A
+D
+07:01 (Day 1)
+07:02 (Day 1)
+13
+SMK
+ 	
+SAMALKHA
+84 kmsPlatform: 1
+A
+D
+07:10 (Day 1)
+07:11 (Day 1)
+14
+BDMJ
+ 	
+BHODWAL MAJRI
+91 kmsPlatform: 1
+A
+D
+07:17 (Day 1)
+07:18 (Day 1)
+15
+GNU
+ 	
+GANAUR
+97 kmsPlatform: 1
+A
+D
+07:24 (Day 1)
+07:25 (Day 1)
+16
+RUG
+ 	
+RAJLU GARHI
+101 kmsPlatform: 1
+A
+D
+07:30 (Day 1)
+07:31 (Day 1)
+17
+SLKN
+ 	
+SANDAL KALAN
+104 kmsPlatform: 1
+A
+D
+07:35 (Day 1)
+07:36 (Day 1)
+18
+SNP
+ 	
+SONIPAT JN
+113 kmsPlatform: 1
+A
+D
+07:43 (Day 1)
+07:44 (Day 1)
+19
+HNN
+ 	
+HARSANA KALAN
+118 kmsPlatform: 1
+A
+D
+07:51 (Day 1)
+07:52 (Day 1)
+20
+RDDE
+ 	
+RATHDHANA
+123 kmsPlatform: 1
+A
+D
+07:57 (Day 1)
+07:58 (Day 1)
+21
+NUR
+ 	
+NARELA
+130 kmsPlatform: 1
+A
+D
+08:04 (Day 1)
+08:05 (Day 1)
+22
+HUK
+ 	
+HOLAMBI KALAN
+135 kmsPlatform: 1
+A
+D
+08:10 (Day 1)
+08:11 (Day 1)
+23
+KHKN
+ 	
+KHERA KALAN
+139 kmsPlatform: 1
+A
+D
+08:16 (Day 1)
+08:17 (Day 1)
+24
+BHD
+ 	
+BADLI
+142 kmsPlatform: 1
+A
+D
+08:22 (Day 1)
+08:23 (Day 1)
+25
+ANDI
+ 	
+ADRSH NGR DELHI
+147 kmsPlatform: 1
+A
+D
+08:28 (Day 1)
+08:29 (Day 1)
+26
+DAZ
+ 	
+DELHI AZADPUR
+149 kmsPlatform: 1
+A
+D
+08:34 (Day 1)
+08:35 (Day 1)
+27
+SZM
+ 	
+SUBZI MANDI
+153 kmsPlatform: 2
+A
+D
+08:41 (Day 1)
+08:42 (Day 1)
+28
+DSB
+ 	
+SADAR BAZAR
+155 kmsPlatform: 1
+A
+D
+08:54 (Day 1)
+08:55 (Day 1)
+29
+NDLS
+ 	
+NEW DELHI
+157 kmsPlatform: 1
+A
+D
+09:12 (Day 1)
+09:14 (Day 1)
+30
+CSB
+ 	
+SHIVAJI BRIDGE
+158 kmsPlatform: 2
+A
+D
+09:19 (Day 1)
+09:20 (Day 1)
+31
+TKJ
+ 	
+TILAK BRIDGE
+159 kmsPlatform: 2
+A
+D
+09:28 (Day 1)
+09:29 (Day 1)
+32
+NZM
+ 	
+H NIZAMUDDIN
+164 kmsPlatform: 1
+A
+D
+09:52 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS KKDE MEMU (64463)
+NEW DELHI to KURUKSHETRA JN	NDLS KKDE MEMU (64463)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 9
+A
+D
+Source (Day 1)
+01:20 (Day 1)
+2
+SZM
+ 	
+SUBZI MANDI
+4 kmsPlatform: 1
+A
+D
+01:36 (Day 1)
+01:38 (Day 1)
+3
+ANDI
+ 	
+ADRSH NGR DELHI
+10 kmsPlatform: 1
+A
+D
+01:46 (Day 1)
+01:47 (Day 1)
+4
+BHD
+ 	
+BADLI
+15 kmsPlatform: 1
+A
+D
+01:52 (Day 1)
+01:53 (Day 1)
+5
+HUK
+ 	
+HOLAMBI KALAN
+22 kmsPlatform: 1
+A
+D
+02:00 (Day 1)
+02:01 (Day 1)
+6
+NUR
+ 	
+NARELA
+27 kmsPlatform: 2
+A
+D
+02:07 (Day 1)
+02:08 (Day 1)
+7
+RDDE
+ 	
+RATHDHANA
+34 kmsPlatform: 2
+A
+D
+02:15 (Day 1)
+02:16 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+44 kmsPlatform: 1
+A
+D
+02:28 (Day 1)
+02:30 (Day 1)
+9
+SLKN
+ 	
+SANDAL KALAN
+53 kmsPlatform: 2
+A
+D
+02:39 (Day 1)
+02:40 (Day 1)
+10
+GNU
+ 	
+GANAUR
+60 kmsPlatform: 2
+A
+D
+02:47 (Day 1)
+02:48 (Day 1)
+11
+SMK
+ 	
+SAMALKHA
+72 kmsPlatform: 2
+A
+D
+02:57 (Day 1)
+02:58 (Day 1)
+12
+DWNA
+ 	
+DIWANA
+81 kmsPlatform: 2
+A
+D
+03:06 (Day 1)
+03:07 (Day 1)
+13
+PNP
+ 	
+PANIPAT JN
+89 kmsPlatform: 2
+A
+D
+03:19 (Day 1)
+03:21 (Day 1)
+14
+GRA
+ 	
+GHARAUNDA
+106 kmsPlatform: 2
+A
+D
+03:34 (Day 1)
+03:35 (Day 1)
+15
+KUN
+ 	
+KARNAL
+124 kmsPlatform: 1
+A
+D
+03:48 (Day 1)
+03:49 (Day 1)
+16
+TRR
+ 	
+TARAORI
+136 kmsPlatform: 1
+A
+D
+03:59 (Day 1)
+04:00 (Day 1)
+17
+NLKR
+ 	
+NILOKHERI
+140 kmsPlatform: 2
+A
+D
+04:05 (Day 1)
+04:06 (Day 1)
+18
+KKDE
+ 	
+KURUKSHETRA JN
+157 kmsPlatform: 1
+A
+D
+04:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP NDLS MEMU (64464)
+PANIPAT JN to NEW DELHI	PNP NDLS MEMU (64464)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+04:55 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform:
+A
+D
+05:01 (Day 1)
+05:02 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 1
+A
+D
+05:09 (Day 1)
+05:10 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+05:15 (Day 1)
+05:16 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform: 1
+A
+D
+05:21 (Day 1)
+05:22 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform: 1
+A
+D
+05:26 (Day 1)
+05:27 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform: 1
+A
+D
+05:30 (Day 1)
+05:31 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+05:38 (Day 1)
+05:39 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform: 1
+A
+D
+05:43 (Day 1)
+05:44 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform: 1
+A
+D
+05:48 (Day 1)
+05:49 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+05:56 (Day 1)
+05:57 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+06:10 (Day 1)
+06:11 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+06:13 (Day 1)
+06:14 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+06:17 (Day 1)
+06:18 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+06:29 (Day 1)
+06:30 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+06:34 (Day 1)
+06:35 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 2
+A
+D
+06:42 (Day 1)
+06:43 (Day 1)
+18
+DSB
+ 	
+SADAR BAZAR
+88 kmsPlatform: 2
+A
+D
+06:53 (Day 1)
+06:54 (Day 1)
+19
+NDLS
+ 	
+NEW DELHI
+89 kmsPlatform: 11
+A
+D
+07:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS KKDE MEMU (64465)
+NEW DELHI to KURUKSHETRA JN	NDLS KKDE MEMU (64465)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 11
+A
+D
+Source (Day 1)
+07:55 (Day 1)
+2
+DSB
+ 	
+SADAR BAZAR
+2 kmsPlatform: 1
+A
+D
+08:02 (Day 1)
+08:03 (Day 1)
+3
+SZM
+ 	
+SUBZI MANDI
+4 kmsPlatform: 1
+A
+D
+08:11 (Day 1)
+08:12 (Day 1)
+4
+DAZ
+ 	
+DELHI AZADPUR
+8 kmsPlatform: 2
+A
+D
+08:15 (Day 1)
+08:16 (Day 1)
+5
+ANDI
+ 	
+ADRSH NGR DELHI
+10 kmsPlatform: 2
+A
+D
+08:23 (Day 1)
+08:24 (Day 1)
+6
+BHD
+ 	
+BADLI
+15 kmsPlatform: 2
+A
+D
+08:29 (Day 1)
+08:30 (Day 1)
+7
+KHKN
+ 	
+KHERA KALAN
+18 kmsPlatform: 2
+A
+D
+08:33 (Day 1)
+08:34 (Day 1)
+8
+HUK
+ 	
+HOLAMBI KALAN
+22 kmsPlatform: 2
+A
+D
+08:39 (Day 1)
+08:40 (Day 1)
+9
+NUR
+ 	
+NARELA
+27 kmsPlatform: 2
+A
+D
+08:45 (Day 1)
+08:46 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+34 kmsPlatform: 2
+A
+D
+08:51 (Day 1)
+08:52 (Day 1)
+11
+HNN
+ 	
+HARSANA KALAN
+39 kmsPlatform: 2
+A
+D
+08:55 (Day 1)
+08:56 (Day 1)
+12
+SNP
+ 	
+SONIPAT JN
+44 kmsPlatform: 2
+A
+D
+09:01 (Day 1)
+09:02 (Day 1)
+13
+SLKN
+ 	
+SANDAL KALAN
+53 kmsPlatform: 2
+A
+D
+09:09 (Day 1)
+09:10 (Day 1)
+14
+RUG
+ 	
+RAJLU GARHI
+56 kmsPlatform: 2
+A
+D
+09:14 (Day 1)
+09:15 (Day 1)
+15
+GNU
+ 	
+GANAUR
+60 kmsPlatform: 2
+A
+D
+09:20 (Day 1)
+09:21 (Day 1)
+16
+BDMJ
+ 	
+BHODWAL MAJRI
+66 kmsPlatform: 2
+A
+D
+09:27 (Day 1)
+09:28 (Day 1)
+17
+SMK
+ 	
+SAMALKHA
+72 kmsPlatform: 2
+A
+D
+09:35 (Day 1)
+09:36 (Day 1)
+18
+DWNA
+ 	
+DIWANA
+81 kmsPlatform: 2
+A
+D
+09:43 (Day 1)
+09:44 (Day 1)
+19
+PNP
+ 	
+PANIPAT JN
+89 kmsPlatform: 3
+A
+D
+10:01 (Day 1)
+10:03 (Day 1)
+20
+BBDE
+ 	
+BABARPUR
+96 kmsPlatform: 2
+A
+D
+10:10 (Day 1)
+10:11 (Day 1)
+21
+KFU
+ 	
+KOHAND
+101 kmsPlatform: 2
+A
+D
+10:16 (Day 1)
+10:17 (Day 1)
+22
+GRA
+ 	
+GHARAUNDA
+106 kmsPlatform: 2
+A
+D
+10:22 (Day 1)
+10:23 (Day 1)
+23
+BZJT
+ 	
+BAZIDA JATAN
+114 kmsPlatform: 2
+A
+D
+10:29 (Day 1)
+10:30 (Day 1)
+24
+KUN
+ 	
+KARNAL
+124 kmsPlatform: 2
+A
+D
+10:38 (Day 1)
+10:39 (Day 1)
+25
+BZK
+ 	
+BHAINI KHURD
+131 kmsPlatform: 1
+A
+D
+10:45 (Day 1)
+10:46 (Day 1)
+26
+TRR
+ 	
+TARAORI
+136 kmsPlatform: 1
+A
+D
+10:51 (Day 1)
+10:52 (Day 1)
+27
+NLKR
+ 	
+NILOKHERI
+140 kmsPlatform: 2
+A
+D
+10:58 (Day 1)
+10:59 (Day 1)
+28
+AMIN
+ 	
+AMIN
+148 kmsPlatform: 2
+A
+D
+11:06 (Day 1)
+11:07 (Day 1)
+29
+KKDE
+ 	
+KURUKSHETRA JN
+157 kmsPlatform: 2
+A
+D
+11:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP NDLS MEMU (64466)
+PANIPAT JN to NEW DELHI	PNP NDLS MEMU (64466)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+21:10 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform: 1
+A
+D
+21:17 (Day 1)
+21:18 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 2
+A
+D
+21:26 (Day 1)
+21:27 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+21:33 (Day 1)
+21:34 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform: 1
+A
+D
+21:40 (Day 1)
+21:41 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform: 2
+A
+D
+21:46 (Day 1)
+21:47 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform: 1
+A
+D
+21:51 (Day 1)
+21:52 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+22:00 (Day 1)
+22:01 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform: 1
+A
+D
+22:07 (Day 1)
+22:08 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform: 1
+A
+D
+22:13 (Day 1)
+22:14 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+22:20 (Day 1)
+22:21 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+22:26 (Day 1)
+22:27 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+22:32 (Day 1)
+22:33 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+22:38 (Day 1)
+22:39 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+22:44 (Day 1)
+22:45 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+22:49 (Day 1)
+22:50 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 2
+A
+D
+23:25 (Day 1)
+23:26 (Day 1)
+18
+DSB
+ 	
+SADAR BAZAR
+88 kmsPlatform: 1
+A
+D
+23:34 (Day 1)
+23:35 (Day 1)
+19
+NDLS
+ 	
+NEW DELHI
+89 kmsPlatform: 1
+A
+D
+23:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NDLS PNP LADIES EMU (64469)
+NEW DELHI to PANIPAT JN	NDLS PNP LADIES EMU (64469)
+Running Days: MON TUE WED THU FRI
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NDLS
+ 	
+NEW DELHI
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+17:50 (Day 1)
+2
+DSB
+ 	
+SADAR BAZAR
+2 kmsPlatform: 4
+A
+D
+17:57 (Day 1)
+17:58 (Day 1)
+3
+SZM
+ 	
+SUBZI MANDI
+4 kmsPlatform: 1
+A
+D
+18:06 (Day 1)
+18:07 (Day 1)
+4
+DAZ
+ 	
+DELHI AZADPUR
+8 kmsPlatform: 1
+A
+D
+18:13 (Day 1)
+18:14 (Day 1)
+5
+ANDI
+ 	
+ADRSH NGR DELHI
+10 kmsPlatform: 2
+A
+D
+18:18 (Day 1)
+18:19 (Day 1)
+6
+BHD
+ 	
+BADLI
+15 kmsPlatform: 2
+A
+D
+18:24 (Day 1)
+18:25 (Day 1)
+7
+KHKN
+ 	
+KHERA KALAN
+18 kmsPlatform: 2
+A
+D
+18:29 (Day 1)
+18:30 (Day 1)
+8
+HUK
+ 	
+HOLAMBI KALAN
+22 kmsPlatform: 1
+A
+D
+18:34 (Day 1)
+18:35 (Day 1)
+9
+NUR
+ 	
+NARELA
+27 kmsPlatform: 2
+A
+D
+18:41 (Day 1)
+18:42 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+34 kmsPlatform: 2
+A
+D
+18:49 (Day 1)
+18:50 (Day 1)
+11
+HNN
+ 	
+HARSANA KALAN
+39 kmsPlatform: 2
+A
+D
+18:56 (Day 1)
+18:57 (Day 1)
+12
+SNP
+ 	
+SONIPAT JN
+44 kmsPlatform: 2
+A
+D
+19:03 (Day 1)
+19:04 (Day 1)
+13
+SLKN
+ 	
+SANDAL KALAN
+53 kmsPlatform: 2
+A
+D
+19:12 (Day 1)
+19:13 (Day 1)
+14
+RUG
+ 	
+RAJLU GARHI
+56 kmsPlatform: 2
+A
+D
+19:17 (Day 1)
+19:18 (Day 1)
+15
+GNU
+ 	
+GANAUR
+60 kmsPlatform: 2
+A
+D
+19:23 (Day 1)
+19:24 (Day 1)
+16
+BDMJ
+ 	
+BHODWAL MAJRI
+66 kmsPlatform: 2
+A
+D
+19:30 (Day 1)
+19:31 (Day 1)
+17
+SMK
+ 	
+SAMALKHA
+72 kmsPlatform: 2
+A
+D
+19:37 (Day 1)
+19:38 (Day 1)
+18
+DWNA
+ 	
+DIWANA
+81 kmsPlatform:
+A
+D
+19:46 (Day 1)
+19:47 (Day 1)
+19
+PNP
+ 	
+PANIPAT JN
+89 kmsPlatform: 1
+A
+D
+20:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP NDLS LADIES EMU (64470)
+PANIPAT JN to NEW DELHI	PNP NDLS LADIES EMU (64470)
+Running Days: MON TUE WED THU FRI
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+06:40 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform: 2
+A
+D
+06:47 (Day 1)
+06:48 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 1
+A
+D
+06:56 (Day 1)
+06:57 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+07:04 (Day 1)
+07:05 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform:
+A
+D
+07:11 (Day 1)
+07:12 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform:
+A
+D
+07:17 (Day 1)
+07:18 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform:
+A
+D
+07:22 (Day 1)
+07:23 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+07:30 (Day 1)
+07:32 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform:
+A
+D
+07:39 (Day 1)
+07:40 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform:
+A
+D
+07:46 (Day 1)
+07:47 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+07:54 (Day 1)
+07:55 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+08:01 (Day 1)
+08:02 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+08:07 (Day 1)
+08:08 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+08:13 (Day 1)
+08:14 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+08:19 (Day 1)
+08:20 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+08:24 (Day 1)
+08:25 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 1
+A
+D
+08:31 (Day 1)
+08:32 (Day 1)
+18
+DSB
+ 	
+SADAR BAZAR
+88 kmsPlatform: 1
+A
+D
+08:40 (Day 1)
+08:41 (Day 1)
+19
+NDLS
+ 	
+NEW DELHI
+89 kmsPlatform: 3
+A
+D
+08:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+GZB PNP MEMU (64471)
+GHAZIABAD to PANIPAT JN	GZB PNP MEMU (64471)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+17:05 (Day 1)
+2
+SBB
+ 	
+SAHIBABAD
+7 kmsPlatform: 3
+A
+D
+17:14 (Day 1)
+17:15 (Day 1)
+3
+CNJ
+ 	
+CHANDER NAGAR H
+10 kmsPlatform: 1
+A
+D
+17:20 (Day 1)
+17:21 (Day 1)
+4
+ANVR
+ 	
+ANAND VIHAR
+13 kmsPlatform: 2
+A
+D
+17:24 (Day 1)
+17:25 (Day 1)
+5
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+16 kmsPlatform: 1
+A
+D
+17:29 (Day 1)
+17:30 (Day 1)
+6
+TKJ
+ 	
+TILAK BRIDGE
+23 kmsPlatform: 3
+A
+D
+17:37 (Day 1)
+17:38 (Day 1)
+7
+CSB
+ 	
+SHIVAJI BRIDGE
+24 kmsPlatform: 1
+A
+D
+17:42 (Day 1)
+17:43 (Day 1)
+8
+NDLS
+ 	
+NEW DELHI
+26 kmsPlatform: 10
+A
+D
+18:05 (Day 1)
+18:07 (Day 1)
+9
+DSB
+ 	
+SADAR BAZAR
+27 kmsPlatform: 1
+A
+D
+18:14 (Day 1)
+18:15 (Day 1)
+10
+SZM
+ 	
+SUBZI MANDI
+29 kmsPlatform: 1
+A
+D
+18:21 (Day 1)
+18:22 (Day 1)
+11
+DAZ
+ 	
+DELHI AZADPUR
+34 kmsPlatform: 1
+A
+D
+18:27 (Day 1)
+18:28 (Day 1)
+12
+ANDI
+ 	
+ADRSH NGR DELHI
+36 kmsPlatform: 2
+A
+D
+18:32 (Day 1)
+18:33 (Day 1)
+13
+BHD
+ 	
+BADLI
+40 kmsPlatform: 2
+A
+D
+18:38 (Day 1)
+18:39 (Day 1)
+14
+KHKN
+ 	
+KHERA KALAN
+44 kmsPlatform: 2
+A
+D
+18:44 (Day 1)
+18:45 (Day 1)
+15
+HUK
+ 	
+HOLAMBI KALAN
+47 kmsPlatform: 2
+A
+D
+18:50 (Day 1)
+18:51 (Day 1)
+16
+NUR
+ 	
+NARELA
+53 kmsPlatform: 2
+A
+D
+18:57 (Day 1)
+18:58 (Day 1)
+17
+RDDE
+ 	
+RATHDHANA
+59 kmsPlatform: 2
+A
+D
+19:05 (Day 1)
+19:06 (Day 1)
+18
+HNN
+ 	
+HARSANA KALAN
+65 kmsPlatform: 2
+A
+D
+19:12 (Day 1)
+19:13 (Day 1)
+19
+SNP
+ 	
+SONIPAT JN
+70 kmsPlatform: 2
+A
+D
+19:19 (Day 1)
+19:20 (Day 1)
+20
+SLKN
+ 	
+SANDAL KALAN
+78 kmsPlatform:
+A
+D
+19:28 (Day 1)
+19:29 (Day 1)
+21
+RUG
+ 	
+RAJLU GARHI
+81 kmsPlatform: 2
+A
+D
+19:33 (Day 1)
+19:34 (Day 1)
+22
+GNU
+ 	
+GANAUR
+86 kmsPlatform: 2
+A
+D
+19:39 (Day 1)
+19:40 (Day 1)
+23
+BDMJ
+ 	
+BHODWAL MAJRI
+91 kmsPlatform: 2
+A
+D
+19:46 (Day 1)
+19:47 (Day 1)
+24
+SMK
+ 	
+SAMALKHA
+98 kmsPlatform: 2
+A
+D
+19:53 (Day 1)
+19:54 (Day 1)
+25
+DWNA
+ 	
+DIWANA
+107 kmsPlatform: 2
+A
+D
+20:03 (Day 1)
+20:04 (Day 1)
+26
+PNP
+ 	
+PANIPAT JN
+115 kmsPlatform: 1
+A
+D
+20:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP GZB MEMU (64472)
+PANIPAT JN to GHAZIABAD	PNP GZB MEMU (64472)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+06:00 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform: 1
+A
+D
+06:07 (Day 1)
+06:08 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 1
+A
+D
+06:16 (Day 1)
+06:17 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+06:24 (Day 1)
+06:25 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform: 1
+A
+D
+06:31 (Day 1)
+06:32 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform: 1
+A
+D
+06:37 (Day 1)
+06:38 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform: 1
+A
+D
+06:42 (Day 1)
+06:43 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+06:50 (Day 1)
+06:52 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform: 1
+A
+D
+06:59 (Day 1)
+07:00 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform: 1
+A
+D
+07:06 (Day 1)
+07:07 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+07:14 (Day 1)
+07:15 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+07:21 (Day 1)
+07:22 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+07:27 (Day 1)
+07:28 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+07:33 (Day 1)
+07:34 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+07:39 (Day 1)
+07:40 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+07:44 (Day 1)
+07:45 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 2
+A
+D
+07:56 (Day 1)
+07:57 (Day 1)
+18
+DSB
+ 	
+SADAR BAZAR
+88 kmsPlatform: 2
+A
+D
+08:08 (Day 1)
+08:09 (Day 1)
+19
+NDLS
+ 	
+NEW DELHI
+89 kmsPlatform: 10
+A
+D
+08:16 (Day 1)
+08:18 (Day 1)
+20
+CSB
+ 	
+SHIVAJI BRIDGE
+91 kmsPlatform: 4
+A
+D
+08:23 (Day 1)
+08:24 (Day 1)
+21
+TKJ
+ 	
+TILAK BRIDGE
+92 kmsPlatform: 4
+A
+D
+08:27 (Day 1)
+08:28 (Day 1)
+22
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+99 kmsPlatform: 2
+A
+D
+08:38 (Day 1)
+08:39 (Day 1)
+23
+ANVR
+ 	
+ANAND VIHAR
+102 kmsPlatform: 2
+A
+D
+08:42 (Day 1)
+08:43 (Day 1)
+24
+CNJ
+ 	
+CHANDER NAGAR H
+104 kmsPlatform: 1
+A
+D
+08:45 (Day 1)
+08:46 (Day 1)
+25
+SBB
+ 	
+SAHIBABAD
+108 kmsPlatform: 1
+A
+D
+08:53 (Day 1)
+08:54 (Day 1)
+26
+GZB
+ 	
+GHAZIABAD
+115 kmsPlatform: 1
+A
+D
+09:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP UMB MEMU (64481)
+PANIPAT JN to AMBALA CANT JN	PNP UMB MEMU (64481)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+20:00 (Day 1)
+2
+BBDE
+ 	
+BABARPUR
+6 kmsPlatform: 1
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+3
+KFU
+ 	
+KOHAND
+12 kmsPlatform:
+A
+D
+20:12 (Day 1)
+20:13 (Day 1)
+4
+GRA
+ 	
+GHARAUNDA
+17 kmsPlatform: 2
+A
+D
+20:19 (Day 1)
+20:20 (Day 1)
+5
+BZJT
+ 	
+BAZIDA JATAN
+25 kmsPlatform: 1
+A
+D
+20:27 (Day 1)
+20:28 (Day 1)
+6
+KUN
+ 	
+KARNAL
+34 kmsPlatform: 2
+A
+D
+20:39 (Day 1)
+20:40 (Day 1)
+7
+BZK
+ 	
+BHAINI KHURD
+41 kmsPlatform:
+A
+D
+20:47 (Day 1)
+20:48 (Day 1)
+8
+TRR
+ 	
+TARAORI
+46 kmsPlatform: 2
+A
+D
+20:59 (Day 1)
+21:00 (Day 1)
+9
+NLKR
+ 	
+NILOKHERI
+50 kmsPlatform: 2
+A
+D
+21:04 (Day 1)
+21:05 (Day 1)
+10
+AMIN
+ 	
+AMIN
+59 kmsPlatform:
+A
+D
+21:13 (Day 1)
+21:14 (Day 1)
+11
+KKDE
+ 	
+KURUKSHETRA JN
+67 kmsPlatform: 2
+A
+D
+21:32 (Day 1)
+21:33 (Day 1)
+12
+DHKR
+ 	
+DHODA KHEDI
+73 kmsPlatform:
+A
+D
+21:39 (Day 1)
+21:40 (Day 1)
+13
+DPP
+ 	
+DHIRPUR
+78 kmsPlatform: 2
+A
+D
+21:46 (Day 1)
+21:47 (Day 1)
+14
+DHMZ
+ 	
+DHOLA MAZRA
+84 kmsPlatform:
+A
+D
+21:53 (Day 1)
+21:54 (Day 1)
+15
+SHDM
+ 	
+SHAHBAD MARKNDA
+89 kmsPlatform: 2
+A
+D
+22:00 (Day 1)
+22:01 (Day 1)
+16
+MOY
+ 	
+MOHRI
+100 kmsPlatform:
+A
+D
+22:10 (Day 1)
+22:11 (Day 1)
+17
+UMB
+ 	
+AMBALA CANT JN
+109 kmsPlatform: 1
+A
+D
+22:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+UMB KKDE MEMU (64482)
+AMBALA CANT JN to KURUKSHETRA JN	UMB KKDE MEMU (64482)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN13
+GN14
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+04:45 (Day 1)
+2
+MOY
+ 	
+MOHRI
+9 kmsPlatform: 1
+A
+D
+04:55 (Day 1)
+04:56 (Day 1)
+3
+SHDM
+ 	
+SHAHBAD MARKNDA
+19 kmsPlatform: 1
+A
+D
+05:05 (Day 1)
+05:06 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+25 kmsPlatform: 1
+A
+D
+05:12 (Day 1)
+05:13 (Day 1)
+5
+DPP
+ 	
+DHIRPUR
+31 kmsPlatform: 1
+A
+D
+05:19 (Day 1)
+05:20 (Day 1)
+6
+DHKR
+ 	
+DHODA KHEDI
+36 kmsPlatform: 1
+A
+D
+05:26 (Day 1)
+05:27 (Day 1)
+7
+KKDE
+ 	
+KURUKSHETRA JN
+41 kmsPlatform: 1
+A
+D
+05:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+KKDE UMB MEMU (64483)
+KURUKSHETRA JN to AMBALA CANT JN	KKDE UMB MEMU (64483)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+23:10 (Day 1)
+2
+DHKR
+ 	
+DHODA KHEDI
+5 kmsPlatform:
+A
+D
+23:14 (Day 1)
+23:15 (Day 1)
+3
+DPP
+ 	
+DHIRPUR
+11 kmsPlatform:
+A
+D
+23:20 (Day 1)
+23:21 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+16 kmsPlatform:
+A
+D
+23:26 (Day 1)
+23:27 (Day 1)
+5
+SHDM
+ 	
+SHAHBAD MARKNDA
+22 kmsPlatform:
+A
+D
+23:32 (Day 1)
+23:33 (Day 1)
+6
+MOY
+ 	
+MOHRI
+32 kmsPlatform: 2
+A
+D
+23:40 (Day 1)
+23:41 (Day 1)
+7
+UMB
+ 	
+AMBALA CANT JN
+41 kmsPlatform: 2
+A
+D
+00:15 (Day 2)
+Destination (Day 2)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PWL NZM EMU (64493)
+PALWAL to H NIZAMUDDIN	PWL NZM EMU (64493)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PWL
+ 	
+PALWAL
+0 kmsPlatform: 7
+A
+D
+Source (Day 1)
+16:35 (Day 1)
+2
+AST
+ 	
+ASAOTI
+11 kmsPlatform: 3
+A
+D
+16:43 (Day 1)
+16:44 (Day 1)
+3
+BVH
+ 	
+BALLABGARH
+21 kmsPlatform: 3
+A
+D
+16:55 (Day 1)
+16:56 (Day 1)
+4
+FDN
+ 	
+FARIDABAD NW TN
+25 kmsPlatform: 2
+A
+D
+17:01 (Day 1)
+17:02 (Day 1)
+5
+FDB
+ 	
+FARIDABAD
+29 kmsPlatform: 2
+A
+D
+17:07 (Day 1)
+17:08 (Day 1)
+6
+TKD
+ 	
+TUGLAKABAD
+39 kmsPlatform: 2
+A
+D
+17:17 (Day 1)
+17:18 (Day 1)
+7
+OKA
+ 	
+OKHLA
+43 kmsPlatform: 2
+A
+D
+17:25 (Day 1)
+17:26 (Day 1)
+8
+NZM
+ 	
+H NIZAMUDDIN
+47 kmsPlatform: 1
+A
+D
+17:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NZM PWL MEMU (64494)
+H NIZAMUDDIN to PALWAL	NZM PWL MEMU (64494)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NZM
+ 	
+H NIZAMUDDIN
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+10:15 (Day 1)
+2
+OKA
+ 	
+OKHLA
+4 kmsPlatform: 3
+A
+D
+10:21 (Day 1)
+10:22 (Day 1)
+3
+TKD
+ 	
+TUGLAKABAD
+7 kmsPlatform: 1
+A
+D
+10:29 (Day 1)
+10:30 (Day 1)
+4
+FDB
+ 	
+FARIDABAD
+18 kmsPlatform: 3
+A
+D
+10:39 (Day 1)
+10:40 (Day 1)
+5
+FDN
+ 	
+FARIDABAD NW TN
+22 kmsPlatform: 1
+A
+D
+10:45 (Day 1)
+10:46 (Day 1)
+6
+BVH
+ 	
+BALLABGARH
+26 kmsPlatform: 4
+A
+D
+10:51 (Day 1)
+10:52 (Day 1)
+7
+AST
+ 	
+ASAOTI
+36 kmsPlatform: 4
+A
+D
+11:01 (Day 1)
+11:02 (Day 1)
+8
+PWL
+ 	
+PALWAL
+47 kmsPlatform: 1
+A
+D
+11:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NZM KSV MEMU (64496)
+H NIZAMUDDIN to KOSI KALAN	NZM KSV MEMU (64496)
+Running Days: SUN MON TUE WED THU FRI
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NZM
+ 	
+H NIZAMUDDIN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+21:15 (Day 1)
+2
+OKA
+ 	
+OKHLA
+4 kmsPlatform: 2
+A
+D
+21:21 (Day 1)
+21:22 (Day 1)
+3
+TKD
+ 	
+TUGLAKABAD
+7 kmsPlatform: 1
+A
+D
+21:29 (Day 1)
+21:30 (Day 1)
+4
+FDB
+ 	
+FARIDABAD
+18 kmsPlatform: 3
+A
+D
+21:39 (Day 1)
+21:40 (Day 1)
+5
+FDN
+ 	
+FARIDABAD NW TN
+22 kmsPlatform: 3
+A
+D
+21:45 (Day 1)
+21:46 (Day 1)
+6
+BVH
+ 	
+BALLABGARH
+26 kmsPlatform: 1
+A
+D
+21:51 (Day 1)
+21:52 (Day 1)
+7
+PYLA
+ 	
+PIYALA BLOCK HUT
+32 kmsPlatform:
+A
+D
+21:56 (Day 1)
+21:57 (Day 1)
+8
+AST
+ 	
+ASAOTI
+36 kmsPlatform: 3
+A
+D
+22:02 (Day 1)
+22:03 (Day 1)
+9
+PWL
+ 	
+PALWAL
+47 kmsPlatform: 3
+A
+D
+22:39 (Day 1)
+22:40 (Day 1)
+10
+RDE
+ 	
+RUNDHI
+56 kmsPlatform: 3
+A
+D
+22:48 (Day 1)
+22:49 (Day 1)
+11
+SHLK
+ 	
+SHOLAKA
+67 kmsPlatform:
+A
+D
+22:57 (Day 1)
+22:58 (Day 1)
+12
+BNCR
+ 	
+BANCHARI
+70 kmsPlatform:
+A
+D
+23:02 (Day 1)
+23:03 (Day 1)
+13
+HDL
+ 	
+HODAL
+77 kmsPlatform: 1
+A
+D
+23:10 (Day 1)
+23:11 (Day 1)
+14
+KSV
+ 	
+KOSI KALAN
+89 kmsPlatform:
+A
+D
+23:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+SRE UMB MEMU (64501)
+SAHARANPUR to AMBALA CANT JN	SRE UMB MEMU (64501)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SRE
+ 	
+SAHARANPUR
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+05:40 (Day 1)
+2
+PKY
+ 	
+PILKHANI
+8 kmsPlatform: 1
+A
+D
+05:51 (Day 1)
+05:52 (Day 1)
+3
+SSW
+ 	
+SARSAWA
+13 kmsPlatform: 1
+A
+D
+05:59 (Day 1)
+06:00 (Day 1)
+4
+KNZ
+ 	
+KALANOUR
+24 kmsPlatform: 1
+A
+D
+06:09 (Day 1)
+06:10 (Day 1)
+5
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+30 kmsPlatform: 3
+A
+D
+06:15 (Day 1)
+06:17 (Day 1)
+6
+JUDW
+ 	
+JAGADHRI WSHOP
+35 kmsPlatform: 2
+A
+D
+06:23 (Day 1)
+06:24 (Day 1)
+7
+DZP
+ 	
+DARAZPUR
+40 kmsPlatform: 1
+A
+D
+06:29 (Day 1)
+06:30 (Day 1)
+8
+MFB
+ 	
+MUSTAFABAD
+48 kmsPlatform: 2
+A
+D
+06:36 (Day 1)
+06:37 (Day 1)
+9
+RAA
+ 	
+BARARA
+56 kmsPlatform: 2
+A
+D
+06:46 (Day 1)
+06:47 (Day 1)
+10
+TDW
+ 	
+TANDWAL
+62 kmsPlatform: 1
+A
+D
+06:52 (Day 1)
+06:53 (Day 1)
+11
+KES
+ 	
+KESRI
+68 kmsPlatform: 2
+A
+D
+06:59 (Day 1)
+07:00 (Day 1)
+12
+DOKY
+ 	
+DUKHERI
+74 kmsPlatform: 2
+A
+D
+07:05 (Day 1)
+07:06 (Day 1)
+13
+UMB
+ 	
+AMBALA CANT JN
+81 kmsPlatform: 3
+A
+D
+07:25 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB SRE MEMU (64502)
+AMBALA CANT JN to SAHARANPUR	UMB SRE MEMU (64502)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+12:15 (Day 1)
+2
+DOKY
+ 	
+DUKHERI
+7 kmsPlatform: 1
+A
+D
+12:25 (Day 1)
+12:26 (Day 1)
+3
+KES
+ 	
+KESRI
+13 kmsPlatform: 1
+A
+D
+12:31 (Day 1)
+12:32 (Day 1)
+4
+TDW
+ 	
+TANDWAL
+19 kmsPlatform: 1
+A
+D
+12:37 (Day 1)
+12:38 (Day 1)
+5
+RAA
+ 	
+BARARA
+25 kmsPlatform: 1
+A
+D
+12:42 (Day 1)
+12:44 (Day 1)
+6
+MFB
+ 	
+MUSTAFABAD
+34 kmsPlatform: 1
+A
+D
+12:52 (Day 1)
+12:53 (Day 1)
+7
+DZP
+ 	
+DARAZPUR
+41 kmsPlatform: 1
+A
+D
+12:59 (Day 1)
+13:00 (Day 1)
+8
+JUDW
+ 	
+JAGADHRI WSHOP
+46 kmsPlatform: 1
+A
+D
+13:06 (Day 1)
+13:07 (Day 1)
+9
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+51 kmsPlatform: 2
+A
+D
+13:12 (Day 1)
+13:14 (Day 1)
+10
+KNZ
+ 	
+KALANOUR
+57 kmsPlatform: 1
+A
+D
+13:21 (Day 1)
+13:22 (Day 1)
+11
+SSW
+ 	
+SARSAWA
+68 kmsPlatform: 1
+A
+D
+13:30 (Day 1)
+13:31 (Day 1)
+12
+PKY
+ 	
+PILKHANI
+73 kmsPlatform: 2
+A
+D
+13:38 (Day 1)
+13:39 (Day 1)
+13
+SRE
+ 	
+SAHARANPUR
+81 kmsPlatform: 5
+A
+D
+14:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+UMB SRE MEMU (64504)
+AMBALA CANT JN to SAHARANPUR	UMB SRE MEMU (64504)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+19:00 (Day 1)
+2
+DOKY
+ 	
+DUKHERI
+7 kmsPlatform:
+A
+D
+19:10 (Day 1)
+19:11 (Day 1)
+3
+KES
+ 	
+KESRI
+13 kmsPlatform: 1
+A
+D
+19:16 (Day 1)
+19:17 (Day 1)
+4
+TDW
+ 	
+TANDWAL
+19 kmsPlatform:
+A
+D
+19:23 (Day 1)
+19:24 (Day 1)
+5
+RAA
+ 	
+BARARA
+25 kmsPlatform: 3
+A
+D
+19:29 (Day 1)
+19:30 (Day 1)
+6
+MFB
+ 	
+MUSTAFABAD
+34 kmsPlatform:
+A
+D
+19:37 (Day 1)
+19:38 (Day 1)
+7
+DZP
+ 	
+DARAZPUR
+41 kmsPlatform: 1
+A
+D
+19:45 (Day 1)
+19:46 (Day 1)
+8
+JUDW
+ 	
+JAGADHRI WSHOP
+46 kmsPlatform: 2
+A
+D
+19:51 (Day 1)
+19:52 (Day 1)
+9
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+51 kmsPlatform: 2
+A
+D
+19:56 (Day 1)
+19:58 (Day 1)
+10
+KNZ
+ 	
+KALANOUR
+57 kmsPlatform:
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+11
+SSW
+ 	
+SARSAWA
+68 kmsPlatform: 1
+A
+D
+20:14 (Day 1)
+20:15 (Day 1)
+12
+PKY
+ 	
+PILKHANI
+73 kmsPlatform:
+A
+D
+20:22 (Day 1)
+20:23 (Day 1)
+13
+SRE
+ 	
+SAHARANPUR
+81 kmsPlatform: 2
+A
+D
+20:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+HW AADR MEMU (64511)
+HARIDWAR JN to AMBANDAURA	HW AADR MEMU (64511)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+HW
+ 	
+HARIDWAR JN
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+04:40 (Day 1)
+2
+RK
+ 	
+ROORKEE
+41 kmsPlatform:
+A
+D
+05:29 (Day 1)
+05:34 (Day 1)
+3
+SRE
+ 	
+SAHARANPUR
+76 kmsPlatform: 5
+A
+D
+06:20 (Day 1)
+06:30 (Day 1)
+4
+PKY
+ 	
+PILKHANI
+84 kmsPlatform: 1
+A
+D
+06:40 (Day 1)
+06:41 (Day 1)
+5
+SSW
+ 	
+SARSAWA
+89 kmsPlatform: 1
+A
+D
+06:49 (Day 1)
+06:50 (Day 1)
+6
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+106 kmsPlatform: 1
+A
+D
+07:05 (Day 1)
+07:07 (Day 1)
+7
+JUDW
+ 	
+JAGADHRI WSHOP
+111 kmsPlatform: 2
+A
+D
+07:11 (Day 1)
+07:12 (Day 1)
+8
+DZP
+ 	
+DARAZPUR
+116 kmsPlatform: 1
+A
+D
+07:17 (Day 1)
+07:18 (Day 1)
+9
+MFB
+ 	
+MUSTAFABAD
+123 kmsPlatform: 2
+A
+D
+07:25 (Day 1)
+07:26 (Day 1)
+10
+RAA
+ 	
+BARARA
+132 kmsPlatform: 2
+A
+D
+07:33 (Day 1)
+07:34 (Day 1)
+11
+TDW
+ 	
+TANDWAL
+138 kmsPlatform: 1
+A
+D
+07:40 (Day 1)
+07:41 (Day 1)
+12
+UMB
+ 	
+AMBALA CANT JN
+157 kmsPlatform: 4
+A
+D
+08:15 (Day 1)
+08:20 (Day 1)
+13
+UBC
+ 	
+AMBALA CITY
+165 kmsPlatform: 3
+A
+D
+08:29 (Day 1)
+08:31 (Day 1)
+14
+RPJ
+ 	
+RAJPURA JN
+185 kmsPlatform: 1
+A
+D
+08:48 (Day 1)
+08:50 (Day 1)
+15
+SIR
+ 	
+SIRHIND JN
+210 kmsPlatform: 3
+A
+D
+09:18 (Day 1)
+09:20 (Day 1)
+16
+FGSB
+ 	
+FATEHGARH SAHIB
+214 kmsPlatform: 1
+A
+D
+09:27 (Day 1)
+09:28 (Day 1)
+17
+BSPN
+ 	
+BASSI PATHANAM
+219 kmsPlatform: 3
+A
+D
+09:34 (Day 1)
+09:35 (Day 1)
+18
+NGWN
+ 	
+NOGANWAN
+226 kmsPlatform: 3
+A
+D
+09:43 (Day 1)
+09:44 (Day 1)
+19
+NMDA
+ 	
+NEW MORINDA
+231 kmsPlatform: 1
+A
+D
+09:51 (Day 1)
+09:52 (Day 1)
+20
+MRND
+ 	
+MORINDA
+234 kmsPlatform: 1
+A
+D
+10:04 (Day 1)
+10:05 (Day 1)
+21
+KRLI
+ 	
+KURALI
+242 kmsPlatform: 2
+A
+D
+10:23 (Day 1)
+10:24 (Day 1)
+22
+MNPR
+ 	
+MIANPUR
+251 kmsPlatform: 1
+A
+D
+10:32 (Day 1)
+10:33 (Day 1)
+23
+RPAR
+ 	
+RUPNAGAR
+259 kmsPlatform: 1
+A
+D
+10:43 (Day 1)
+10:45 (Day 1)
+24
+GANL
+ 	
+GHANAULI
+268 kmsPlatform: 1
+A
+D
+10:59 (Day 1)
+11:00 (Day 1)
+25
+BARJ
+ 	
+BHARATGARH
+277 kmsPlatform:
+A
+D
+11:09 (Day 1)
+11:10 (Day 1)
+26
+KART
+ 	
+KIRATPUR SAHIB
+286 kmsPlatform: 1
+A
+D
+11:23 (Day 1)
+11:25 (Day 1)
+27
+ANSB
+ 	
+ANANDPUR SAHIB
+294 kmsPlatform: 1
+A
+D
+11:38 (Day 1)
+11:40 (Day 1)
+28
+NLDM
+ 	
+NANGAL DAM
+314 kmsPlatform: 1
+A
+D
+11:58 (Day 1)
+12:03 (Day 1)
+29
+MTPR
+ 	
+RAIMEHATPUR
+321 kmsPlatform:
+A
+D
+12:13 (Day 1)
+12:14 (Day 1)
+30
+UHL
+ 	
+UNA HIMACHAL
+331 kmsPlatform:
+A
+D
+12:30 (Day 1)
+12:35 (Day 1)
+31
+PH
+ 	
+PANOH
+341 kmsPlatform:
+A
+D
+12:43 (Day 1)
+12:44 (Day 1)
+32
+CHTL
+ 	
+CHURARU TAKARLA
+347 kmsPlatform:
+A
+D
+12:59 (Day 1)
+13:00 (Day 1)
+33
+AADR
+ 	
+AMBANDAURA
+358 kmsPlatform:
+A
+D
+13:25 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+AADR HW MEMU (64512)
+AMBANDAURA to HARIDWAR JN	AADR HW MEMU (64512)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+AADR
+ 	
+AMBANDAURA
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+13:35 (Day 1)
+2
+CHTL
+ 	
+CHURARU TAKARLA
+11 kmsPlatform:
+A
+D
+13:43 (Day 1)
+13:44 (Day 1)
+3
+PH
+ 	
+PANOH
+17 kmsPlatform:
+A
+D
+13:51 (Day 1)
+13:52 (Day 1)
+4
+UHL
+ 	
+UNA HIMACHAL
+27 kmsPlatform:
+A
+D
+14:00 (Day 1)
+14:05 (Day 1)
+5
+MTPR
+ 	
+RAIMEHATPUR
+37 kmsPlatform:
+A
+D
+14:18 (Day 1)
+14:19 (Day 1)
+6
+NLDM
+ 	
+NANGAL DAM
+44 kmsPlatform: 2
+A
+D
+14:30 (Day 1)
+14:35 (Day 1)
+7
+ANSB
+ 	
+ANANDPUR SAHIB
+64 kmsPlatform: 1
+A
+D
+14:50 (Day 1)
+14:52 (Day 1)
+8
+KART
+ 	
+KIRATPUR SAHIB
+72 kmsPlatform: 1
+A
+D
+15:09 (Day 1)
+15:10 (Day 1)
+9
+BARJ
+ 	
+BHARATGARH
+81 kmsPlatform:
+A
+D
+15:19 (Day 1)
+15:20 (Day 1)
+10
+RPAR
+ 	
+RUPNAGAR
+99 kmsPlatform: 1
+A
+D
+15:37 (Day 1)
+15:39 (Day 1)
+11
+KRLI
+ 	
+KURALI
+116 kmsPlatform: 1
+A
+D
+15:56 (Day 1)
+15:57 (Day 1)
+12
+MRND
+ 	
+MORINDA
+124 kmsPlatform: 1
+A
+D
+16:05 (Day 1)
+16:06 (Day 1)
+13
+BSPN
+ 	
+BASSI PATHANAM
+139 kmsPlatform: 1
+A
+D
+16:22 (Day 1)
+16:23 (Day 1)
+14
+SIR
+ 	
+SIRHIND JN
+148 kmsPlatform: 3
+A
+D
+16:40 (Day 1)
+16:42 (Day 1)
+15
+RPJ
+ 	
+RAJPURA JN
+173 kmsPlatform: 2
+A
+D
+17:02 (Day 1)
+17:04 (Day 1)
+16
+UBC
+ 	
+AMBALA CITY
+194 kmsPlatform: 1
+A
+D
+17:18 (Day 1)
+17:20 (Day 1)
+17
+UMB
+ 	
+AMBALA CANT JN
+201 kmsPlatform: 3
+A
+D
+17:40 (Day 1)
+17:45 (Day 1)
+18
+TDW
+ 	
+TANDWAL
+221 kmsPlatform: 1
+A
+D
+18:04 (Day 1)
+18:05 (Day 1)
+19
+RAA
+ 	
+BARARA
+226 kmsPlatform: 1
+A
+D
+18:11 (Day 1)
+18:12 (Day 1)
+20
+MFB
+ 	
+MUSTAFABAD
+235 kmsPlatform: 1
+A
+D
+18:19 (Day 1)
+18:20 (Day 1)
+21
+DZP
+ 	
+DARAZPUR
+243 kmsPlatform: 1
+A
+D
+18:27 (Day 1)
+18:28 (Day 1)
+22
+JUDW
+ 	
+JAGADHRI WSHOP
+247 kmsPlatform: 1
+A
+D
+18:33 (Day 1)
+18:34 (Day 1)
+23
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+252 kmsPlatform: 2
+A
+D
+18:39 (Day 1)
+18:40 (Day 1)
+24
+SSW
+ 	
+SARSAWA
+269 kmsPlatform: 2
+A
+D
+18:52 (Day 1)
+18:53 (Day 1)
+25
+PKY
+ 	
+PILKHANI
+275 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+19:01 (Day 1)
+26
+SRE
+ 	
+SAHARANPUR
+282 kmsPlatform: 1
+A
+D
+19:20 (Day 1)
+19:25 (Day 1)
+27
+RK
+ 	
+ROORKEE
+317 kmsPlatform:
+A
+D
+20:01 (Day 1)
+20:06 (Day 1)
+28
+HW
+ 	
+HARIDWAR JN
+358 kmsPlatform:
+A
+D
+21:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+SRE NLDM MEMU (64513)
+SAHARANPUR to NANGAL DAM	SRE NLDM MEMU (64513)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SRE
+ 	
+SAHARANPUR
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+16:40 (Day 1)
+2
+PKY
+ 	
+PILKHANI
+8 kmsPlatform:
+A
+D
+16:50 (Day 1)
+16:51 (Day 1)
+3
+SSW
+ 	
+SARSAWA
+13 kmsPlatform: 1
+A
+D
+16:57 (Day 1)
+16:58 (Day 1)
+4
+KNZ
+ 	
+KALANOUR
+24 kmsPlatform: 1
+A
+D
+17:06 (Day 1)
+17:07 (Day 1)
+5
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+30 kmsPlatform: 3
+A
+D
+17:16 (Day 1)
+17:18 (Day 1)
+6
+JUDW
+ 	
+JAGADHRI WSHOP
+35 kmsPlatform: 2
+A
+D
+17:24 (Day 1)
+17:25 (Day 1)
+7
+DZP
+ 	
+DARAZPUR
+40 kmsPlatform: 1
+A
+D
+17:30 (Day 1)
+17:31 (Day 1)
+8
+MFB
+ 	
+MUSTAFABAD
+48 kmsPlatform: 2
+A
+D
+17:37 (Day 1)
+17:38 (Day 1)
+9
+RAA
+ 	
+BARARA
+56 kmsPlatform: 2
+A
+D
+17:46 (Day 1)
+17:47 (Day 1)
+10
+TDW
+ 	
+TANDWAL
+62 kmsPlatform:
+A
+D
+17:52 (Day 1)
+17:53 (Day 1)
+11
+KES
+ 	
+KESRI
+68 kmsPlatform: 2
+A
+D
+17:58 (Day 1)
+17:59 (Day 1)
+12
+DOKY
+ 	
+DUKHERI
+74 kmsPlatform: 1
+A
+D
+18:05 (Day 1)
+18:07 (Day 1)
+13
+UMB
+ 	
+AMBALA CANT JN
+81 kmsPlatform: 6
+A
+D
+18:25 (Day 1)
+18:55 (Day 1)
+14
+UBC
+ 	
+AMBALA CITY
+89 kmsPlatform: 3
+A
+D
+19:04 (Day 1)
+19:06 (Day 1)
+15
+SMU
+ 	
+SAMBHU
+98 kmsPlatform: 1
+A
+D
+19:15 (Day 1)
+19:16 (Day 1)
+16
+RPJ
+ 	
+RAJPURA JN
+109 kmsPlatform: 1
+A
+D
+19:25 (Day 1)
+19:27 (Day 1)
+17
+SBJ
+ 	
+SARAI BANJARA
+118 kmsPlatform: 1
+A
+D
+19:34 (Day 1)
+19:35 (Day 1)
+18
+SDY
+ 	
+SADHOO GARH
+127 kmsPlatform: 1
+A
+D
+19:42 (Day 1)
+19:43 (Day 1)
+19
+SIR
+ 	
+SIRHIND JN
+134 kmsPlatform: 3
+A
+D
+19:57 (Day 1)
+20:02 (Day 1)
+20
+FGSB
+ 	
+FATEHGARH SAHIB
+138 kmsPlatform: 1
+A
+D
+20:08 (Day 1)
+20:10 (Day 1)
+21
+BSPN
+ 	
+BASSI PATHANAM
+143 kmsPlatform: 1
+A
+D
+20:14 (Day 1)
+20:16 (Day 1)
+22
+NGWN
+ 	
+NOGANWAN
+150 kmsPlatform:
+A
+D
+20:22 (Day 1)
+20:24 (Day 1)
+23
+NMDA
+ 	
+NEW MORINDA
+161 kmsPlatform: 1
+A
+D
+20:30 (Day 1)
+20:31 (Day 1)
+24
+MRND
+ 	
+MORINDA
+164 kmsPlatform: 1
+A
+D
+20:35 (Day 1)
+20:36 (Day 1)
+25
+KRLI
+ 	
+KURALI
+172 kmsPlatform: 1
+A
+D
+20:44 (Day 1)
+20:45 (Day 1)
+26
+MNPR
+ 	
+MIANPUR
+181 kmsPlatform: 1
+A
+D
+20:55 (Day 1)
+20:56 (Day 1)
+27
+RPAR
+ 	
+RUPNAGAR
+188 kmsPlatform: 1
+A
+D
+21:06 (Day 1)
+21:08 (Day 1)
+28
+GANL
+ 	
+GHANAULI
+197 kmsPlatform: 1
+A
+D
+21:18 (Day 1)
+21:19 (Day 1)
+29
+BARJ
+ 	
+BHARATGARH
+207 kmsPlatform:
+A
+D
+21:26 (Day 1)
+21:28 (Day 1)
+30
+KART
+ 	
+KIRATPUR SAHIB
+216 kmsPlatform:
+A
+D
+21:38 (Day 1)
+21:40 (Day 1)
+31
+ANSB
+ 	
+ANANDPUR SAHIB
+224 kmsPlatform: 1
+A
+D
+21:58 (Day 1)
+22:00 (Day 1)
+32
+NLDM
+ 	
+NANGAL DAM
+244 kmsPlatform: 1
+A
+D
+22:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NLDM UMB MEMU (64514)
+NANGAL DAM to AMBALA CANT JN	NLDM UMB MEMU (64514)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NLDM
+ 	
+NANGAL DAM
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+05:50 (Day 1)
+2
+ANSB
+ 	
+ANANDPUR SAHIB
+20 kmsPlatform: 1
+A
+D
+06:08 (Day 1)
+06:10 (Day 1)
+3
+KART
+ 	
+KIRATPUR SAHIB
+28 kmsPlatform:
+A
+D
+06:26 (Day 1)
+06:28 (Day 1)
+4
+BARJ
+ 	
+BHARATGARH
+37 kmsPlatform: 1
+A
+D
+06:36 (Day 1)
+06:38 (Day 1)
+5
+GANL
+ 	
+GHANAULI
+47 kmsPlatform: 1
+A
+D
+06:48 (Day 1)
+06:49 (Day 1)
+6
+RPAR
+ 	
+RUPNAGAR
+56 kmsPlatform: 1
+A
+D
+06:58 (Day 1)
+07:00 (Day 1)
+7
+MNPR
+ 	
+MIANPUR
+63 kmsPlatform: 1
+A
+D
+07:09 (Day 1)
+07:10 (Day 1)
+8
+KRLI
+ 	
+KURALI
+72 kmsPlatform: 1
+A
+D
+07:19 (Day 1)
+07:20 (Day 1)
+9
+MRND
+ 	
+MORINDA
+80 kmsPlatform: 1
+A
+D
+07:29 (Day 1)
+07:30 (Day 1)
+10
+NMDA
+ 	
+NEW MORINDA
+83 kmsPlatform: 1
+A
+D
+07:35 (Day 1)
+07:36 (Day 1)
+11
+NGWN
+ 	
+NOGANWAN
+89 kmsPlatform: 1
+A
+D
+07:51 (Day 1)
+07:52 (Day 1)
+12
+BSPN
+ 	
+BASSI PATHANAM
+96 kmsPlatform: 1
+A
+D
+07:59 (Day 1)
+08:00 (Day 1)
+13
+FGSB
+ 	
+FATEHGARH SAHIB
+100 kmsPlatform: 1
+A
+D
+08:07 (Day 1)
+08:08 (Day 1)
+14
+SIR
+ 	
+SIRHIND JN
+104 kmsPlatform: 3
+A
+D
+08:19 (Day 1)
+08:23 (Day 1)
+15
+SDY
+ 	
+SADHOO GARH
+112 kmsPlatform:
+A
+D
+08:35 (Day 1)
+08:36 (Day 1)
+16
+SBJ
+ 	
+SARAI BANJARA
+120 kmsPlatform:
+A
+D
+08:43 (Day 1)
+08:44 (Day 1)
+17
+RPJ
+ 	
+RAJPURA JN
+129 kmsPlatform: 1
+A
+D
+08:50 (Day 1)
+08:52 (Day 1)
+18
+SMU
+ 	
+SAMBHU
+140 kmsPlatform: 1
+A
+D
+09:01 (Day 1)
+09:02 (Day 1)
+19
+UBC
+ 	
+AMBALA CITY
+150 kmsPlatform: 2
+A
+D
+09:09 (Day 1)
+09:11 (Day 1)
+20
+UMB
+ 	
+AMBALA CANT JN
+157 kmsPlatform: 1
+A
+D
+09:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+UMB NLDM MEMU (64515)
+AMBALA CANT JN to NANGAL DAM	UMB NLDM MEMU (64515)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+06:10 (Day 1)
+2
+UBC
+ 	
+AMBALA CITY
+8 kmsPlatform: 3
+A
+D
+06:19 (Day 1)
+06:21 (Day 1)
+3
+SMU
+ 	
+SAMBHU
+17 kmsPlatform: 1
+A
+D
+06:30 (Day 1)
+06:31 (Day 1)
+4
+RPJ
+ 	
+RAJPURA JN
+28 kmsPlatform: 1
+A
+D
+06:38 (Day 1)
+06:40 (Day 1)
+5
+SBJ
+ 	
+SARAI BANJARA
+37 kmsPlatform: 1
+A
+D
+06:49 (Day 1)
+06:50 (Day 1)
+6
+SDY
+ 	
+SADHOO GARH
+45 kmsPlatform: 1
+A
+D
+06:57 (Day 1)
+06:58 (Day 1)
+7
+SIR
+ 	
+SIRHIND JN
+53 kmsPlatform: 3
+A
+D
+07:08 (Day 1)
+07:10 (Day 1)
+8
+FGSB
+ 	
+FATEHGARH SAHIB
+57 kmsPlatform: 1
+A
+D
+07:15 (Day 1)
+07:16 (Day 1)
+9
+BSPN
+ 	
+BASSI PATHANAM
+62 kmsPlatform: 1
+A
+D
+07:22 (Day 1)
+07:23 (Day 1)
+10
+NGWN
+ 	
+NOGANWAN
+69 kmsPlatform:
+A
+D
+07:31 (Day 1)
+07:32 (Day 1)
+11
+NMDA
+ 	
+NEW MORINDA
+74 kmsPlatform: 1
+A
+D
+07:39 (Day 1)
+07:40 (Day 1)
+12
+MRND
+ 	
+MORINDA
+77 kmsPlatform: 1
+A
+D
+07:45 (Day 1)
+07:46 (Day 1)
+13
+KRLI
+ 	
+KURALI
+85 kmsPlatform: 5
+A
+D
+07:59 (Day 1)
+08:00 (Day 1)
+14
+MNPR
+ 	
+MIANPUR
+94 kmsPlatform:
+A
+D
+08:15 (Day 1)
+08:16 (Day 1)
+15
+RPAR
+ 	
+RUPNAGAR
+102 kmsPlatform: 1
+A
+D
+08:33 (Day 1)
+08:35 (Day 1)
+16
+GANL
+ 	
+GHANAULI
+111 kmsPlatform: 1
+A
+D
+08:45 (Day 1)
+08:46 (Day 1)
+17
+BARJ
+ 	
+BHARATGARH
+120 kmsPlatform: 1
+A
+D
+08:55 (Day 1)
+08:56 (Day 1)
+18
+KART
+ 	
+KIRATPUR SAHIB
+129 kmsPlatform: 1
+A
+D
+09:05 (Day 1)
+09:06 (Day 1)
+19
+ANSB
+ 	
+ANANDPUR SAHIB
+137 kmsPlatform: 1
+A
+D
+09:14 (Day 1)
+09:15 (Day 1)
+20
+BNLY
+ 	
+BHANUPLI
+147 kmsPlatform:
+A
+D
+09:25 (Day 1)
+09:26 (Day 1)
+21
+NLDM
+ 	
+NANGAL DAM
+157 kmsPlatform: 2
+A
+D
+09:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+NLDM UMB MEMU (64516)
+NANGAL DAM to AMBALA CANT JN	NLDM UMB MEMU (64516)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NLDM
+ 	
+NANGAL DAM
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+10:45 (Day 1)
+2
+ANSB
+ 	
+ANANDPUR SAHIB
+20 kmsPlatform: 1
+A
+D
+11:00 (Day 1)
+11:02 (Day 1)
+3
+KART
+ 	
+KIRATPUR SAHIB
+28 kmsPlatform: 1
+A
+D
+11:19 (Day 1)
+11:20 (Day 1)
+4
+BARJ
+ 	
+BHARATGARH
+37 kmsPlatform: 5
+A
+D
+11:38 (Day 1)
+11:39 (Day 1)
+5
+GANL
+ 	
+GHANAULI
+47 kmsPlatform: 1
+A
+D
+11:48 (Day 1)
+11:49 (Day 1)
+6
+RPAR
+ 	
+RUPNAGAR
+56 kmsPlatform: 1
+A
+D
+11:57 (Day 1)
+11:59 (Day 1)
+7
+MNPR
+ 	
+MIANPUR
+63 kmsPlatform: 1
+A
+D
+12:08 (Day 1)
+12:09 (Day 1)
+8
+KRLI
+ 	
+KURALI
+72 kmsPlatform: 1
+A
+D
+12:18 (Day 1)
+12:19 (Day 1)
+9
+MRND
+ 	
+MORINDA
+80 kmsPlatform: 1
+A
+D
+12:31 (Day 1)
+12:33 (Day 1)
+10
+KARR
+ 	
+KHARAR
+97 kmsPlatform:
+A
+D
+12:50 (Day 1)
+12:51 (Day 1)
+11
+SASN
+ 	
+SAHIBZADA ASNGR
+113 kmsPlatform:
+A
+D
+13:03 (Day 1)
+13:05 (Day 1)
+12
+CDG
+ 	
+CHANDIGARH
+125 kmsPlatform:
+A
+D
+13:20 (Day 1)
+13:25 (Day 1)
+13
+GHG
+ 	
+GHAGGHAR
+136 kmsPlatform:
+A
+D
+13:33 (Day 1)
+13:34 (Day 1)
+14
+DHPR
+ 	
+DAPPAR
+147 kmsPlatform:
+A
+D
+13:43 (Day 1)
+13:44 (Day 1)
+15
+LLU
+ 	
+LALRU
+151 kmsPlatform:
+A
+D
+13:51 (Day 1)
+13:52 (Day 1)
+16
+DKT
+ 	
+DHULKOT
+161 kmsPlatform:
+A
+D
+14:01 (Day 1)
+14:02 (Day 1)
+17
+UMB
+ 	
+AMBALA CANT JN
+170 kmsPlatform: 1
+A
+D
+14:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+UMB NLDM MEMU (64517)
+AMBALA CANT JN to NANGAL DAM	UMB NLDM MEMU (64517)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+11:35 (Day 1)
+2
+UBC
+ 	
+AMBALA CITY
+8 kmsPlatform: 3
+A
+D
+11:45 (Day 1)
+11:47 (Day 1)
+3
+SMU
+ 	
+SAMBHU
+17 kmsPlatform: 1
+A
+D
+11:56 (Day 1)
+11:57 (Day 1)
+4
+RPJ
+ 	
+RAJPURA JN
+28 kmsPlatform: 1
+A
+D
+12:05 (Day 1)
+12:06 (Day 1)
+5
+SBJ
+ 	
+SARAI BANJARA
+37 kmsPlatform: 1
+A
+D
+12:14 (Day 1)
+12:15 (Day 1)
+6
+SDY
+ 	
+SADHOO GARH
+45 kmsPlatform: 1
+A
+D
+12:30 (Day 1)
+12:31 (Day 1)
+7
+SIR
+ 	
+SIRHIND JN
+53 kmsPlatform: 3
+A
+D
+12:38 (Day 1)
+12:40 (Day 1)
+8
+FGSB
+ 	
+FATEHGARH SAHIB
+57 kmsPlatform: 1
+A
+D
+12:48 (Day 1)
+12:49 (Day 1)
+9
+BSPN
+ 	
+BASSI PATHANAM
+62 kmsPlatform: 1
+A
+D
+12:55 (Day 1)
+12:56 (Day 1)
+10
+NGWN
+ 	
+NOGANWAN
+69 kmsPlatform: 1
+A
+D
+13:04 (Day 1)
+13:05 (Day 1)
+11
+NMDA
+ 	
+NEW MORINDA
+74 kmsPlatform: 1
+A
+D
+13:12 (Day 1)
+13:13 (Day 1)
+12
+MRND
+ 	
+MORINDA
+77 kmsPlatform: 1
+A
+D
+13:18 (Day 1)
+13:19 (Day 1)
+13
+KRLI
+ 	
+KURALI
+85 kmsPlatform: 1
+A
+D
+13:27 (Day 1)
+13:28 (Day 1)
+14
+MNPR
+ 	
+MIANPUR
+94 kmsPlatform: 1
+A
+D
+13:37 (Day 1)
+13:38 (Day 1)
+15
+RPAR
+ 	
+RUPNAGAR
+102 kmsPlatform: 1
+A
+D
+13:48 (Day 1)
+13:50 (Day 1)
+16
+GANL
+ 	
+GHANAULI
+111 kmsPlatform: 1
+A
+D
+14:03 (Day 1)
+14:04 (Day 1)
+17
+BARJ
+ 	
+BHARATGARH
+120 kmsPlatform: 1
+A
+D
+14:14 (Day 1)
+14:25 (Day 1)
+18
+KART
+ 	
+KIRATPUR SAHIB
+129 kmsPlatform: 1
+A
+D
+14:34 (Day 1)
+14:35 (Day 1)
+19
+ANSB
+ 	
+ANANDPUR SAHIB
+137 kmsPlatform: 1
+A
+D
+14:56 (Day 1)
+14:57 (Day 1)
+20
+NLDM
+ 	
+NANGAL DAM
+157 kmsPlatform: 1
+A
+D
+15:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+NLDM UMB MEMU (64518)
+NANGAL DAM to AMBALA CANT JN	NLDM UMB MEMU (64518)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+NLDM
+ 	
+NANGAL DAM
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+17:25 (Day 1)
+2
+BNLY
+ 	
+BHANUPLI
+10 kmsPlatform:
+A
+D
+17:33 (Day 1)
+17:34 (Day 1)
+3
+ANSB
+ 	
+ANANDPUR SAHIB
+20 kmsPlatform:
+A
+D
+17:43 (Day 1)
+17:45 (Day 1)
+4
+KART
+ 	
+KIRATPUR SAHIB
+28 kmsPlatform:
+A
+D
+17:54 (Day 1)
+17:55 (Day 1)
+5
+BARJ
+ 	
+BHARATGARH
+37 kmsPlatform: 5
+A
+D
+18:04 (Day 1)
+18:05 (Day 1)
+6
+GANL
+ 	
+GHANAULI
+47 kmsPlatform: 1
+A
+D
+18:14 (Day 1)
+18:15 (Day 1)
+7
+RPAR
+ 	
+RUPNAGAR
+56 kmsPlatform: 1
+A
+D
+18:25 (Day 1)
+18:27 (Day 1)
+8
+MNPR
+ 	
+MIANPUR
+63 kmsPlatform: 1
+A
+D
+18:42 (Day 1)
+18:43 (Day 1)
+9
+KRLI
+ 	
+KURALI
+72 kmsPlatform: 1
+A
+D
+18:52 (Day 1)
+18:53 (Day 1)
+10
+MRND
+ 	
+MORINDA
+80 kmsPlatform: 1
+A
+D
+19:01 (Day 1)
+19:02 (Day 1)
+11
+NMDA
+ 	
+NEW MORINDA
+83 kmsPlatform:
+A
+D
+19:07 (Day 1)
+19:08 (Day 1)
+12
+NGWN
+ 	
+NOGANWAN
+89 kmsPlatform:
+A
+D
+19:15 (Day 1)
+19:16 (Day 1)
+13
+BSPN
+ 	
+BASSI PATHANAM
+96 kmsPlatform: 1
+A
+D
+19:23 (Day 1)
+19:24 (Day 1)
+14
+FGSB
+ 	
+FATEHGARH SAHIB
+100 kmsPlatform: 1
+A
+D
+19:30 (Day 1)
+19:31 (Day 1)
+15
+SIR
+ 	
+SIRHIND JN
+104 kmsPlatform: 3
+A
+D
+19:47 (Day 1)
+20:00 (Day 1)
+16
+SDY
+ 	
+SADHOO GARH
+112 kmsPlatform:
+A
+D
+20:07 (Day 1)
+20:08 (Day 1)
+17
+SBJ
+ 	
+SARAI BANJARA
+120 kmsPlatform: 1
+A
+D
+20:16 (Day 1)
+20:17 (Day 1)
+18
+RPJ
+ 	
+RAJPURA JN
+129 kmsPlatform: 2
+A
+D
+20:25 (Day 1)
+20:27 (Day 1)
+19
+SMU
+ 	
+SAMBHU
+140 kmsPlatform: 2
+A
+D
+20:45 (Day 1)
+20:46 (Day 1)
+20
+UBC
+ 	
+AMBALA CITY
+150 kmsPlatform: 1
+A
+D
+20:56 (Day 1)
+20:58 (Day 1)
+21
+UMB
+ 	
+AMBALA CANT JN
+157 kmsPlatform: 2
+A
+D
+21:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB LDH MEMU (64521)
+AMBALA CANT JN to LUDHIANA JN	UMB LDH MEMU (64521)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+05:40 (Day 1)
+2
+UBC
+ 	
+AMBALA CITY
+8 kmsPlatform: 3
+A
+D
+05:52 (Day 1)
+05:53 (Day 1)
+3
+SMU
+ 	
+SAMBHU
+17 kmsPlatform: 2
+A
+D
+06:01 (Day 1)
+06:02 (Day 1)
+4
+RPJ
+ 	
+RAJPURA JN
+28 kmsPlatform: 1
+A
+D
+06:18 (Day 1)
+06:19 (Day 1)
+5
+SBJ
+ 	
+SARAI BANJARA
+37 kmsPlatform:
+A
+D
+06:28 (Day 1)
+06:29 (Day 1)
+6
+SDY
+ 	
+SADHOO GARH
+45 kmsPlatform:
+A
+D
+06:36 (Day 1)
+06:37 (Day 1)
+7
+SIR
+ 	
+SIRHIND JN
+53 kmsPlatform: 1
+A
+D
+06:44 (Day 1)
+06:45 (Day 1)
+8
+GVG
+ 	
+GOVINDGARH
+63 kmsPlatform: 1
+A
+D
+06:53 (Day 1)
+06:54 (Day 1)
+9
+KNN
+ 	
+KHANNA
+71 kmsPlatform: 1
+A
+D
+07:01 (Day 1)
+07:02 (Day 1)
+10
+CHA
+ 	
+CHAWAPALL
+82 kmsPlatform: 1
+A
+D
+07:15 (Day 1)
+07:16 (Day 1)
+11
+DOA
+ 	
+DORAHA
+91 kmsPlatform: 1
+A
+D
+07:30 (Day 1)
+07:31 (Day 1)
+12
+SNL
+ 	
+SANAHWAL
+99 kmsPlatform: 1
+A
+D
+07:37 (Day 1)
+07:39 (Day 1)
+13
+DDL
+ 	
+DHANDARI KALAN
+106 kmsPlatform: 1
+A
+D
+07:46 (Day 1)
+07:48 (Day 1)
+14
+LDH
+ 	
+LUDHIANA JN
+114 kmsPlatform: 1
+A
+D
+08:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+LDH UMB MEMU (64522)
+LUDHIANA JN to AMBALA CANT JN	LDH UMB MEMU (64522)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LDH
+ 	
+LUDHIANA JN
+0 kmsPlatform: 7
+A
+D
+Source (Day 1)
+16:20 (Day 1)
+2
+DDL
+ 	
+DHANDARI KALAN
+7 kmsPlatform: 1
+A
+D
+16:33 (Day 1)
+16:35 (Day 1)
+3
+SNL
+ 	
+SANAHWAL
+15 kmsPlatform: 1
+A
+D
+16:51 (Day 1)
+16:53 (Day 1)
+4
+DOA
+ 	
+DORAHA
+22 kmsPlatform: 1
+A
+D
+17:00 (Day 1)
+17:01 (Day 1)
+5
+CHA
+ 	
+CHAWAPALL
+32 kmsPlatform: 2
+A
+D
+17:09 (Day 1)
+17:10 (Day 1)
+6
+KNN
+ 	
+KHANNA
+43 kmsPlatform: 2
+A
+D
+17:18 (Day 1)
+17:19 (Day 1)
+7
+GVG
+ 	
+GOVINDGARH
+51 kmsPlatform: 2
+A
+D
+17:26 (Day 1)
+17:27 (Day 1)
+8
+SIR
+ 	
+SIRHIND JN
+60 kmsPlatform: 2
+A
+D
+17:36 (Day 1)
+17:37 (Day 1)
+9
+SDY
+ 	
+SADHOO GARH
+68 kmsPlatform: 2
+A
+D
+17:45 (Day 1)
+17:46 (Day 1)
+10
+SBJ
+ 	
+SARAI BANJARA
+76 kmsPlatform: 2
+A
+D
+17:53 (Day 1)
+17:54 (Day 1)
+11
+RPJ
+ 	
+RAJPURA JN
+86 kmsPlatform: 3
+A
+D
+18:00 (Day 1)
+18:02 (Day 1)
+12
+SMU
+ 	
+SAMBHU
+97 kmsPlatform: 1
+A
+D
+18:10 (Day 1)
+18:11 (Day 1)
+13
+UBC
+ 	
+AMBALA CITY
+106 kmsPlatform: 1
+A
+D
+18:21 (Day 1)
+18:23 (Day 1)
+14
+UMB
+ 	
+AMBALA CANT JN
+114 kmsPlatform: 3
+A
+D
+18:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB LDH MEMU (64523)
+AMBALA CANT JN to LUDHIANA JN	UMB LDH MEMU (64523)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 7
+A
+D
+Source (Day 1)
+09:30 (Day 1)
+2
+UBC
+ 	
+AMBALA CITY
+8 kmsPlatform: 3
+A
+D
+09:39 (Day 1)
+09:41 (Day 1)
+3
+SMU
+ 	
+SAMBHU
+17 kmsPlatform: 2
+A
+D
+09:50 (Day 1)
+09:51 (Day 1)
+4
+RPJ
+ 	
+RAJPURA JN
+28 kmsPlatform: 2
+A
+D
+10:11 (Day 1)
+10:13 (Day 1)
+5
+SBJ
+ 	
+SARAI BANJARA
+37 kmsPlatform: 1
+A
+D
+10:21 (Day 1)
+10:22 (Day 1)
+6
+SDY
+ 	
+SADHOO GARH
+45 kmsPlatform: 1
+A
+D
+10:30 (Day 1)
+10:31 (Day 1)
+7
+SIR
+ 	
+SIRHIND JN
+53 kmsPlatform: 1
+A
+D
+10:41 (Day 1)
+10:43 (Day 1)
+8
+GVG
+ 	
+GOVINDGARH
+63 kmsPlatform: 1
+A
+D
+10:57 (Day 1)
+10:58 (Day 1)
+9
+KNN
+ 	
+KHANNA
+71 kmsPlatform: 1
+A
+D
+11:09 (Day 1)
+11:11 (Day 1)
+10
+CHA
+ 	
+CHAWAPALL
+82 kmsPlatform: 1
+A
+D
+11:20 (Day 1)
+11:21 (Day 1)
+11
+DOA
+ 	
+DORAHA
+91 kmsPlatform:
+A
+D
+11:29 (Day 1)
+11:30 (Day 1)
+12
+SNL
+ 	
+SANAHWAL
+99 kmsPlatform: 1
+A
+D
+11:42 (Day 1)
+11:43 (Day 1)
+13
+DDL
+ 	
+DHANDARI KALAN
+106 kmsPlatform: 1
+A
+D
+11:50 (Day 1)
+11:51 (Day 1)
+14
+LDH
+ 	
+LUDHIANA JN
+114 kmsPlatform: 7
+A
+D
+12:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+LDH UMB MEMU (64524)
+LUDHIANA JN to AMBALA CANT JN	LDH UMB MEMU (64524)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LDH
+ 	
+LUDHIANA JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+17:50 (Day 1)
+2
+DDL
+ 	
+DHANDARI KALAN
+7 kmsPlatform: 1
+A
+D
+18:03 (Day 1)
+18:05 (Day 1)
+3
+SNL
+ 	
+SANAHWAL
+15 kmsPlatform: 2
+A
+D
+18:18 (Day 1)
+18:20 (Day 1)
+4
+DOA
+ 	
+DORAHA
+22 kmsPlatform: 2
+A
+D
+18:28 (Day 1)
+18:29 (Day 1)
+5
+CHA
+ 	
+CHAWAPALL
+32 kmsPlatform: 2
+A
+D
+18:36 (Day 1)
+18:37 (Day 1)
+6
+KNN
+ 	
+KHANNA
+43 kmsPlatform: 2
+A
+D
+18:44 (Day 1)
+18:45 (Day 1)
+7
+GVG
+ 	
+GOVINDGARH
+51 kmsPlatform: 2
+A
+D
+18:52 (Day 1)
+18:53 (Day 1)
+8
+SIR
+ 	
+SIRHIND JN
+60 kmsPlatform: 2
+A
+D
+19:02 (Day 1)
+19:04 (Day 1)
+9
+SDY
+ 	
+SADHOO GARH
+68 kmsPlatform: 1
+A
+D
+19:10 (Day 1)
+19:11 (Day 1)
+10
+SBJ
+ 	
+SARAI BANJARA
+76 kmsPlatform: 2
+A
+D
+19:18 (Day 1)
+19:19 (Day 1)
+11
+RPJ
+ 	
+RAJPURA JN
+86 kmsPlatform: 2
+A
+D
+19:25 (Day 1)
+19:27 (Day 1)
+12
+SMU
+ 	
+SAMBHU
+97 kmsPlatform: 1
+A
+D
+19:36 (Day 1)
+19:37 (Day 1)
+13
+UBC
+ 	
+AMBALA CITY
+106 kmsPlatform: 1
+A
+D
+19:49 (Day 1)
+19:50 (Day 1)
+14
+UMB
+ 	
+AMBALA CANT JN
+114 kmsPlatform: 1
+A
+D
+20:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+DLI PNP MEMU (64531)
+DELHI to PANIPAT JN	DLI PNP MEMU (64531)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 9
+A
+D
+Source (Day 1)
+04:55 (Day 1)
+2
+SZM
+ 	
+SUBZI MANDI
+3 kmsPlatform: 1
+A
+D
+05:08 (Day 1)
+05:09 (Day 1)
+3
+ANDI
+ 	
+ADRSH NGR DELHI
+9 kmsPlatform: 2
+A
+D
+05:17 (Day 1)
+05:18 (Day 1)
+4
+BHD
+ 	
+BADLI
+14 kmsPlatform: 2
+A
+D
+05:23 (Day 1)
+05:24 (Day 1)
+5
+KHKN
+ 	
+KHERA KALAN
+17 kmsPlatform: 1
+A
+D
+05:28 (Day 1)
+05:29 (Day 1)
+6
+HUK
+ 	
+HOLAMBI KALAN
+21 kmsPlatform: 1
+A
+D
+05:33 (Day 1)
+05:34 (Day 1)
+7
+NUR
+ 	
+NARELA
+26 kmsPlatform: 2
+A
+D
+05:39 (Day 1)
+05:40 (Day 1)
+8
+RDDE
+ 	
+RATHDHANA
+33 kmsPlatform: 2
+A
+D
+05:46 (Day 1)
+05:47 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+38 kmsPlatform: 1
+A
+D
+05:52 (Day 1)
+05:53 (Day 1)
+10
+SNP
+ 	
+SONIPAT JN
+43 kmsPlatform: 2
+A
+D
+05:59 (Day 1)
+06:00 (Day 1)
+11
+SLKN
+ 	
+SANDAL KALAN
+52 kmsPlatform: 2
+A
+D
+06:07 (Day 1)
+06:08 (Day 1)
+12
+RUG
+ 	
+RAJLU GARHI
+55 kmsPlatform: 2
+A
+D
+06:12 (Day 1)
+06:13 (Day 1)
+13
+GNU
+ 	
+GANAUR
+59 kmsPlatform: 2
+A
+D
+06:18 (Day 1)
+06:19 (Day 1)
+14
+BDMJ
+ 	
+BHODWAL MAJRI
+65 kmsPlatform: 2
+A
+D
+06:25 (Day 1)
+06:26 (Day 1)
+15
+SMK
+ 	
+SAMALKHA
+71 kmsPlatform: 1
+A
+D
+06:31 (Day 1)
+06:32 (Day 1)
+16
+DWNA
+ 	
+DIWANA
+80 kmsPlatform: 2
+A
+D
+06:38 (Day 1)
+06:39 (Day 1)
+17
+PNP
+ 	
+PANIPAT JN
+88 kmsPlatform: 3
+A
+D
+07:53 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB PNP MEMU (64532)
+AMBALA CANT JN to PANIPAT JN	UMB PNP MEMU (64532)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+06:58 (Day 1)
+2
+MOY
+ 	
+MOHRI
+9 kmsPlatform: 1
+A
+D
+07:09 (Day 1)
+07:10 (Day 1)
+3
+SHDM
+ 	
+SHAHBAD MARKNDA
+19 kmsPlatform: 1
+A
+D
+07:19 (Day 1)
+07:20 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+25 kmsPlatform: 1
+A
+D
+07:26 (Day 1)
+07:27 (Day 1)
+5
+DPP
+ 	
+DHIRPUR
+31 kmsPlatform: 1
+A
+D
+07:33 (Day 1)
+07:34 (Day 1)
+6
+DHKR
+ 	
+DHODA KHEDI
+36 kmsPlatform: 1
+A
+D
+07:40 (Day 1)
+07:41 (Day 1)
+7
+KKDE
+ 	
+KURUKSHETRA JN
+41 kmsPlatform: 2
+A
+D
+07:47 (Day 1)
+07:48 (Day 1)
+8
+AMIN
+ 	
+AMIN
+50 kmsPlatform: 1
+A
+D
+07:56 (Day 1)
+07:57 (Day 1)
+9
+NLKR
+ 	
+NILOKHERI
+58 kmsPlatform: 1
+A
+D
+08:05 (Day 1)
+08:06 (Day 1)
+10
+TRR
+ 	
+TARAORI
+62 kmsPlatform: 1
+A
+D
+08:21 (Day 1)
+08:22 (Day 1)
+11
+BZK
+ 	
+BHAINI KHURD
+68 kmsPlatform: 1
+A
+D
+08:27 (Day 1)
+08:28 (Day 1)
+12
+KUN
+ 	
+KARNAL
+75 kmsPlatform: 1
+A
+D
+08:35 (Day 1)
+08:36 (Day 1)
+13
+BZJT
+ 	
+BAZIDA JATAN
+84 kmsPlatform: 1
+A
+D
+08:44 (Day 1)
+08:45 (Day 1)
+14
+GRA
+ 	
+GHARAUNDA
+92 kmsPlatform: 1
+A
+D
+09:03 (Day 1)
+09:04 (Day 1)
+15
+KFU
+ 	
+KOHAND
+97 kmsPlatform: 1
+A
+D
+09:09 (Day 1)
+09:10 (Day 1)
+16
+BBDE
+ 	
+BABARPUR
+102 kmsPlatform: 1
+A
+D
+09:16 (Day 1)
+09:17 (Day 1)
+17
+PNP
+ 	
+PANIPAT JN
+109 kmsPlatform: 1
+A
+D
+09:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+DLI PNP MEMU (64533)
+DELHI to PANIPAT JN	DLI PNP MEMU (64533)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+12:00 (Day 1)
+2
+SZM
+ 	
+SUBZI MANDI
+3 kmsPlatform: 1
+A
+D
+12:14 (Day 1)
+12:15 (Day 1)
+3
+DAZ
+ 	
+DELHI AZADPUR
+7 kmsPlatform: 2
+A
+D
+12:21 (Day 1)
+12:22 (Day 1)
+4
+ANDI
+ 	
+ADRSH NGR DELHI
+9 kmsPlatform: 2
+A
+D
+12:26 (Day 1)
+12:27 (Day 1)
+5
+BHD
+ 	
+BADLI
+14 kmsPlatform: 2
+A
+D
+12:34 (Day 1)
+12:35 (Day 1)
+6
+KHKN
+ 	
+KHERA KALAN
+17 kmsPlatform: 2
+A
+D
+12:39 (Day 1)
+12:40 (Day 1)
+7
+HUK
+ 	
+HOLAMBI KALAN
+21 kmsPlatform: 2
+A
+D
+12:44 (Day 1)
+12:45 (Day 1)
+8
+NUR
+ 	
+NARELA
+26 kmsPlatform: 2
+A
+D
+12:50 (Day 1)
+12:51 (Day 1)
+9
+RDDE
+ 	
+RATHDHANA
+33 kmsPlatform: 2
+A
+D
+12:56 (Day 1)
+12:57 (Day 1)
+10
+HNN
+ 	
+HARSANA KALAN
+38 kmsPlatform: 2
+A
+D
+13:02 (Day 1)
+13:03 (Day 1)
+11
+SNP
+ 	
+SONIPAT JN
+43 kmsPlatform: 2
+A
+D
+13:09 (Day 1)
+13:10 (Day 1)
+12
+SLKN
+ 	
+SANDAL KALAN
+52 kmsPlatform: 2
+A
+D
+13:16 (Day 1)
+13:17 (Day 1)
+13
+RUG
+ 	
+RAJLU GARHI
+55 kmsPlatform: 2
+A
+D
+13:22 (Day 1)
+13:23 (Day 1)
+14
+GNU
+ 	
+GANAUR
+59 kmsPlatform: 2
+A
+D
+13:28 (Day 1)
+13:29 (Day 1)
+15
+BDMJ
+ 	
+BHODWAL MAJRI
+65 kmsPlatform: 2
+A
+D
+13:34 (Day 1)
+13:35 (Day 1)
+16
+SMK
+ 	
+SAMALKHA
+71 kmsPlatform: 2
+A
+D
+13:41 (Day 1)
+13:42 (Day 1)
+17
+DWNA
+ 	
+DIWANA
+80 kmsPlatform: 2
+A
+D
+13:49 (Day 1)
+13:50 (Day 1)
+18
+PNP
+ 	
+PANIPAT JN
+88 kmsPlatform: 3
+A
+D
+14:15 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP GZB MEMU (64534)
+PANIPAT JN to GHAZIABAD	PNP GZB MEMU (64534)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+17:30 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform: 1
+A
+D
+17:37 (Day 1)
+17:38 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 1
+A
+D
+17:46 (Day 1)
+17:47 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+17:53 (Day 1)
+17:54 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform: 1
+A
+D
+18:00 (Day 1)
+18:01 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform: 1
+A
+D
+18:06 (Day 1)
+18:07 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform: 1
+A
+D
+18:11 (Day 1)
+18:12 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+18:19 (Day 1)
+18:20 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform: 1
+A
+D
+18:27 (Day 1)
+18:28 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform: 1
+A
+D
+18:33 (Day 1)
+18:34 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+18:40 (Day 1)
+18:41 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+18:46 (Day 1)
+18:47 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+18:52 (Day 1)
+18:53 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+18:58 (Day 1)
+18:59 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+19:04 (Day 1)
+19:05 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+19:09 (Day 1)
+19:10 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 2
+A
+D
+19:15 (Day 1)
+19:17 (Day 1)
+18
+DSB
+ 	
+SADAR BAZAR
+88 kmsPlatform: 2
+A
+D
+19:25 (Day 1)
+19:26 (Day 1)
+19
+NDLS
+ 	
+NEW DELHI
+89 kmsPlatform: 10
+A
+D
+19:50 (Day 1)
+19:52 (Day 1)
+20
+CSB
+ 	
+SHIVAJI BRIDGE
+91 kmsPlatform: 4
+A
+D
+19:55 (Day 1)
+19:56 (Day 1)
+21
+TKJ
+ 	
+TILAK BRIDGE
+92 kmsPlatform: 4
+A
+D
+19:59 (Day 1)
+20:00 (Day 1)
+22
+MWC
+ 	
+MANDAWALI CHANDER VIHAR H
+99 kmsPlatform: 1
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+23
+ANVR
+ 	
+ANAND VIHAR
+102 kmsPlatform: 1
+A
+D
+20:09 (Day 1)
+20:10 (Day 1)
+24
+CNJ
+ 	
+CHANDER NAGAR H
+104 kmsPlatform: 1
+A
+D
+20:12 (Day 1)
+20:13 (Day 1)
+25
+SBB
+ 	
+SAHIBABAD
+108 kmsPlatform: 2
+A
+D
+20:18 (Day 1)
+20:19 (Day 1)
+26
+GZB
+ 	
+GHAZIABAD
+115 kmsPlatform: 2
+A
+D
+20:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP DLI MEMU (64536)
+PANIPAT JN to DELHI	PNP DLI MEMU (64536)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+10:20 (Day 1)
+2
+DWNA
+ 	
+DIWANA
+8 kmsPlatform: 1
+A
+D
+10:26 (Day 1)
+10:27 (Day 1)
+3
+SMK
+ 	
+SAMALKHA
+17 kmsPlatform: 1
+A
+D
+10:35 (Day 1)
+10:36 (Day 1)
+4
+BDMJ
+ 	
+BHODWAL MAJRI
+24 kmsPlatform: 1
+A
+D
+10:42 (Day 1)
+10:43 (Day 1)
+5
+GNU
+ 	
+GANAUR
+29 kmsPlatform: 1
+A
+D
+10:49 (Day 1)
+10:50 (Day 1)
+6
+RUG
+ 	
+RAJLU GARHI
+34 kmsPlatform: 1
+A
+D
+10:55 (Day 1)
+10:56 (Day 1)
+7
+SLKN
+ 	
+SANDAL KALAN
+37 kmsPlatform: 1
+A
+D
+11:00 (Day 1)
+11:01 (Day 1)
+8
+SNP
+ 	
+SONIPAT JN
+45 kmsPlatform: 1
+A
+D
+11:09 (Day 1)
+11:10 (Day 1)
+9
+HNN
+ 	
+HARSANA KALAN
+50 kmsPlatform: 1
+A
+D
+11:16 (Day 1)
+11:17 (Day 1)
+10
+RDDE
+ 	
+RATHDHANA
+56 kmsPlatform: 1
+A
+D
+11:23 (Day 1)
+11:24 (Day 1)
+11
+NUR
+ 	
+NARELA
+62 kmsPlatform: 1
+A
+D
+11:31 (Day 1)
+11:32 (Day 1)
+12
+HUK
+ 	
+HOLAMBI KALAN
+68 kmsPlatform: 1
+A
+D
+11:38 (Day 1)
+11:39 (Day 1)
+13
+KHKN
+ 	
+KHERA KALAN
+71 kmsPlatform: 1
+A
+D
+11:43 (Day 1)
+11:44 (Day 1)
+14
+BHD
+ 	
+BADLI
+75 kmsPlatform: 1
+A
+D
+11:49 (Day 1)
+11:50 (Day 1)
+15
+ANDI
+ 	
+ADRSH NGR DELHI
+79 kmsPlatform: 1
+A
+D
+11:54 (Day 1)
+11:55 (Day 1)
+16
+DAZ
+ 	
+DELHI AZADPUR
+81 kmsPlatform: 1
+A
+D
+11:59 (Day 1)
+12:00 (Day 1)
+17
+SZM
+ 	
+SUBZI MANDI
+86 kmsPlatform: 1
+A
+D
+12:28 (Day 1)
+12:30 (Day 1)
+18
+DLI
+ 	
+DELHI
+88 kmsPlatform: 12
+A
+D
+13:05 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP UMB MEMU (64541)
+PANIPAT JN to AMBALA CANT JN	PNP UMB MEMU (64541)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+06:05 (Day 1)
+2
+BBDE
+ 	
+BABARPUR
+6 kmsPlatform: 2
+A
+D
+06:10 (Day 1)
+06:11 (Day 1)
+3
+KFU
+ 	
+KOHAND
+12 kmsPlatform: 1
+A
+D
+06:17 (Day 1)
+06:18 (Day 1)
+4
+GRA
+ 	
+GHARAUNDA
+17 kmsPlatform: 2
+A
+D
+06:24 (Day 1)
+06:25 (Day 1)
+5
+BZJT
+ 	
+BAZIDA JATAN
+25 kmsPlatform: 2
+A
+D
+06:32 (Day 1)
+06:33 (Day 1)
+6
+KUN
+ 	
+KARNAL
+34 kmsPlatform: 2
+A
+D
+06:41 (Day 1)
+06:42 (Day 1)
+7
+BZK
+ 	
+BHAINI KHURD
+41 kmsPlatform: 1
+A
+D
+06:49 (Day 1)
+06:50 (Day 1)
+8
+TRR
+ 	
+TARAORI
+46 kmsPlatform: 1
+A
+D
+06:56 (Day 1)
+06:57 (Day 1)
+9
+NLKR
+ 	
+NILOKHERI
+50 kmsPlatform: 2
+A
+D
+07:02 (Day 1)
+07:03 (Day 1)
+10
+AMIN
+ 	
+AMIN
+59 kmsPlatform: 2
+A
+D
+07:11 (Day 1)
+07:12 (Day 1)
+11
+KKDE
+ 	
+KURUKSHETRA JN
+67 kmsPlatform: 1
+A
+D
+07:20 (Day 1)
+07:21 (Day 1)
+12
+DHKR
+ 	
+DHODA KHEDI
+73 kmsPlatform: 2
+A
+D
+07:26 (Day 1)
+07:27 (Day 1)
+13
+DPP
+ 	
+DHIRPUR
+78 kmsPlatform: 2
+A
+D
+07:31 (Day 1)
+07:32 (Day 1)
+14
+DHMZ
+ 	
+DHOLA MAZRA
+84 kmsPlatform: 2
+A
+D
+07:37 (Day 1)
+07:38 (Day 1)
+15
+SHDM
+ 	
+SHAHBAD MARKNDA
+89 kmsPlatform: 2
+A
+D
+07:43 (Day 1)
+07:44 (Day 1)
+16
+MOY
+ 	
+MOHRI
+100 kmsPlatform: 2
+A
+D
+08:35 (Day 1)
+08:36 (Day 1)
+17
+UMB
+ 	
+AMBALA CANT JN
+109 kmsPlatform: 2
+A
+D
+09:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB PNP MEMU (64542)
+AMBALA CANT JN to PANIPAT JN	UMB PNP MEMU (64542)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+20:50 (Day 1)
+2
+MOY
+ 	
+MOHRI
+9 kmsPlatform: 2
+A
+D
+21:01 (Day 1)
+21:02 (Day 1)
+3
+SHDM
+ 	
+SHAHBAD MARKNDA
+19 kmsPlatform: 2
+A
+D
+21:10 (Day 1)
+21:11 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+25 kmsPlatform:
+A
+D
+21:17 (Day 1)
+21:18 (Day 1)
+5
+DPP
+ 	
+DHIRPUR
+31 kmsPlatform: 1
+A
+D
+21:24 (Day 1)
+21:25 (Day 1)
+6
+DHKR
+ 	
+DHODA KHEDI
+36 kmsPlatform:
+A
+D
+21:31 (Day 1)
+21:32 (Day 1)
+7
+KKDE
+ 	
+KURUKSHETRA JN
+41 kmsPlatform: 2
+A
+D
+21:37 (Day 1)
+21:39 (Day 1)
+8
+AMIN
+ 	
+AMIN
+50 kmsPlatform: 2
+A
+D
+21:49 (Day 1)
+21:50 (Day 1)
+9
+NLKR
+ 	
+NILOKHERI
+58 kmsPlatform: 1
+A
+D
+21:58 (Day 1)
+21:59 (Day 1)
+10
+TRR
+ 	
+TARAORI
+62 kmsPlatform: 2
+A
+D
+22:04 (Day 1)
+22:05 (Day 1)
+11
+BZK
+ 	
+BHAINI KHURD
+68 kmsPlatform:
+A
+D
+22:10 (Day 1)
+22:11 (Day 1)
+12
+KUN
+ 	
+KARNAL
+75 kmsPlatform: 1
+A
+D
+22:18 (Day 1)
+22:19 (Day 1)
+13
+BZJT
+ 	
+BAZIDA JATAN
+84 kmsPlatform: 1
+A
+D
+22:27 (Day 1)
+22:28 (Day 1)
+14
+GRA
+ 	
+GHARAUNDA
+92 kmsPlatform: 1
+A
+D
+22:36 (Day 1)
+22:37 (Day 1)
+15
+KFU
+ 	
+KOHAND
+97 kmsPlatform:
+A
+D
+22:42 (Day 1)
+22:43 (Day 1)
+16
+BBDE
+ 	
+BABARPUR
+102 kmsPlatform:
+A
+D
+22:48 (Day 1)
+22:49 (Day 1)
+17
+PNP
+ 	
+PANIPAT JN
+109 kmsPlatform: 2
+A
+D
+23:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+PNP UMB MEMU (64543)
+PANIPAT JN to AMBALA CANT JN	PNP UMB MEMU (64543)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+PNP
+ 	
+PANIPAT JN
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+17:50 (Day 1)
+2
+BBDE
+ 	
+BABARPUR
+6 kmsPlatform: 2
+A
+D
+17:56 (Day 1)
+17:57 (Day 1)
+3
+KFU
+ 	
+KOHAND
+12 kmsPlatform: 1
+A
+D
+18:02 (Day 1)
+18:03 (Day 1)
+4
+GRA
+ 	
+GHARAUNDA
+17 kmsPlatform: 2
+A
+D
+18:08 (Day 1)
+18:09 (Day 1)
+5
+BZJT
+ 	
+BAZIDA JATAN
+25 kmsPlatform: 1
+A
+D
+18:17 (Day 1)
+18:18 (Day 1)
+6
+KUN
+ 	
+KARNAL
+34 kmsPlatform: 2
+A
+D
+18:26 (Day 1)
+18:27 (Day 1)
+7
+BZK
+ 	
+BHAINI KHURD
+41 kmsPlatform: 1
+A
+D
+18:33 (Day 1)
+18:34 (Day 1)
+8
+TRR
+ 	
+TARAORI
+46 kmsPlatform: 1
+A
+D
+18:39 (Day 1)
+18:40 (Day 1)
+9
+NLKR
+ 	
+NILOKHERI
+50 kmsPlatform: 1
+A
+D
+18:45 (Day 1)
+18:46 (Day 1)
+10
+AMIN
+ 	
+AMIN
+59 kmsPlatform: 1
+A
+D
+18:53 (Day 1)
+18:54 (Day 1)
+11
+KKDE
+ 	
+KURUKSHETRA JN
+67 kmsPlatform: 1
+A
+D
+19:37 (Day 1)
+19:39 (Day 1)
+12
+DHKR
+ 	
+DHODA KHEDI
+73 kmsPlatform: 2
+A
+D
+19:44 (Day 1)
+19:45 (Day 1)
+13
+DPP
+ 	
+DHIRPUR
+78 kmsPlatform: 2
+A
+D
+19:51 (Day 1)
+19:52 (Day 1)
+14
+DHMZ
+ 	
+DHOLA MAZRA
+84 kmsPlatform: 2
+A
+D
+19:58 (Day 1)
+19:59 (Day 1)
+15
+SHDM
+ 	
+SHAHBAD MARKNDA
+89 kmsPlatform: 2
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+16
+MOY
+ 	
+MOHRI
+100 kmsPlatform: 1
+A
+D
+20:14 (Day 1)
+20:15 (Day 1)
+17
+UMB
+ 	
+AMBALA CANT JN
+109 kmsPlatform: 2
+A
+D
+20:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+KKDE UMB MEMU (64545)
+KURUKSHETRA JN to AMBALA CANT JN	KKDE UMB MEMU (64545)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+11:35 (Day 1)
+2
+DHKR
+ 	
+DHODA KHEDI
+5 kmsPlatform: 1
+A
+D
+11:40 (Day 1)
+11:41 (Day 1)
+3
+DPP
+ 	
+DHIRPUR
+11 kmsPlatform: 1
+A
+D
+11:47 (Day 1)
+11:48 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+16 kmsPlatform: 1
+A
+D
+11:54 (Day 1)
+11:55 (Day 1)
+5
+SHDM
+ 	
+SHAHBAD MARKNDA
+22 kmsPlatform:
+A
+D
+12:01 (Day 1)
+12:02 (Day 1)
+6
+MOY
+ 	
+MOHRI
+32 kmsPlatform:
+A
+D
+12:11 (Day 1)
+12:12 (Day 1)
+7
+UMB
+ 	
+AMBALA CANT JN
+41 kmsPlatform: 3
+A
+D
+12:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB KKDE MEMU (64546)
+AMBALA CANT JN to KURUKSHETRA JN	UMB KKDE MEMU (64546)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 6
+A
+D
+Source (Day 1)
+07:45 (Day 1)
+2
+MOY
+ 	
+MOHRI
+9 kmsPlatform:
+A
+D
+07:56 (Day 1)
+07:57 (Day 1)
+3
+SHDM
+ 	
+SHAHBAD MARKNDA
+19 kmsPlatform: 1
+A
+D
+08:05 (Day 1)
+08:06 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+25 kmsPlatform:
+A
+D
+08:12 (Day 1)
+08:13 (Day 1)
+5
+DPP
+ 	
+DHIRPUR
+31 kmsPlatform:
+A
+D
+08:19 (Day 1)
+08:20 (Day 1)
+6
+DHKR
+ 	
+DHODA KHEDI
+36 kmsPlatform:
+A
+D
+08:24 (Day 1)
+08:25 (Day 1)
+7
+KKDE
+ 	
+KURUKSHETRA JN
+41 kmsPlatform: 1
+A
+D
+08:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+KKDE UMB MEMU (64547)
+KURUKSHETRA JN to AMBALA CANT JN	KKDE UMB MEMU (64547)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+KKDE
+ 	
+KURUKSHETRA JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+18:15 (Day 1)
+2
+DHKR
+ 	
+DHODA KHEDI
+5 kmsPlatform:
+A
+D
+18:20 (Day 1)
+18:21 (Day 1)
+3
+DPP
+ 	
+DHIRPUR
+11 kmsPlatform:
+A
+D
+18:27 (Day 1)
+18:28 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+16 kmsPlatform:
+A
+D
+18:34 (Day 1)
+18:35 (Day 1)
+5
+SHDM
+ 	
+SHAHBAD MARKNDA
+22 kmsPlatform: 2
+A
+D
+18:41 (Day 1)
+18:42 (Day 1)
+6
+MOY
+ 	
+MOHRI
+32 kmsPlatform: 2
+A
+D
+18:51 (Day 1)
+18:52 (Day 1)
+7
+UMB
+ 	
+AMBALA CANT JN
+41 kmsPlatform: 1
+A
+D
+19:15 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB KKDE MEMU (64548)
+AMBALA CANT JN to KURUKSHETRA JN	UMB KKDE MEMU (64548)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 4
+A
+D
+Source (Day 1)
+16:33 (Day 1)
+2
+MOY
+ 	
+MOHRI
+9 kmsPlatform: 1
+A
+D
+16:43 (Day 1)
+16:44 (Day 1)
+3
+SHDM
+ 	
+SHAHBAD MARKNDA
+19 kmsPlatform: 1
+A
+D
+16:52 (Day 1)
+16:53 (Day 1)
+4
+DHMZ
+ 	
+DHOLA MAZRA
+25 kmsPlatform: 1
+A
+D
+16:58 (Day 1)
+16:59 (Day 1)
+5
+DPP
+ 	
+DHIRPUR
+31 kmsPlatform: 1
+A
+D
+17:03 (Day 1)
+17:04 (Day 1)
+6
+DHKR
+ 	
+DHODA KHEDI
+36 kmsPlatform:
+A
+D
+17:08 (Day 1)
+17:09 (Day 1)
+7
+KKDE
+ 	
+KURUKSHETRA JN
+41 kmsPlatform: 3
+A
+D
+17:25 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+LDH CIA MEMU (64551)
+LUDHIANA JN to CHHEHARTA	LDH CIA MEMU (64551)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+LDH
+ 	
+LUDHIANA JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+08:30 (Day 1)
+2
+LDW
+ 	
+LADHOWAL
+9 kmsPlatform: 1
+A
+D
+08:40 (Day 1)
+08:41 (Day 1)
+3
+PHR
+ 	
+PHILLAUR JN
+13 kmsPlatform: 2
+A
+D
+08:46 (Day 1)
+08:47 (Day 1)
+4
+BTTN
+ 	
+BHATTIAN
+20 kmsPlatform:
+A
+D
+08:53 (Day 1)
+08:54 (Day 1)
+5
+GRY
+ 	
+GORAYA
+26 kmsPlatform: 2
+A
+D
+09:00 (Day 1)
+09:01 (Day 1)
+6
+MAUL
+ 	
+MAULI
+30 kmsPlatform:
+A
+D
+09:06 (Day 1)
+09:07 (Day 1)
+7
+PGW
+ 	
+PHAGWARA JN
+36 kmsPlatform: 2
+A
+D
+09:13 (Day 1)
+09:14 (Day 1)
+8
+CEU
+ 	
+CHIHERU
+43 kmsPlatform: 1
+A
+D
+09:22 (Day 1)
+09:23 (Day 1)
+9
+JRC
+ 	
+JALANDHAR CANT
+52 kmsPlatform: 1
+A
+D
+09:32 (Day 1)
+09:33 (Day 1)
+10
+JUC
+ 	
+JALANDHAR CITY
+57 kmsPlatform: 1
+A
+D
+09:45 (Day 1)
+09:50 (Day 1)
+11
+SRX
+ 	
+SURA NUSSI
+64 kmsPlatform: 1
+A
+D
+09:59 (Day 1)
+10:00 (Day 1)
+12
+KRE
+ 	
+KARTARPUR
+72 kmsPlatform: 1
+A
+D
+10:07 (Day 1)
+10:08 (Day 1)
+13
+HMR
+ 	
+HAMIRA
+78 kmsPlatform: 1
+A
+D
+10:14 (Day 1)
+10:16 (Day 1)
+14
+DIW
+ 	
+DHILWAN
+89 kmsPlatform:
+A
+D
+10:41 (Day 1)
+10:43 (Day 1)
+15
+BEAS
+ 	
+BEAS
+93 kmsPlatform: 1
+A
+D
+10:50 (Day 1)
+10:55 (Day 1)
+16
+BBKR
+ 	
+BABA BAKALA RAIYA
+99 kmsPlatform:
+A
+D
+10:59 (Day 1)
+11:00 (Day 1)
+17
+BTR
+ 	
+BUTARI
+104 kmsPlatform: 1
+A
+D
+11:04 (Day 1)
+11:06 (Day 1)
+18
+TRA
+ 	
+TANGRA
+110 kmsPlatform: 1
+A
+D
+11:12 (Day 1)
+11:14 (Day 1)
+19
+JNL
+ 	
+JANDIALA
+117 kmsPlatform: 1
+A
+D
+11:20 (Day 1)
+11:22 (Day 1)
+20
+MOW
+ 	
+MANANWALA
+126 kmsPlatform: 1
+A
+D
+11:31 (Day 1)
+11:33 (Day 1)
+21
+ASR
+ 	
+AMRITSAR JN
+135 kmsPlatform: 2
+A
+D
+11:50 (Day 1)
+12:00 (Day 1)
+22
+CIA
+ 	
+CHHEHARTA
+142 kmsPlatform:
+A
+D
+12:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+CIA LDH MEMU (64552)
+CHHEHARTA to LUDHIANA JN	CIA LDH MEMU (64552)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+CIA
+ 	
+CHHEHARTA
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+13:10 (Day 1)
+2
+ASR
+ 	
+AMRITSAR JN
+7 kmsPlatform: 6
+A
+D
+13:30 (Day 1)
+13:40 (Day 1)
+3
+MOW
+ 	
+MANANWALA
+17 kmsPlatform:
+A
+D
+13:50 (Day 1)
+13:51 (Day 1)
+4
+JNL
+ 	
+JANDIALA
+26 kmsPlatform: 1
+A
+D
+13:58 (Day 1)
+13:59 (Day 1)
+5
+TRA
+ 	
+TANGRA
+32 kmsPlatform: 1
+A
+D
+14:05 (Day 1)
+14:06 (Day 1)
+6
+BTR
+ 	
+BUTARI
+38 kmsPlatform:
+A
+D
+14:12 (Day 1)
+14:13 (Day 1)
+7
+BBKR
+ 	
+BABA BAKALA RAIYA
+44 kmsPlatform:
+A
+D
+14:37 (Day 1)
+14:38 (Day 1)
+8
+BEAS
+ 	
+BEAS
+49 kmsPlatform: 2
+A
+D
+14:41 (Day 1)
+14:44 (Day 1)
+9
+DIW
+ 	
+DHILWAN
+53 kmsPlatform:
+A
+D
+14:51 (Day 1)
+14:52 (Day 1)
+10
+HMR
+ 	
+HAMIRA
+65 kmsPlatform:
+A
+D
+15:00 (Day 1)
+15:02 (Day 1)
+11
+KRE
+ 	
+KARTARPUR
+71 kmsPlatform:
+A
+D
+15:08 (Day 1)
+15:10 (Day 1)
+12
+SRX
+ 	
+SURA NUSSI
+78 kmsPlatform: 2
+A
+D
+15:34 (Day 1)
+15:36 (Day 1)
+13
+JUC
+ 	
+JALANDHAR CITY
+86 kmsPlatform: 3
+A
+D
+15:48 (Day 1)
+15:58 (Day 1)
+14
+JRC
+ 	
+JALANDHAR CANT
+90 kmsPlatform: 3
+A
+D
+16:05 (Day 1)
+16:07 (Day 1)
+15
+CEU
+ 	
+CHIHERU
+99 kmsPlatform: 1
+A
+D
+16:15 (Day 1)
+16:16 (Day 1)
+16
+PGW
+ 	
+PHAGWARA JN
+107 kmsPlatform: 1
+A
+D
+16:22 (Day 1)
+16:24 (Day 1)
+17
+GRY
+ 	
+GORAYA
+117 kmsPlatform: 1
+A
+D
+16:37 (Day 1)
+16:38 (Day 1)
+18
+PHR
+ 	
+PHILLAUR JN
+129 kmsPlatform: 1
+A
+D
+16:51 (Day 1)
+16:52 (Day 1)
+19
+LDW
+ 	
+LADHOWAL
+134 kmsPlatform: 1
+A
+D
+16:58 (Day 1)
+16:59 (Day 1)
+20
+LDH
+ 	
+LUDHIANA JN
+142 kmsPlatform: 1
+A
+D
+17:30 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+MB GZB MEMU (64553)
+MORADABAD to GHAZIABAD	MB GZB MEMU (64553)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+MB
+ 	
+MORADABAD
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+05:10 (Day 1)
+2
+LDP
+ 	
+LODIPUR BISHNPR
+7 kmsPlatform: 1
+A
+D
+05:23 (Day 1)
+05:24 (Day 1)
+3
+HKP
+ 	
+HAKIMPUR
+12 kmsPlatform: 1
+A
+D
+05:29 (Day 1)
+05:30 (Day 1)
+4
+CKLT
+ 	
+CHAKKALI LAI H
+17 kmsPlatform: 2
+A
+D
+05:35 (Day 1)
+05:36 (Day 1)
+5
+KIV
+ 	
+KAIALSA
+22 kmsPlatform: 2
+A
+D
+05:41 (Day 1)
+05:42 (Day 1)
+6
+AMRO
+ 	
+AMROHA
+30 kmsPlatform: 2
+A
+D
+05:49 (Day 1)
+05:50 (Day 1)
+7
+KFPR
+ 	
+KAFURPUR
+42 kmsPlatform: 1
+A
+D
+05:59 (Day 1)
+06:00 (Day 1)
+8
+MHHR
+ 	
+MAHESRA H
+46 kmsPlatform: 1
+A
+D
+06:05 (Day 1)
+06:06 (Day 1)
+9
+GJL
+ 	
+GAJRAULA JN
+53 kmsPlatform: 1
+A
+D
+06:13 (Day 1)
+06:14 (Day 1)
+10
+KHE
+ 	
+KANKATHER
+61 kmsPlatform: 1
+A
+D
+06:21 (Day 1)
+06:22 (Day 1)
+11
+GGB
+ 	
+GARHMUKTESAR BR
+67 kmsPlatform: 1
+A
+D
+06:28 (Day 1)
+06:29 (Day 1)
+12
+GMS
+ 	
+GARHMUKTESAR
+74 kmsPlatform: 2
+A
+D
+06:36 (Day 1)
+06:37 (Day 1)
+13
+SMBL
+ 	
+SIMBHOOLI
+84 kmsPlatform: 1
+A
+D
+06:45 (Day 1)
+06:46 (Day 1)
+14
+QXR
+ 	
+KUCHESAR ROAD
+91 kmsPlatform: 1
+A
+D
+06:52 (Day 1)
+06:53 (Day 1)
+15
+BBO
+ 	
+BABUGARH
+96 kmsPlatform: 1
+A
+D
+07:00 (Day 1)
+07:01 (Day 1)
+16
+HPU
+ 	
+HAPUR
+104 kmsPlatform: 1
+A
+D
+07:09 (Day 1)
+07:11 (Day 1)
+17
+KKMB
+ 	
+KASTLA KASMABAD H
+110 kmsPlatform: 1
+A
+D
+07:21 (Day 1)
+07:22 (Day 1)
+18
+PKW
+ 	
+PILKHUA
+115 kmsPlatform: 1
+A
+D
+07:31 (Day 1)
+07:32 (Day 1)
+19
+DS
+ 	
+DASNA
+128 kmsPlatform: 1
+A
+D
+07:49 (Day 1)
+07:50 (Day 1)
+20
+AKNR
+ 	
+ADHYATMIK NAGAR H
+131 kmsPlatform: 1
+A
+D
+07:55 (Day 1)
+07:56 (Day 1)
+21
+MFH
+ 	
+MAHRAULI
+134 kmsPlatform: 2
+A
+D
+08:16 (Day 1)
+08:17 (Day 1)
+22
+GZB
+ 	
+GHAZIABAD
+141 kmsPlatform: 4
+A
+D
+08:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+GZB MB MEMU (64554)
+GHAZIABAD to MORADABAD	GZB MB MEMU (64554)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+18:22 (Day 1)
+2
+MFH
+ 	
+MAHRAULI
+7 kmsPlatform:
+A
+D
+18:35 (Day 1)
+18:36 (Day 1)
+3
+AKNR
+ 	
+ADHYATMIK NAGAR H
+10 kmsPlatform: 1
+A
+D
+18:40 (Day 1)
+18:41 (Day 1)
+4
+DS
+ 	
+DASNA
+13 kmsPlatform: 2
+A
+D
+18:45 (Day 1)
+18:46 (Day 1)
+5
+PKW
+ 	
+PILKHUA
+26 kmsPlatform: 2
+A
+D
+18:59 (Day 1)
+19:00 (Day 1)
+6
+KKMB
+ 	
+KASTLA KASMABAD H
+31 kmsPlatform: 2
+A
+D
+19:05 (Day 1)
+19:06 (Day 1)
+7
+HPU
+ 	
+HAPUR
+37 kmsPlatform: 2
+A
+D
+19:13 (Day 1)
+19:15 (Day 1)
+8
+BBO
+ 	
+BABUGARH
+45 kmsPlatform: 2
+A
+D
+19:23 (Day 1)
+19:24 (Day 1)
+9
+QXR
+ 	
+KUCHESAR ROAD
+50 kmsPlatform: 2
+A
+D
+19:30 (Day 1)
+19:31 (Day 1)
+10
+SMBL
+ 	
+SIMBHOOLI
+57 kmsPlatform: 2
+A
+D
+19:39 (Day 1)
+19:40 (Day 1)
+11
+GMS
+ 	
+GARHMUKTESAR
+67 kmsPlatform: 1
+A
+D
+19:50 (Day 1)
+19:51 (Day 1)
+12
+GGB
+ 	
+GARHMUKTESAR BR
+74 kmsPlatform: 1
+A
+D
+19:59 (Day 1)
+20:00 (Day 1)
+13
+KHE
+ 	
+KANKATHER
+80 kmsPlatform: 1
+A
+D
+20:09 (Day 1)
+20:10 (Day 1)
+14
+GJL
+ 	
+GAJRAULA JN
+88 kmsPlatform: 1
+A
+D
+20:17 (Day 1)
+20:18 (Day 1)
+15
+MHHR
+ 	
+MAHESRA H
+95 kmsPlatform: 2
+A
+D
+20:25 (Day 1)
+20:26 (Day 1)
+16
+KFPR
+ 	
+KAFURPUR
+99 kmsPlatform: 1
+A
+D
+20:32 (Day 1)
+20:33 (Day 1)
+17
+AMRO
+ 	
+AMROHA
+111 kmsPlatform: 1
+A
+D
+20:43 (Day 1)
+20:44 (Day 1)
+18
+KIV
+ 	
+KAIALSA
+119 kmsPlatform: 1
+A
+D
+20:52 (Day 1)
+20:53 (Day 1)
+19
+CKLT
+ 	
+CHAKKALI LAI H
+124 kmsPlatform: 1
+A
+D
+20:59 (Day 1)
+21:00 (Day 1)
+20
+HKP
+ 	
+HAKIMPUR
+129 kmsPlatform: 1
+A
+D
+21:07 (Day 1)
+21:08 (Day 1)
+21
+LDP
+ 	
+LODIPUR BISHNPR
+134 kmsPlatform: 1
+A
+D
+21:20 (Day 1)
+21:21 (Day 1)
+22
+MB
+ 	
+MORADABAD
+141 kmsPlatform: 5
+A
+D
+22:55 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+GZB MTC MEMU (64555)
+GHAZIABAD to MEERUT CITY	GZB MTC MEMU (64555)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+GZB
+ 	
+GHAZIABAD
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+09:00 (Day 1)
+2
+GZN
+ 	
+N GHAZIABAD
+6 kmsPlatform: 1
+A
+D
+09:08 (Day 1)
+09:09 (Day 1)
+3
+GUH
+ 	
+GULDHAR
+10 kmsPlatform: 1
+A
+D
+09:14 (Day 1)
+09:15 (Day 1)
+4
+DXH
+ 	
+DUHAI
+14 kmsPlatform: 1
+A
+D
+09:20 (Day 1)
+09:21 (Day 1)
+5
+MUD
+ 	
+MURADNAGAR
+18 kmsPlatform: 1
+A
+D
+09:26 (Day 1)
+09:27 (Day 1)
+6
+MDNR
+ 	
+MODINAGAR
+28 kmsPlatform: 1
+A
+D
+09:35 (Day 1)
+09:36 (Day 1)
+7
+MUZ
+ 	
+MOHIUDDINPUR
+36 kmsPlatform: 1
+A
+D
+09:43 (Day 1)
+09:44 (Day 1)
+8
+PRTP
+ 	
+PARTAPUR
+40 kmsPlatform: 1
+A
+D
+09:49 (Day 1)
+09:50 (Day 1)
+9
+MTC
+ 	
+MEERUT CITY
+47 kmsPlatform: 2
+A
+D
+10:10 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+MTC GZB MEMU (64556)
+MEERUT CITY to GHAZIABAD	MTC GZB MEMU (64556)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+MTC
+ 	
+MEERUT CITY
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+16:25 (Day 1)
+2
+PRTP
+ 	
+PARTAPUR
+7 kmsPlatform: 1
+A
+D
+16:30 (Day 1)
+16:31 (Day 1)
+3
+MUZ
+ 	
+MOHIUDDINPUR
+12 kmsPlatform: 1
+A
+D
+16:36 (Day 1)
+16:37 (Day 1)
+4
+MDNR
+ 	
+MODINAGAR
+20 kmsPlatform: 2
+A
+D
+16:44 (Day 1)
+16:45 (Day 1)
+5
+MUD
+ 	
+MURADNAGAR
+30 kmsPlatform: 2
+A
+D
+16:53 (Day 1)
+16:54 (Day 1)
+6
+DXH
+ 	
+DUHAI
+34 kmsPlatform: 1
+A
+D
+16:59 (Day 1)
+17:00 (Day 1)
+7
+GUH
+ 	
+GULDHAR
+37 kmsPlatform: 2
+A
+D
+17:05 (Day 1)
+17:06 (Day 1)
+8
+GZN
+ 	
+N GHAZIABAD
+41 kmsPlatform: 2
+A
+D
+17:11 (Day 1)
+17:12 (Day 1)
+9
+GZB
+ 	
+GHAZIABAD
+47 kmsPlatform: 3
+A
+D
+17:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+DLI SRE MEMU (64557)
+DELHI to SAHARANPUR	DLI SRE MEMU (64557)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 7
+A
+D
+Source (Day 1)
+16:15 (Day 1)
+2
+DSA
+ 	
+DELHI SHAHDARA
+6 kmsPlatform: 3
+A
+D
+16:34 (Day 1)
+16:35 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+9 kmsPlatform: 2
+A
+D
+16:38 (Day 1)
+16:39 (Day 1)
+4
+SBB
+ 	
+SAHIBABAD
+13 kmsPlatform: 1
+A
+D
+16:45 (Day 1)
+16:46 (Day 1)
+5
+GZB
+ 	
+GHAZIABAD
+20 kmsPlatform: 1
+A
+D
+17:06 (Day 1)
+17:08 (Day 1)
+6
+GZN
+ 	
+N GHAZIABAD
+26 kmsPlatform: 1
+A
+D
+17:16 (Day 1)
+17:17 (Day 1)
+7
+GUH
+ 	
+GULDHAR
+30 kmsPlatform: 1
+A
+D
+17:22 (Day 1)
+17:23 (Day 1)
+8
+DXH
+ 	
+DUHAI
+33 kmsPlatform: 1
+A
+D
+17:28 (Day 1)
+17:29 (Day 1)
+9
+MUD
+ 	
+MURADNAGAR
+38 kmsPlatform: 1
+A
+D
+17:34 (Day 1)
+17:35 (Day 1)
+10
+MDNR
+ 	
+MODINAGAR
+48 kmsPlatform: 1
+A
+D
+17:43 (Day 1)
+17:44 (Day 1)
+11
+MUZ
+ 	
+MOHIUDDINPUR
+56 kmsPlatform: 2
+A
+D
+17:51 (Day 1)
+17:52 (Day 1)
+12
+PRTP
+ 	
+PARTAPUR
+60 kmsPlatform: 2
+A
+D
+17:57 (Day 1)
+17:58 (Day 1)
+13
+MTC
+ 	
+MEERUT CITY
+67 kmsPlatform: 3
+A
+D
+18:04 (Day 1)
+18:05 (Day 1)
+14
+MUT
+ 	
+MEERUT CANT
+71 kmsPlatform: 2
+A
+D
+18:13 (Day 1)
+18:14 (Day 1)
+15
+PQY
+ 	
+PABLI KHAS
+76 kmsPlatform: 1
+A
+D
+18:19 (Day 1)
+18:20 (Day 1)
+16
+DRLA
+ 	
+DAURALA
+84 kmsPlatform: 1
+A
+D
+18:27 (Day 1)
+18:28 (Day 1)
+17
+SKF
+ 	
+SAKHOTI TANDA
+91 kmsPlatform: 1
+A
+D
+18:35 (Day 1)
+18:36 (Day 1)
+18
+KAT
+ 	
+KHATAULI
+100 kmsPlatform: 2
+A
+D
+18:44 (Day 1)
+18:45 (Day 1)
+19
+MSP
+ 	
+MANSURPUR
+110 kmsPlatform: 1
+A
+D
+18:53 (Day 1)
+18:54 (Day 1)
+20
+JDW
+ 	
+JARAUDA NARA
+115 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+19:01 (Day 1)
+21
+MOZ
+ 	
+MUZAFFARNAGAR
+123 kmsPlatform: 1
+A
+D
+19:03 (Day 1)
+19:04 (Day 1)
+22
+BMHR
+ 	
+BAMANHERI
+127 kmsPlatform: 1
+A
+D
+19:06 (Day 1)
+19:07 (Day 1)
+23
+RNA
+ 	
+ROHANA KALAN
+135 kmsPlatform: 1
+A
+D
+19:13 (Day 1)
+19:14 (Day 1)
+24
+DBD
+ 	
+DEOBAND
+147 kmsPlatform: 1
+A
+D
+19:22 (Day 1)
+19:23 (Day 1)
+25
+THJ
+ 	
+TALHERI BAZURG
+157 kmsPlatform: 1
+A
+D
+19:30 (Day 1)
+19:31 (Day 1)
+26
+NGL
+ 	
+NAGAL
+164 kmsPlatform: 2
+A
+D
+19:37 (Day 1)
+19:38 (Day 1)
+27
+TPZ
+ 	
+TAPRI
+174 kmsPlatform: 2
+A
+D
+19:59 (Day 1)
+20:00 (Day 1)
+28
+SRE
+ 	
+SAHARANPUR
+181 kmsPlatform: 1
+A
+D
+20:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+SRE DLI MEMU (64558)
+SAHARANPUR to DELHI	SRE DLI MEMU (64558)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SRE
+ 	
+SAHARANPUR
+0 kmsPlatform: 5
+A
+D
+Source (Day 1)
+04:20 (Day 1)
+2
+TPZ
+ 	
+TAPRI
+7 kmsPlatform: 1
+A
+D
+04:30 (Day 1)
+04:31 (Day 1)
+3
+NGL
+ 	
+NAGAL
+17 kmsPlatform: 1
+A
+D
+04:39 (Day 1)
+04:40 (Day 1)
+4
+THJ
+ 	
+TALHERI BAZURG
+24 kmsPlatform: 1
+A
+D
+04:47 (Day 1)
+04:48 (Day 1)
+5
+DBD
+ 	
+DEOBAND
+34 kmsPlatform: 1
+A
+D
+04:56 (Day 1)
+04:57 (Day 1)
+6
+RNA
+ 	
+ROHANA KALAN
+46 kmsPlatform: 1
+A
+D
+05:06 (Day 1)
+05:07 (Day 1)
+7
+BMHR
+ 	
+BAMANHERI
+54 kmsPlatform: 1
+A
+D
+05:14 (Day 1)
+05:15 (Day 1)
+8
+MOZ
+ 	
+MUZAFFARNAGAR
+58 kmsPlatform: 2
+A
+D
+05:20 (Day 1)
+05:21 (Day 1)
+9
+JDW
+ 	
+JARAUDA NARA
+66 kmsPlatform: 1
+A
+D
+05:28 (Day 1)
+05:29 (Day 1)
+10
+MSP
+ 	
+MANSURPUR
+71 kmsPlatform: 1
+A
+D
+05:34 (Day 1)
+05:35 (Day 1)
+11
+KAT
+ 	
+KHATAULI
+80 kmsPlatform: 1
+A
+D
+05:43 (Day 1)
+05:44 (Day 1)
+12
+SKF
+ 	
+SAKHOTI TANDA
+89 kmsPlatform: 2
+A
+D
+05:51 (Day 1)
+05:52 (Day 1)
+13
+DRLA
+ 	
+DAURALA
+97 kmsPlatform: 1
+A
+D
+05:59 (Day 1)
+06:00 (Day 1)
+14
+PQY
+ 	
+PABLI KHAS
+105 kmsPlatform: 1
+A
+D
+06:07 (Day 1)
+06:08 (Day 1)
+15
+MUT
+ 	
+MEERUT CANT
+109 kmsPlatform: 1
+A
+D
+06:13 (Day 1)
+06:14 (Day 1)
+16
+MTC
+ 	
+MEERUT CITY
+114 kmsPlatform: 2
+A
+D
+06:20 (Day 1)
+06:21 (Day 1)
+17
+PRTP
+ 	
+PARTAPUR
+121 kmsPlatform: 1
+A
+D
+06:28 (Day 1)
+06:29 (Day 1)
+18
+MUZ
+ 	
+MOHIUDDINPUR
+125 kmsPlatform: 1
+A
+D
+06:34 (Day 1)
+06:35 (Day 1)
+19
+MDNR
+ 	
+MODINAGAR
+133 kmsPlatform: 2
+A
+D
+06:41 (Day 1)
+06:42 (Day 1)
+20
+MUD
+ 	
+MURADNAGAR
+143 kmsPlatform: 2
+A
+D
+06:51 (Day 1)
+06:52 (Day 1)
+21
+DXH
+ 	
+DUHAI
+147 kmsPlatform: 2
+A
+D
+06:57 (Day 1)
+06:58 (Day 1)
+22
+GUH
+ 	
+GULDHAR
+151 kmsPlatform: 2
+A
+D
+07:01 (Day 1)
+07:02 (Day 1)
+23
+GZN
+ 	
+N GHAZIABAD
+155 kmsPlatform: 2
+A
+D
+07:08 (Day 1)
+07:09 (Day 1)
+24
+GZB
+ 	
+GHAZIABAD
+161 kmsPlatform: 4
+A
+D
+07:50 (Day 1)
+07:52 (Day 1)
+25
+SBB
+ 	
+SAHIBABAD
+168 kmsPlatform: 2
+A
+D
+08:05 (Day 1)
+08:06 (Day 1)
+26
+VVB
+ 	
+VIVEKA VIHAR
+172 kmsPlatform: 2
+A
+D
+08:11 (Day 1)
+08:12 (Day 1)
+27
+DSA
+ 	
+DELHI SHAHDARA
+175 kmsPlatform: 4
+A
+D
+08:16 (Day 1)
+08:17 (Day 1)
+28
+DLI
+ 	
+DELHI
+181 kmsPlatform: 1
+A
+D
+08:45 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+DLI SRE MEMU (64559)
+DELHI to SAHARANPUR	DLI SRE MEMU (64559)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 9
+A
+D
+Source (Day 1)
+13:35 (Day 1)
+2
+DSA
+ 	
+DELHI SHAHDARA
+6 kmsPlatform: 3
+A
+D
+13:49 (Day 1)
+13:50 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+9 kmsPlatform: 1
+A
+D
+13:53 (Day 1)
+13:54 (Day 1)
+4
+SBB
+ 	
+SAHIBABAD
+13 kmsPlatform: 1
+A
+D
+14:00 (Day 1)
+14:01 (Day 1)
+5
+GZB
+ 	
+GHAZIABAD
+20 kmsPlatform: 1
+A
+D
+14:20 (Day 1)
+14:22 (Day 1)
+6
+GZN
+ 	
+N GHAZIABAD
+26 kmsPlatform: 1
+A
+D
+14:32 (Day 1)
+14:33 (Day 1)
+7
+GUH
+ 	
+GULDHAR
+30 kmsPlatform: 1
+A
+D
+14:38 (Day 1)
+14:39 (Day 1)
+8
+DXH
+ 	
+DUHAI
+33 kmsPlatform: 1
+A
+D
+14:44 (Day 1)
+14:45 (Day 1)
+9
+MUD
+ 	
+MURADNAGAR
+38 kmsPlatform: 1
+A
+D
+14:50 (Day 1)
+14:51 (Day 1)
+10
+MDNR
+ 	
+MODINAGAR
+48 kmsPlatform: 1
+A
+D
+14:59 (Day 1)
+15:00 (Day 1)
+11
+MUZ
+ 	
+MOHIUDDINPUR
+56 kmsPlatform: 1
+A
+D
+15:07 (Day 1)
+15:08 (Day 1)
+12
+PRTP
+ 	
+PARTAPUR
+60 kmsPlatform: 1
+A
+D
+15:26 (Day 1)
+15:27 (Day 1)
+13
+MTC
+ 	
+MEERUT CITY
+67 kmsPlatform: 3
+A
+D
+15:38 (Day 1)
+15:40 (Day 1)
+14
+MUT
+ 	
+MEERUT CANT
+71 kmsPlatform: 1
+A
+D
+15:47 (Day 1)
+15:48 (Day 1)
+15
+PQY
+ 	
+PABLI KHAS
+76 kmsPlatform: 1
+A
+D
+15:53 (Day 1)
+15:54 (Day 1)
+16
+DRLA
+ 	
+DAURALA
+84 kmsPlatform:
+A
+D
+16:01 (Day 1)
+16:02 (Day 1)
+17
+SKF
+ 	
+SAKHOTI TANDA
+91 kmsPlatform: 2
+A
+D
+16:09 (Day 1)
+16:10 (Day 1)
+18
+KAT
+ 	
+KHATAULI
+100 kmsPlatform: 1
+A
+D
+16:18 (Day 1)
+16:19 (Day 1)
+19
+MSP
+ 	
+MANSURPUR
+110 kmsPlatform: 1
+A
+D
+16:27 (Day 1)
+16:28 (Day 1)
+20
+JDW
+ 	
+JARAUDA NARA
+115 kmsPlatform: 1
+A
+D
+16:34 (Day 1)
+16:35 (Day 1)
+21
+MOZ
+ 	
+MUZAFFARNAGAR
+123 kmsPlatform: 1
+A
+D
+16:41 (Day 1)
+16:43 (Day 1)
+22
+BMHR
+ 	
+BAMANHERI
+127 kmsPlatform: 1
+A
+D
+16:49 (Day 1)
+16:50 (Day 1)
+23
+RNA
+ 	
+ROHANA KALAN
+135 kmsPlatform: 1
+A
+D
+16:57 (Day 1)
+16:58 (Day 1)
+24
+DBD
+ 	
+DEOBAND
+147 kmsPlatform: 1
+A
+D
+17:07 (Day 1)
+17:08 (Day 1)
+25
+THJ
+ 	
+TALHERI BAZURG
+157 kmsPlatform: 1
+A
+D
+17:16 (Day 1)
+17:17 (Day 1)
+26
+NGL
+ 	
+NAGAL
+164 kmsPlatform: 2
+A
+D
+17:24 (Day 1)
+17:25 (Day 1)
+27
+TPZ
+ 	
+TAPRI
+174 kmsPlatform: 2
+A
+D
+17:33 (Day 1)
+17:34 (Day 1)
+28
+SRE
+ 	
+SAHARANPUR
+181 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+SRE DLI MEMU (64560)
+SAHARANPUR to DELHI	SRE DLI MEMU (64560)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SRE
+ 	
+SAHARANPUR
+0 kmsPlatform: 3
+A
+D
+Source (Day 1)
+05:10 (Day 1)
+2
+TPZ
+ 	
+TAPRI
+7 kmsPlatform: 2
+A
+D
+05:20 (Day 1)
+05:21 (Day 1)
+3
+NGL
+ 	
+NAGAL
+17 kmsPlatform: 1
+A
+D
+05:29 (Day 1)
+05:30 (Day 1)
+4
+THJ
+ 	
+TALHERI BAZURG
+24 kmsPlatform: 1
+A
+D
+05:37 (Day 1)
+05:38 (Day 1)
+5
+DBD
+ 	
+DEOBAND
+34 kmsPlatform: 1
+A
+D
+05:46 (Day 1)
+05:47 (Day 1)
+6
+RNA
+ 	
+ROHANA KALAN
+46 kmsPlatform: 1
+A
+D
+05:56 (Day 1)
+05:57 (Day 1)
+7
+BMHR
+ 	
+BAMANHERI
+54 kmsPlatform: 1
+A
+D
+06:04 (Day 1)
+06:05 (Day 1)
+8
+MOZ
+ 	
+MUZAFFARNAGAR
+58 kmsPlatform: 2
+A
+D
+06:09 (Day 1)
+06:11 (Day 1)
+9
+JDW
+ 	
+JARAUDA NARA
+66 kmsPlatform: 1
+A
+D
+06:19 (Day 1)
+06:20 (Day 1)
+10
+MSP
+ 	
+MANSURPUR
+71 kmsPlatform: 1
+A
+D
+06:26 (Day 1)
+06:27 (Day 1)
+11
+KAT
+ 	
+KHATAULI
+80 kmsPlatform: 1
+A
+D
+06:35 (Day 1)
+06:36 (Day 1)
+12
+SKF
+ 	
+SAKHOTI TANDA
+89 kmsPlatform: 1
+A
+D
+06:44 (Day 1)
+06:45 (Day 1)
+13
+DRLA
+ 	
+DAURALA
+97 kmsPlatform: 1
+A
+D
+06:52 (Day 1)
+06:53 (Day 1)
+14
+PQY
+ 	
+PABLI KHAS
+105 kmsPlatform: 1
+A
+D
+07:00 (Day 1)
+07:01 (Day 1)
+15
+MUT
+ 	
+MEERUT CANT
+109 kmsPlatform: 2
+A
+D
+07:06 (Day 1)
+07:07 (Day 1)
+16
+MTC
+ 	
+MEERUT CITY
+114 kmsPlatform: 2
+A
+D
+07:18 (Day 1)
+07:20 (Day 1)
+17
+PRTP
+ 	
+PARTAPUR
+121 kmsPlatform: 1
+A
+D
+07:28 (Day 1)
+07:29 (Day 1)
+18
+MUZ
+ 	
+MOHIUDDINPUR
+125 kmsPlatform: 1
+A
+D
+07:34 (Day 1)
+07:35 (Day 1)
+19
+MDNR
+ 	
+MODINAGAR
+133 kmsPlatform: 2
+A
+D
+07:42 (Day 1)
+07:43 (Day 1)
+20
+MUD
+ 	
+MURADNAGAR
+143 kmsPlatform: 2
+A
+D
+07:51 (Day 1)
+07:52 (Day 1)
+21
+DXH
+ 	
+DUHAI
+147 kmsPlatform: 1
+A
+D
+07:57 (Day 1)
+07:58 (Day 1)
+22
+GUH
+ 	
+GULDHAR
+151 kmsPlatform: 2
+A
+D
+08:03 (Day 1)
+08:04 (Day 1)
+23
+GZN
+ 	
+N GHAZIABAD
+155 kmsPlatform: 2
+A
+D
+08:07 (Day 1)
+08:08 (Day 1)
+24
+GZB
+ 	
+GHAZIABAD
+161 kmsPlatform: 4
+A
+D
+08:47 (Day 1)
+08:48 (Day 1)
+25
+SBB
+ 	
+SAHIBABAD
+168 kmsPlatform: 4
+A
+D
+08:57 (Day 1)
+08:58 (Day 1)
+26
+VVB
+ 	
+VIVEKA VIHAR
+172 kmsPlatform: 2
+A
+D
+09:03 (Day 1)
+09:04 (Day 1)
+27
+DSA
+ 	
+DELHI SHAHDARA
+175 kmsPlatform: 4
+A
+D
+09:06 (Day 1)
+09:07 (Day 1)
+28
+DLI
+ 	
+DELHI
+181 kmsPlatform: 4
+A
+D
+09:35 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+DLI UMB MEMU (64561)
+DELHI to AMBALA CANT JN	DLI UMB MEMU (64561)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+DLI
+ 	
+DELHI
+0 kmsPlatform: 7
+A
+D
+Source (Day 1)
+11:25 (Day 1)
+2
+DSA
+ 	
+DELHI SHAHDARA
+6 kmsPlatform: 3
+A
+D
+11:40 (Day 1)
+11:41 (Day 1)
+3
+VVB
+ 	
+VIVEKA VIHAR
+9 kmsPlatform: 2
+A
+D
+11:44 (Day 1)
+11:45 (Day 1)
+4
+SBB
+ 	
+SAHIBABAD
+13 kmsPlatform: 1
+A
+D
+11:52 (Day 1)
+11:53 (Day 1)
+5
+GZB
+ 	
+GHAZIABAD
+20 kmsPlatform: 1
+A
+D
+12:15 (Day 1)
+12:17 (Day 1)
+6
+GZN
+ 	
+N GHAZIABAD
+26 kmsPlatform: 1
+A
+D
+12:25 (Day 1)
+12:26 (Day 1)
+7
+GUH
+ 	
+GULDHAR
+30 kmsPlatform: 1
+A
+D
+12:31 (Day 1)
+12:32 (Day 1)
+8
+DXH
+ 	
+DUHAI
+33 kmsPlatform: 1
+A
+D
+12:37 (Day 1)
+12:38 (Day 1)
+9
+MUD
+ 	
+MURADNAGAR
+38 kmsPlatform: 1
+A
+D
+12:43 (Day 1)
+12:44 (Day 1)
+10
+MDNR
+ 	
+MODINAGAR
+48 kmsPlatform: 1
+A
+D
+12:52 (Day 1)
+12:53 (Day 1)
+11
+MUZ
+ 	
+MOHIUDDINPUR
+56 kmsPlatform: 1
+A
+D
+13:00 (Day 1)
+13:01 (Day 1)
+12
+PRTP
+ 	
+PARTAPUR
+60 kmsPlatform: 1
+A
+D
+13:06 (Day 1)
+13:07 (Day 1)
+13
+MTC
+ 	
+MEERUT CITY
+67 kmsPlatform: 3
+A
+D
+13:20 (Day 1)
+13:22 (Day 1)
+14
+MUT
+ 	
+MEERUT CANT
+71 kmsPlatform: 1
+A
+D
+13:27 (Day 1)
+13:28 (Day 1)
+15
+PQY
+ 	
+PABLI KHAS
+76 kmsPlatform: 1
+A
+D
+13:33 (Day 1)
+13:34 (Day 1)
+16
+DRLA
+ 	
+DAURALA
+84 kmsPlatform: 1
+A
+D
+13:41 (Day 1)
+13:42 (Day 1)
+17
+SKF
+ 	
+SAKHOTI TANDA
+91 kmsPlatform: 1
+A
+D
+13:49 (Day 1)
+13:50 (Day 1)
+18
+KAT
+ 	
+KHATAULI
+100 kmsPlatform: 1
+A
+D
+13:58 (Day 1)
+13:59 (Day 1)
+19
+MSP
+ 	
+MANSURPUR
+110 kmsPlatform: 1
+A
+D
+14:07 (Day 1)
+14:08 (Day 1)
+20
+JDW
+ 	
+JARAUDA NARA
+115 kmsPlatform: 1
+A
+D
+14:14 (Day 1)
+14:15 (Day 1)
+21
+MOZ
+ 	
+MUZAFFARNAGAR
+123 kmsPlatform: 1
+A
+D
+14:32 (Day 1)
+14:34 (Day 1)
+22
+BMHR
+ 	
+BAMANHERI
+127 kmsPlatform: 1
+A
+D
+14:40 (Day 1)
+14:41 (Day 1)
+23
+RNA
+ 	
+ROHANA KALAN
+135 kmsPlatform: 1
+A
+D
+14:55 (Day 1)
+14:56 (Day 1)
+24
+DBD
+ 	
+DEOBAND
+147 kmsPlatform: 1
+A
+D
+15:19 (Day 1)
+15:20 (Day 1)
+25
+THJ
+ 	
+TALHERI BAZURG
+157 kmsPlatform: 1
+A
+D
+15:28 (Day 1)
+15:29 (Day 1)
+26
+NGL
+ 	
+NAGAL
+164 kmsPlatform: 1
+A
+D
+15:36 (Day 1)
+15:37 (Day 1)
+27
+TPZ
+ 	
+TAPRI
+174 kmsPlatform: 1
+A
+D
+16:08 (Day 1)
+16:10 (Day 1)
+28
+SRE
+ 	
+SAHARANPUR
+181 kmsPlatform: 5
+A
+D
+16:40 (Day 1)
+17:30 (Day 1)
+29
+PKY
+ 	
+PILKHANI
+189 kmsPlatform: 1
+A
+D
+17:41 (Day 1)
+17:42 (Day 1)
+30
+SSW
+ 	
+SARSAWA
+194 kmsPlatform: 1
+A
+D
+17:48 (Day 1)
+17:49 (Day 1)
+31
+KNZ
+ 	
+KALANOUR
+205 kmsPlatform: 1
+A
+D
+17:57 (Day 1)
+17:58 (Day 1)
+32
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+211 kmsPlatform: 3
+A
+D
+18:00 (Day 1)
+18:01 (Day 1)
+33
+JUDW
+ 	
+JAGADHRI WSHOP
+216 kmsPlatform: 2
+A
+D
+18:14 (Day 1)
+18:15 (Day 1)
+34
+DZP
+ 	
+DARAZPUR
+221 kmsPlatform: 2
+A
+D
+18:21 (Day 1)
+18:22 (Day 1)
+35
+MFB
+ 	
+MUSTAFABAD
+228 kmsPlatform: 2
+A
+D
+18:28 (Day 1)
+18:29 (Day 1)
+36
+RAA
+ 	
+BARARA
+237 kmsPlatform: 2
+A
+D
+18:37 (Day 1)
+18:38 (Day 1)
+37
+TDW
+ 	
+TANDWAL
+243 kmsPlatform:
+A
+D
+18:43 (Day 1)
+18:44 (Day 1)
+38
+KES
+ 	
+KESRI
+249 kmsPlatform: 1
+A
+D
+18:49 (Day 1)
+18:50 (Day 1)
+39
+DOKY
+ 	
+DUKHERI
+254 kmsPlatform:
+A
+D
+18:59 (Day 1)
+19:00 (Day 1)
+40
+UMB
+ 	
+AMBALA CANT JN
+262 kmsPlatform: 1
+A
+D
+19:20 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+UMB DLI MEMU (64562)
+AMBALA CANT JN to DELHI	UMB DLI MEMU (64562)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+UMB
+ 	
+AMBALA CANT JN
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+06:00 (Day 1)
+2
+DOKY
+ 	
+DUKHERI
+7 kmsPlatform: 1
+A
+D
+06:11 (Day 1)
+06:12 (Day 1)
+3
+KES
+ 	
+KESRI
+13 kmsPlatform: 1
+A
+D
+06:16 (Day 1)
+06:17 (Day 1)
+4
+TDW
+ 	
+TANDWAL
+19 kmsPlatform: 1
+A
+D
+06:22 (Day 1)
+06:23 (Day 1)
+5
+RAA
+ 	
+BARARA
+25 kmsPlatform: 1
+A
+D
+06:28 (Day 1)
+06:29 (Day 1)
+6
+MFB
+ 	
+MUSTAFABAD
+34 kmsPlatform: 1
+A
+D
+06:36 (Day 1)
+06:37 (Day 1)
+7
+DZP
+ 	
+DARAZPUR
+41 kmsPlatform:
+A
+D
+06:44 (Day 1)
+06:45 (Day 1)
+8
+JUDW
+ 	
+JAGADHRI WSHOP
+46 kmsPlatform: 1
+A
+D
+06:50 (Day 1)
+06:51 (Day 1)
+9
+YJUD
+ 	
+YAMUNANAGAR JAGADHRI
+51 kmsPlatform: 2
+A
+D
+06:58 (Day 1)
+06:59 (Day 1)
+10
+KNZ
+ 	
+KALANOUR
+57 kmsPlatform: 2
+A
+D
+07:10 (Day 1)
+07:11 (Day 1)
+11
+SSW
+ 	
+SARSAWA
+68 kmsPlatform: 2
+A
+D
+07:19 (Day 1)
+07:20 (Day 1)
+12
+PKY
+ 	
+PILKHANI
+73 kmsPlatform: 1
+A
+D
+07:27 (Day 1)
+07:28 (Day 1)
+13
+SRE
+ 	
+SAHARANPUR
+81 kmsPlatform: 3
+A
+D
+07:50 (Day 1)
+08:15 (Day 1)
+14
+TPZ
+ 	
+TAPRI
+88 kmsPlatform: 1
+A
+D
+08:27 (Day 1)
+08:28 (Day 1)
+15
+NGL
+ 	
+NAGAL
+98 kmsPlatform:
+A
+D
+08:36 (Day 1)
+08:37 (Day 1)
+16
+THJ
+ 	
+TALHERI BAZURG
+105 kmsPlatform: 1
+A
+D
+08:44 (Day 1)
+08:45 (Day 1)
+17
+DBD
+ 	
+DEOBAND
+115 kmsPlatform: 1
+A
+D
+08:53 (Day 1)
+08:54 (Day 1)
+18
+RNA
+ 	
+ROHANA KALAN
+127 kmsPlatform: 1
+A
+D
+09:16 (Day 1)
+09:17 (Day 1)
+19
+BMHR
+ 	
+BAMANHERI
+135 kmsPlatform: 1
+A
+D
+09:24 (Day 1)
+09:25 (Day 1)
+20
+MOZ
+ 	
+MUZAFFARNAGAR
+139 kmsPlatform: 3
+A
+D
+09:36 (Day 1)
+09:37 (Day 1)
+21
+JDW
+ 	
+JARAUDA NARA
+147 kmsPlatform: 1
+A
+D
+09:45 (Day 1)
+09:46 (Day 1)
+22
+MSP
+ 	
+MANSURPUR
+152 kmsPlatform: 1
+A
+D
+09:52 (Day 1)
+09:53 (Day 1)
+23
+KAT
+ 	
+KHATAULI
+161 kmsPlatform: 1
+A
+D
+10:01 (Day 1)
+10:02 (Day 1)
+24
+SKF
+ 	
+SAKHOTI TANDA
+171 kmsPlatform: 1
+A
+D
+10:10 (Day 1)
+10:11 (Day 1)
+25
+DRLA
+ 	
+DAURALA
+178 kmsPlatform: 1
+A
+D
+10:18 (Day 1)
+10:19 (Day 1)
+26
+PQY
+ 	
+PABLI KHAS
+186 kmsPlatform: 1
+A
+D
+10:26 (Day 1)
+10:27 (Day 1)
+27
+MUT
+ 	
+MEERUT CANT
+190 kmsPlatform: 2
+A
+D
+10:32 (Day 1)
+10:33 (Day 1)
+28
+MTC
+ 	
+MEERUT CITY
+195 kmsPlatform: 1
+A
+D
+10:45 (Day 1)
+12:00 (Day 1)
+29
+PRTP
+ 	
+PARTAPUR
+202 kmsPlatform: 1
+A
+D
+12:05 (Day 1)
+12:06 (Day 1)
+30
+MUZ
+ 	
+MOHIUDDINPUR
+206 kmsPlatform: 1
+A
+D
+12:11 (Day 1)
+12:12 (Day 1)
+31
+MDNR
+ 	
+MODINAGAR
+214 kmsPlatform: 2
+A
+D
+12:35 (Day 1)
+12:36 (Day 1)
+32
+MUD
+ 	
+MURADNAGAR
+224 kmsPlatform: 2
+A
+D
+12:44 (Day 1)
+12:45 (Day 1)
+33
+DXH
+ 	
+DUHAI
+228 kmsPlatform: 2
+A
+D
+12:50 (Day 1)
+12:51 (Day 1)
+34
+GUH
+ 	
+GULDHAR
+232 kmsPlatform: 2
+A
+D
+12:56 (Day 1)
+12:57 (Day 1)
+35
+GZN
+ 	
+N GHAZIABAD
+236 kmsPlatform: 2
+A
+D
+13:02 (Day 1)
+13:03 (Day 1)
+36
+GZB
+ 	
+GHAZIABAD
+242 kmsPlatform: 3
+A
+D
+14:00 (Day 1)
+14:02 (Day 1)
+37
+SBB
+ 	
+SAHIBABAD
+249 kmsPlatform: 2
+A
+D
+14:11 (Day 1)
+14:12 (Day 1)
+38
+VVB
+ 	
+VIVEKA VIHAR
+253 kmsPlatform: 2
+A
+D
+14:19 (Day 1)
+14:20 (Day 1)
+39
+DSA
+ 	
+DELHI SHAHDARA
+256 kmsPlatform: 2
+A
+D
+14:24 (Day 1)
+14:25 (Day 1)
+40
+DLI
+ 	
+DELHI
+262 kmsPlatform: 2
+A
+D
+14:50 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+RPHR AADR MEMU (64563)
+RAIPUR HARYANA to AMBANDAURA	RPHR AADR MEMU (64563)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+RPHR
+ 	
+RAIPUR HARYANA
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+02:25 (Day 1)
+2
+BXC
+ 	
+BARWALA
+26 kmsPlatform:
+A
+D
+02:43 (Day 1)
+02:45 (Day 1)
+3
+UKN
+ 	
+UKLANA
+41 kmsPlatform:
+A
+D
+02:58 (Day 1)
+03:00 (Day 1)
+4
+JHL
+ 	
+JAKHAL JN
+76 kmsPlatform:
+A
+D
+03:40 (Day 1)
+03:50 (Day 1)
+5
+TUN
+ 	
+TOHANA
+88 kmsPlatform:
+A
+D
+04:04 (Day 1)
+04:06 (Day 1)
+6
+NRW
+ 	
+NARWANA JN
+114 kmsPlatform:
+A
+D
+04:20 (Day 1)
+04:35 (Day 1)
+7
+KLE
+ 	
+KAITHAL
+152 kmsPlatform:
+A
+D
+05:00 (Day 1)
+05:02 (Day 1)
+8
+KKDE
+ 	
+KURUKSHETRA JN
+200 kmsPlatform:
+A
+D
+05:45 (Day 1)
+06:00 (Day 1)
+9
+UMB
+ 	
+AMBALA CANT JN
+242 kmsPlatform: 4
+A
+D
+07:20 (Day 1)
+07:30 (Day 1)
+10
+DKT
+ 	
+DHULKOT
+250 kmsPlatform: 1
+A
+D
+07:51 (Day 1)
+07:52 (Day 1)
+11
+LLU
+ 	
+LALRU
+260 kmsPlatform: 2
+A
+D
+08:01 (Day 1)
+08:02 (Day 1)
+12
+DHPR
+ 	
+DAPPAR
+265 kmsPlatform: 2
+A
+D
+08:08 (Day 1)
+08:09 (Day 1)
+13
+GHG
+ 	
+GHAGGHAR
+276 kmsPlatform:
+A
+D
+08:18 (Day 1)
+08:19 (Day 1)
+14
+CDG
+ 	
+CHANDIGARH
+287 kmsPlatform: 1
+A
+D
+08:55 (Day 1)
+09:03 (Day 1)
+15
+SASN
+ 	
+SAHIBZADA ASNGR
+298 kmsPlatform: 2
+A
+D
+09:13 (Day 1)
+09:15 (Day 1)
+16
+KARR
+ 	
+KHARAR
+314 kmsPlatform: 1
+A
+D
+09:36 (Day 1)
+09:38 (Day 1)
+17
+MRND
+ 	
+MORINDA
+331 kmsPlatform: 1
+A
+D
+09:59 (Day 1)
+10:00 (Day 1)
+18
+KRLI
+ 	
+KURALI
+339 kmsPlatform: 1
+A
+D
+10:09 (Day 1)
+10:10 (Day 1)
+19
+MNPR
+ 	
+MIANPUR
+348 kmsPlatform:
+A
+D
+10:17 (Day 1)
+10:18 (Day 1)
+20
+RPAR
+ 	
+RUPNAGAR
+356 kmsPlatform: 1
+A
+D
+10:26 (Day 1)
+10:28 (Day 1)
+21
+GANL
+ 	
+GHANAULI
+365 kmsPlatform: 1
+A
+D
+10:37 (Day 1)
+10:38 (Day 1)
+22
+BARJ
+ 	
+BHARATGARH
+374 kmsPlatform:
+A
+D
+10:47 (Day 1)
+10:48 (Day 1)
+23
+KART
+ 	
+KIRATPUR SAHIB
+383 kmsPlatform: 1
+A
+D
+10:57 (Day 1)
+10:58 (Day 1)
+24
+ANSB
+ 	
+ANANDPUR SAHIB
+391 kmsPlatform: 1
+A
+D
+11:05 (Day 1)
+11:07 (Day 1)
+25
+BNLY
+ 	
+BHANUPLI
+402 kmsPlatform:
+A
+D
+11:20 (Day 1)
+11:21 (Day 1)
+26
+NLDM
+ 	
+NANGAL DAM
+411 kmsPlatform: 1
+A
+D
+11:35 (Day 1)
+11:40 (Day 1)
+27
+MTPR
+ 	
+RAIMEHATPUR
+418 kmsPlatform:
+A
+D
+11:49 (Day 1)
+11:50 (Day 1)
+28
+UHL
+ 	
+UNA HIMACHAL
+428 kmsPlatform:
+A
+D
+11:58 (Day 1)
+12:00 (Day 1)
+29
+PH
+ 	
+PANOH
+438 kmsPlatform:
+A
+D
+12:11 (Day 1)
+12:12 (Day 1)
+30
+CHTL
+ 	
+CHURARU TAKARLA
+444 kmsPlatform:
+A
+D
+12:24 (Day 1)
+12:25 (Day 1)
+31
+AADR
+ 	
+AMBANDAURA
+455 kmsPlatform:
+A
+D
+12:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+AADR RPHR MEMU (64564)
+AMBANDAURA to RAIPUR HARYANA	AADR RPHR MEMU (64564)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN11
+GN12
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+AADR
+ 	
+AMBANDAURA
+0 kmsPlatform:
+A
+D
+Source (Day 1)
+15:00 (Day 1)
+2
+CHTL
+ 	
+CHURARU TAKARLA
+11 kmsPlatform:
+A
+D
+15:09 (Day 1)
+15:10 (Day 1)
+3
+PH
+ 	
+PANOH
+17 kmsPlatform:
+A
+D
+15:17 (Day 1)
+15:18 (Day 1)
+4
+UHL
+ 	
+UNA HIMACHAL
+27 kmsPlatform:
+A
+D
+15:28 (Day 1)
+15:30 (Day 1)
+5
+MTPR
+ 	
+RAIMEHATPUR
+37 kmsPlatform:
+A
+D
+15:43 (Day 1)
+15:44 (Day 1)
+6
+NLDM
+ 	
+NANGAL DAM
+44 kmsPlatform: 1
+A
+D
+16:00 (Day 1)
+16:10 (Day 1)
+7
+ANSB
+ 	
+ANANDPUR SAHIB
+64 kmsPlatform:
+A
+D
+16:26 (Day 1)
+16:27 (Day 1)
+8
+KART
+ 	
+KIRATPUR SAHIB
+72 kmsPlatform: 1
+A
+D
+16:35 (Day 1)
+16:36 (Day 1)
+9
+BARJ
+ 	
+BHARATGARH
+81 kmsPlatform: 1
+A
+D
+16:45 (Day 1)
+16:46 (Day 1)
+10
+GANL
+ 	
+GHANAULI
+91 kmsPlatform: 1
+A
+D
+16:55 (Day 1)
+16:56 (Day 1)
+11
+RPAR
+ 	
+RUPNAGAR
+99 kmsPlatform: 1
+A
+D
+17:02 (Day 1)
+17:03 (Day 1)
+12
+MNPR
+ 	
+MIANPUR
+107 kmsPlatform: 2
+A
+D
+17:10 (Day 1)
+17:11 (Day 1)
+13
+KRLI
+ 	
+KURALI
+116 kmsPlatform: 1
+A
+D
+17:18 (Day 1)
+17:19 (Day 1)
+14
+MRND
+ 	
+MORINDA
+124 kmsPlatform: 1
+A
+D
+17:26 (Day 1)
+17:27 (Day 1)
+15
+KARR
+ 	
+KHARAR
+141 kmsPlatform: 1
+A
+D
+17:41 (Day 1)
+17:43 (Day 1)
+16
+SASN
+ 	
+SAHIBZADA ASNGR
+157 kmsPlatform: 1
+A
+D
+18:01 (Day 1)
+18:03 (Day 1)
+17
+CDG
+ 	
+CHANDIGARH
+168 kmsPlatform: 2
+A
+D
+18:25 (Day 1)
+18:35 (Day 1)
+18
+GHG
+ 	
+GHAGGHAR
+180 kmsPlatform: 1
+A
+D
+18:44 (Day 1)
+18:45 (Day 1)
+19
+DHPR
+ 	
+DAPPAR
+191 kmsPlatform: 1
+A
+D
+18:53 (Day 1)
+18:54 (Day 1)
+20
+LLU
+ 	
+LALRU
+195 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+19:01 (Day 1)
+21
+DKT
+ 	
+DHULKOT
+205 kmsPlatform: 1
+A
+D
+19:10 (Day 1)
+19:11 (Day 1)
+22
+UMB
+ 	
+AMBALA CANT JN
+213 kmsPlatform: 3
+A
+D
+19:25 (Day 1)
+19:35 (Day 1)
+23
+KKDE
+ 	
+KURUKSHETRA JN
+255 kmsPlatform:
+A
+D
+20:15 (Day 1)
+20:20 (Day 1)
+24
+KLE
+ 	
+KAITHAL
+304 kmsPlatform:
+A
+D
+20:56 (Day 1)
+20:58 (Day 1)
+25
+NRW
+ 	
+NARWANA JN
+341 kmsPlatform:
+A
+D
+21:50 (Day 1)
+21:55 (Day 1)
+26
+TUN
+ 	
+TOHANA
+367 kmsPlatform:
+A
+D
+22:16 (Day 1)
+22:18 (Day 1)
+27
+JHL
+ 	
+JAKHAL JN
+379 kmsPlatform:
+A
+D
+23:15 (Day 1)
+23:20 (Day 1)
+28
+UKN
+ 	
+UKLANA
+414 kmsPlatform:
+A
+D
+23:56 (Day 1)
+23:58 (Day 1)
+29
+BXC
+ 	
+BARWALA
+429 kmsPlatform:
+A
+D
+00:20 (Day 2)
+00:22 (Day 2)
+30
+RPHR
+ 	
+RAIPUR HARYANA
+456 kmsPlatform:
+A
+D
+01:05 (Day 2)
+Destination (Day 2)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure
+
+
+MB SRE MEMU (64565)
+MORADABAD to SAHARANPUR	MB SRE MEMU (64565)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+MB
+ 	
+MORADABAD
+0 kmsPlatform: 2
+A
+D
+Source (Day 1)
+18:40 (Day 1)
+2
+HRH
+ 	
+HARTHALA
+5 kmsPlatform: 2
+A
+D
+18:53 (Day 1)
+18:54 (Day 1)
+3
+AWP
+ 	
+AGHWANPUR
+11 kmsPlatform: 1
+A
+D
+19:00 (Day 1)
+19:01 (Day 1)
+4
+MTB
+ 	
+MATLABPUR
+21 kmsPlatform: 1
+A
+D
+19:13 (Day 1)
+19:14 (Day 1)
+5
+KNT
+ 	
+KANTH
+29 kmsPlatform: 2
+A
+D
+19:20 (Day 1)
+19:22 (Day 1)
+6
+MWE
+ 	
+MEWA NAWADA
+36 kmsPlatform: 1
+A
+D
+19:30 (Day 1)
+19:31 (Day 1)
+7
+SEO
+ 	
+SEOHARA
+46 kmsPlatform: 2
+A
+D
+19:42 (Day 1)
+19:44 (Day 1)
+8
+CAJ
+ 	
+CHAKRAJ MAL
+53 kmsPlatform: 2
+A
+D
+19:51 (Day 1)
+19:52 (Day 1)
+9
+DPR
+ 	
+DHAMPUR
+59 kmsPlatform: 1
+A
+D
+19:57 (Day 1)
+19:59 (Day 1)
+10
+HBW
+ 	
+HABIBWALA
+65 kmsPlatform: 1
+A
+D
+20:05 (Day 1)
+20:06 (Day 1)
+11
+PNI
+ 	
+PURAINI
+70 kmsPlatform: 1
+A
+D
+20:12 (Day 1)
+20:13 (Day 1)
+12
+NGG
+ 	
+NAGINA
+76 kmsPlatform: 3
+A
+D
+20:18 (Day 1)
+20:20 (Day 1)
+13
+BEK
+ 	
+BUNDKI
+86 kmsPlatform: 1
+A
+D
+20:29 (Day 1)
+20:30 (Day 1)
+14
+MSDR
+ 	
+MURSHADPUR
+92 kmsPlatform:
+A
+D
+20:36 (Day 1)
+20:37 (Day 1)
+15
+NBD
+ 	
+NAJIBABAD JN
+98 kmsPlatform: 2
+A
+D
+20:45 (Day 1)
+21:00 (Day 1)
+16
+FZL
+ 	
+FAZALPUR
+104 kmsPlatform:
+A
+D
+21:05 (Day 1)
+21:06 (Day 1)
+17
+MZM
+ 	
+MUZZAMPUR NRYN
+109 kmsPlatform: 1
+A
+D
+21:11 (Day 1)
+21:12 (Day 1)
+18
+CNK
+ 	
+CHANDOK
+116 kmsPlatform: 1
+A
+D
+21:18 (Day 1)
+21:19 (Day 1)
+19
+BLW
+ 	
+BALAWALI
+123 kmsPlatform: 1
+A
+D
+21:25 (Day 1)
+21:26 (Day 1)
+20
+RSI
+ 	
+RAISI
+132 kmsPlatform: 1
+A
+D
+21:33 (Day 1)
+21:34 (Day 1)
+21
+LRJ
+ 	
+LAKSAR JN
+140 kmsPlatform: 3
+A
+D
+22:05 (Day 1)
+22:10 (Day 1)
+22
+DSNI
+ 	
+DAUSNI
+145 kmsPlatform:
+A
+D
+22:15 (Day 1)
+22:16 (Day 1)
+23
+LDR
+ 	
+LANDAURA
+150 kmsPlatform:
+A
+D
+22:22 (Day 1)
+22:23 (Day 1)
+24
+DNRA
+ 	
+DHANDHERA
+155 kmsPlatform: 1
+A
+D
+22:29 (Day 1)
+22:30 (Day 1)
+25
+RK
+ 	
+ROORKEE
+158 kmsPlatform: 2
+A
+D
+22:36 (Day 1)
+22:38 (Day 1)
+26
+IQB
+ 	
+IQBALPUR
+165 kmsPlatform: 1
+A
+D
+22:46 (Day 1)
+22:47 (Day 1)
+27
+CDL
+ 	
+CHODIALA
+172 kmsPlatform: 2
+A
+D
+22:53 (Day 1)
+22:54 (Day 1)
+28
+SNKE
+ 	
+SUNEHTI KHARKHARI H
+177 kmsPlatform: 1
+A
+D
+23:03 (Day 1)
+23:04 (Day 1)
+29
+BAE
+ 	
+BALIAKHERI
+183 kmsPlatform: 6
+A
+D
+23:15 (Day 1)
+23:16 (Day 1)
+30
+SRE
+ 	
+SAHARANPUR
+193 kmsPlatform: 5
+A
+D
+00:05 (Day 2)
+Destination (Day 2)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure	
+
+
+SRE MB MEMU (64566)
+SAHARANPUR to MORADABAD	SRE MB MEMU (64566)
+Running Days: Daily
+Available Classes: UNRESERVED
+Type: Passenger	Zone: NR	ARP: 60 Days
+1
+GN2
+GN3
+GN4
+GN5
+GN6
+GN7
+GN8
+GN9
+GN10
+GN
+Train ScheduleRunning StatusRunning HistoryRoute Map
+Fare Calculator
+S.No.
+CODE
+ 	
+Station Name
+DistancePlatform
+Train Timings
+Scheduled
+1
+SRE
+ 	
+SAHARANPUR
+0 kmsPlatform: 1
+A
+D
+Source (Day 1)
+04:05 (Day 1)
+2
+BAE
+ 	
+BALIAKHERI
+10 kmsPlatform: 1
+A
+D
+04:23 (Day 1)
+04:24 (Day 1)
+3
+SNKE
+ 	
+SUNEHTI KHARKHARI H
+15 kmsPlatform:
+A
+D
+04:29 (Day 1)
+04:30 (Day 1)
+4
+CDL
+ 	
+CHODIALA
+21 kmsPlatform: 1
+A
+D
+04:36 (Day 1)
+04:37 (Day 1)
+5
+IQB
+ 	
+IQBALPUR
+27 kmsPlatform: 1
+A
+D
+04:44 (Day 1)
+04:45 (Day 1)
+6
+RK
+ 	
+ROORKEE
+35 kmsPlatform: 1
+A
+D
+04:53 (Day 1)
+04:55 (Day 1)
+7
+DNRA
+ 	
+DHANDHERA
+38 kmsPlatform: 1
+A
+D
+05:03 (Day 1)
+05:04 (Day 1)
+8
+LDR
+ 	
+LANDAURA
+43 kmsPlatform: 1
+A
+D
+05:10 (Day 1)
+05:11 (Day 1)
+9
+DSNI
+ 	
+DAUSNI
+48 kmsPlatform: 1
+A
+D
+05:17 (Day 1)
+05:18 (Day 1)
+10
+LRJ
+ 	
+LAKSAR JN
+53 kmsPlatform: 1
+A
+D
+05:27 (Day 1)
+05:37 (Day 1)
+11
+RSI
+ 	
+RAISI
+61 kmsPlatform: 2
+A
+D
+05:45 (Day 1)
+05:46 (Day 1)
+12
+BLW
+ 	
+BALAWALI
+69 kmsPlatform: 1
+A
+D
+05:54 (Day 1)
+05:55 (Day 1)
+13
+CNK
+ 	
+CHANDOK
+76 kmsPlatform: 2
+A
+D
+06:02 (Day 1)
+06:03 (Day 1)
+14
+MZM
+ 	
+MUZZAMPUR NRYN
+83 kmsPlatform: 2
+A
+D
+06:10 (Day 1)
+06:11 (Day 1)
+15
+FZL
+ 	
+FAZALPUR
+89 kmsPlatform: 1
+A
+D
+06:17 (Day 1)
+06:18 (Day 1)
+16
+NBD
+ 	
+NAJIBABAD JN
+94 kmsPlatform: 1
+A
+D
+06:29 (Day 1)
+06:31 (Day 1)
+17
+MSDR
+ 	
+MURSHADPUR
+101 kmsPlatform: 1
+A
+D
+06:39 (Day 1)
+06:40 (Day 1)
+18
+BEK
+ 	
+BUNDKI
+107 kmsPlatform: 1
+A
+D
+06:47 (Day 1)
+06:48 (Day 1)
+19
+NGG
+ 	
+NAGINA
+116 kmsPlatform: 1
+A
+D
+06:58 (Day 1)
+07:00 (Day 1)
+20
+PNI
+ 	
+PURAINI
+122 kmsPlatform: 1
+A
+D
+07:07 (Day 1)
+07:08 (Day 1)
+21
+HBW
+ 	
+HABIBWALA
+128 kmsPlatform: 1
+A
+D
+07:15 (Day 1)
+07:16 (Day 1)
+22
+DPR
+ 	
+DHAMPUR
+133 kmsPlatform: 1
+A
+D
+07:22 (Day 1)
+07:24 (Day 1)
+23
+CAJ
+ 	
+CHAKRAJ MAL
+140 kmsPlatform: 2
+A
+D
+07:32 (Day 1)
+07:33 (Day 1)
+24
+SEO
+ 	
+SEOHARA
+147 kmsPlatform: 1
+A
+D
+07:41 (Day 1)
+07:43 (Day 1)
+25
+MWE
+ 	
+MEWA NAWADA
+157 kmsPlatform: 1
+A
+D
+08:00 (Day 1)
+08:01 (Day 1)
+26
+KNT
+ 	
+KANTH
+163 kmsPlatform: 1
+A
+D
+08:10 (Day 1)
+08:12 (Day 1)
+27
+MTB
+ 	
+MATLABPUR
+172 kmsPlatform:
+A
+D
+08:23 (Day 1)
+08:24 (Day 1)
+28
+AWP
+ 	
+AGHWANPUR
+182 kmsPlatform: 1
+A
+D
+08:38 (Day 1)
+08:39 (Day 1)
+29
+HRH
+ 	
+HARTHALA
+187 kmsPlatform: 1
+A
+D
+08:46 (Day 1)
+08:47 (Day 1)
+30
+MB
+ 	
+MORADABAD
+193 kmsPlatform: 2
+A
+D
+09:40 (Day 1)
+Destination (Day 1)
+Legends: S.No.=Stoppage Number, A=Arrival, D=Departure

@@ -27,6 +27,7 @@ from apply_pass_batch_53201_55668_patch import (
     audit_train_numbers as audit_range_750,
 )
 from apply_pass_batch_manual_99_patch import apply_patch as apply_pass_batch_manual_99_patch
+from apply_etrain_memu_batch_64251_64566_patch import apply_patch as apply_etrain_memu_batch_64251_64566_patch
 from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
@@ -161,6 +162,11 @@ def main() -> int:
         report["pass_batch_manual_99_patch"] = manual_99_patch_report
         report["after"] = manual_99_patch_report["after"]
         report["sqlite_quick_check"] = manual_99_patch_report["sqlite_quick_check"]
+
+        etrain_memu_patch_report = apply_etrain_memu_batch_64251_64566_patch(staged_db)
+        report["etrain_memu_batch_64251_64566_patch"] = etrain_memu_patch_report
+        report["after"] = etrain_memu_patch_report["after"]
+        report["sqlite_quick_check"] = etrain_memu_patch_report["sqlite_quick_check"]
 
         range_750_audit = audit_range_750(staged_db, range_numbers)
         expected_range_counts = {
