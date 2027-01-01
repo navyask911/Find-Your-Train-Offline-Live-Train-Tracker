@@ -162,8 +162,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 1 or missing != ["55362"]:
-        raise ValueError("Only train 55362 has no schedule block in the supplied eTrain text")
+    if missing:
+        raise ValueError(f"Unexpected unresolved train numbers after importing supplied schedules: {missing}")
     return patch
 
 
