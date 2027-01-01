@@ -15,10 +15,15 @@ import android.util.Log
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.telephony.CellIdentityGsm
 import android.telephony.CellIdentityLte
 import android.telephony.CellIdentityNr
@@ -65,6 +70,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -165,10 +171,20 @@ class TelephonyTrackerService : Service() {
     private lateinit var destinationAlarmPreferences: DestinationAlarmPreferences
     private var activeAlarmSessionKey: AlarmSessionKey? = null
     private var destinationAlarmStateHolder: DestinationAlarmStateHolder? = null
+    private lateinit var destinationAlarmFireState: DestinationAlarmFireState
+
+    private val alarmResourcesLock = Any()
+    private var alarmRingingJob: Job? = null
+    private var alarmMediaPlayer: MediaPlayer? = null
+    private var alarmVibrator: Vibrator? = null
+    private var alarmWakeLock: PowerManager.WakeLock? = null
+    private var alarmWakeLockRenewalJob: Job? = null
+    private val destinationAlarmRingingState =
+        DestinationAlarmRingingState { stopAlarmResources() }
 
     companion object {
         const val TRACKING_CHANNEL_ID = "find_your_train_tracking"
-        const val ALARM_CHANNEL_ID = "find_your_train_alarm"
+        const val ALARM_CHANNEL_ID = "destination_alarm_v2"
         const val TRACKING_NOTIFICATION_ID = 1001
         const val ALARM_NOTIFICATION_ID = 1002
         private const val OBSERVATION_STATION_RADIUS_KM = 0.75
@@ -189,6 +205,14 @@ class TelephonyTrackerService : Service() {
         const val ACTION_SET_INSIDE_TRAIN = "com.findyourtrain.app.ACTION_SET_INSIDE_TRAIN"
         const val ACTION_SET_AUTO_LEARN_TOWERS = "com.findyourtrain.app.ACTION_SET_AUTO_LEARN_TOWERS"
         const val ACTION_SET_DESTINATION_ALARM = "com.findyourtrain.app.ACTION_SET_DESTINATION_ALARM"
+        const val ACTION_STOP_ALARM = "com.findyourtrain.app.ACTION_STOP_ALARM"
+        private const val ALARM_WAKE_LOCK_TIMEOUT_MS = 5 * 60_000L
+        private const val ALARM_WAKE_LOCK_RENEWAL_MS = 4 * 60_000L
+        private val ALARM_VIBRATION_PATTERN = longArrayOf(0L, 800L, 400L, 800L, 400L)
+        private val ALARM_AUDIO_ATTRIBUTES = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
 
         const val EXTRA_TRAIN_NO = "extra_train_no"
         const val EXTRA_MAX_ROUTE_KM = "extra_max_route_km"
@@ -272,6 +296,7 @@ class TelephonyTrackerService : Service() {
     override fun onCreate() {
         super.onCreate()
         destinationAlarmPreferences = DestinationAlarmPreferences(applicationContext)
+        destinationAlarmFireState = DestinationAlarmFireState(destinationAlarmPreferences)
         telephonyManager = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         towersDb = TowersDatabase.getInstance(applicationContext)
         timetableDb = TimetableDatabase.getInstance(applicationContext)
@@ -316,6 +341,12 @@ class TelephonyTrackerService : Service() {
         if (intent == null) return restoreAfterStickyRestart(flags, startId)
 
         when (intent.action) {
+            ACTION_STOP_ALARM -> {
+                stopAlarmRinging()
+                (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .cancel(ALARM_NOTIFICATION_ID)
+            }
+
             ACTION_STOP -> {
                 stopTracking()
                 stopSelf(startId)
@@ -456,11 +487,11 @@ class TelephonyTrackerService : Service() {
                         destinationAlarmStateHolder?.disarm()
                     }
                     alarmConfig = restoredAlarm
+                    alarmAlreadyFired = restoredAlarm?.let(destinationAlarmFireState::wasFired) == true
                     _destinationAlarmArmedState.value = destinationAlarmStateHolder?.isArmed?.value == true
                 } else {
                     updateDestinationAlarm(destinationAlarmConfigFromIntent(intent, activeTrainNo, maxRouteKm))
                 }
-                alarmAlreadyFired = false
                 lastLiveLocationTimestampMs = 0L
                 lastGpsTimestampMs = 0L
                 lastGpsSampleTimestampMs = 0L
@@ -589,6 +620,7 @@ class TelephonyTrackerService : Service() {
     private fun updateDestinationAlarm(config: DestinationAlarmConfig?) {
         val sessionKey = activeAlarmSessionKey ?: return
         if (config == null || !config.active) {
+            stopAlarmRinging()
             alarmConfig = null
             destinationAlarmPreferences.clearAlarmConfig(sessionKey)
             destinationAlarmStateHolder?.disarm()
@@ -597,6 +629,10 @@ class TelephonyTrackerService : Service() {
                 .cancel(ALARM_NOTIFICATION_ID)
         } else {
             if (config.trainNo != sessionKey.trainNo) return
+            stopAlarmRinging()
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(ALARM_NOTIFICATION_ID)
+            destinationAlarmFireState.resetForNewArm(config)
             alarmConfig = config
             destinationAlarmPreferences.saveAlarmConfig(sessionKey, config)
             destinationAlarmStateHolder?.arm()
@@ -1559,9 +1595,129 @@ class TelephonyTrackerService : Service() {
         val alarm = alarmConfig ?: return
         if (!alarmAlreadyFired && RollingCellTracker.shouldTriggerAlarm(alarm, currentKm, speedKmh)) {
             alarmAlreadyFired = true
+            destinationAlarmFireState.markFired(alarm)
             fireDestinationAlarmNotification(alarm, currentKm, speedKmh)
             updateState(isDeadReckoning = _state.value.isDeadReckoning, overrideKm = currentKm)
         }
+    }
+
+    private fun alarmSoundUri(): android.net.Uri? =
+        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+    /**
+     * Starts an actual looping ALARM-usage player and repeating vibration. The
+     * partial wake lock is acquired in bounded five-minute windows and renewed
+     * only while this alarm remains active.
+     */
+    private fun startAlarmRinging() {
+        if (!destinationAlarmRingingState.start()) return
+        alarmRingingJob = serviceScope.launch {
+            var preparedPlayer: MediaPlayer? = null
+            try {
+                val soundUri = alarmSoundUri()
+                if (soundUri != null) {
+                    preparedPlayer = MediaPlayer().apply {
+                        setAudioAttributes(ALARM_AUDIO_ATTRIBUTES)
+                        setDataSource(applicationContext, soundUri)
+                        isLooping = true
+                        setOnErrorListener { _, what, extra ->
+                            Log.e(TAG, "Destination alarm playback failed (what=$what, extra=$extra).")
+                            serviceScope.launch { stopAlarmRinging() }
+                            true
+                        }
+                        prepare()
+                    }
+                }
+            } catch (exception: Exception) {
+                preparedPlayer?.let { runCatching { it.release() } }
+                preparedPlayer = null
+                Log.e(TAG, "Could not prepare the destination alarm sound; notification/vibration remain available.", exception)
+            }
+
+            val vibrator = runCatching {
+                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }.getOrNull()
+
+            synchronized(alarmResourcesLock) {
+                if (!destinationAlarmRingingState.isRinging) {
+                    preparedPlayer?.let { runCatching { it.release() } }
+                    return@launch
+                }
+                alarmMediaPlayer = preparedPlayer
+                runCatching { preparedPlayer?.start() }
+                    .onFailure { Log.e(TAG, "Could not start continuous destination alarm audio.", it) }
+                alarmVibrator = vibrator
+                if (vibrator?.hasVibrator() == true) {
+                    runCatching {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            vibrator.vibrate(VibrationEffect.createWaveform(ALARM_VIBRATION_PATTERN, 0))
+                        } else {
+                            @Suppress("DEPRECATION")
+                            vibrator.vibrate(ALARM_VIBRATION_PATTERN, 0)
+                        }
+                    }.onFailure { Log.w(TAG, "Destination alarm vibration is unavailable.", it) }
+                }
+                acquireAlarmWakeLockLocked()
+            }
+        }
+    }
+
+    private fun acquireAlarmWakeLockLocked() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val wakeLock = alarmWakeLock ?: powerManager.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            "$packageName:DestinationAlarm"
+        ).apply {
+            setReferenceCounted(false)
+        }.also { alarmWakeLock = it }
+
+        if (!wakeLock.isHeld) wakeLock.acquire(ALARM_WAKE_LOCK_TIMEOUT_MS)
+        alarmWakeLockRenewalJob?.cancel()
+        alarmWakeLockRenewalJob = serviceScope.launch {
+            while (isActive && destinationAlarmRingingState.isRinging) {
+                delay(ALARM_WAKE_LOCK_RENEWAL_MS)
+                synchronized(alarmResourcesLock) {
+                    val current = alarmWakeLock
+                    if (destinationAlarmRingingState.isRinging && current != null) {
+                        runCatching {
+                            if (current.isHeld) current.release()
+                            if (destinationAlarmRingingState.isRinging) {
+                                current.acquire(ALARM_WAKE_LOCK_TIMEOUT_MS)
+                            }
+                        }.onFailure { Log.w(TAG, "Could not renew the bounded destination alarm wake lock.", it) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopAlarmResources() {
+        synchronized(alarmResourcesLock) {
+            alarmRingingJob?.cancel()
+            alarmRingingJob = null
+            alarmWakeLockRenewalJob?.cancel()
+            alarmWakeLockRenewalJob = null
+            alarmVibrator?.let { vibrator ->
+                runCatching { vibrator.cancel() }
+            }
+            alarmVibrator = null
+            alarmMediaPlayer?.let { player ->
+                runCatching { if (player.isPlaying) player.stop() }
+                runCatching { player.release() }
+            }
+            alarmMediaPlayer = null
+            alarmWakeLock?.let { wakeLock ->
+                runCatching { if (wakeLock.isHeld) wakeLock.release() }
+            }
+            alarmWakeLock = null
+        }
+    }
+
+    private fun stopAlarmRinging() {
+        destinationAlarmRingingState.stop()
+        // Also clean partial resources if setup was interrupted by service teardown.
+        stopAlarmResources()
     }
 
     private fun fireDestinationAlarmNotification(
@@ -1569,15 +1725,28 @@ class TelephonyTrackerService : Service() {
         currentKm: Double,
         speedKmh: Int
     ) {
+        startAlarmRinging()
         val remainingKm = (alarm.targetDistanceKm - currentKm).coerceAtLeast(0.0)
         val etaMin = RollingCellTracker.estimateRemainingMinutes(currentKm, alarm.targetDistanceKm, speedKmh)
-        val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
-        val openIntent = PendingIntent.getActivity(
+        val openActivityIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_NOTIFICATION_TRAIN_NO, activeTrainNo)
+            putExtra(MainActivity.EXTRA_OPEN_LIVE_TRACKER, true)
+        }
+        val fullScreenIntent = PendingIntent.getActivity(
             this,
             3,
-            Intent(this, MainActivity::class.java),
+            openActivityIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            4,
+            Intent(this, TelephonyTrackerService::class.java).apply {
+                action = ACTION_STOP_ALARM
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -1585,11 +1754,14 @@ class TelephonyTrackerService : Service() {
             .setSmallIcon(R.drawable.ic_stat_train)
             .setContentTitle("Approaching ${alarm.stationName} (${alarm.stationCode})")
             .setContentText(String.format("~%.1f km away (ETA ~%d min). Prepare to alight.", remainingKm, etaMin))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setSound(soundUri)
-            .setAutoCancel(true)
-            .setContentIntent(openIntent)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setFullScreenIntent(fullScreenIntent, true)
+            .setContentIntent(fullScreenIntent)
+            .addAction(R.drawable.ic_stat_train, "STOP ALARM", stopIntent)
             .build()
 
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -1752,11 +1924,13 @@ class TelephonyTrackerService : Service() {
             }
             telephonyCallback = null
         }
+        stopAlarmRinging()
         clearDestinationAlarmSession()
         _state.value = LiveTrackingState(isTracking = false)
     }
 
     override fun onDestroy() {
+        stopAlarmRinging()
         stopTracking()
         if (::learnedTowerRecorder.isInitialized) {
             kotlinx.coroutines.runBlocking(Dispatchers.IO) {
@@ -1778,13 +1952,19 @@ class TelephonyTrackerService : Service() {
                 NotificationManager.IMPORTANCE_LOW
             )
         )
-        nm.createNotificationChannel(
-            NotificationChannel(
-                ALARM_CHANNEL_ID,
-                "Destination Alarms",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-        )
+        val alarmChannel = NotificationChannel(
+            ALARM_CHANNEL_ID,
+            "Destination Alarms",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            setSound(alarmSoundUri(), ALARM_AUDIO_ATTRIBUTES)
+            enableVibration(true)
+            vibrationPattern = ALARM_VIBRATION_PATTERN
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            // Best effort: Android still requires user-granted notification policy access for DND bypass.
+            runCatching { setBypassDnd(true) }
+        }
+        nm.createNotificationChannel(alarmChannel)
     }
 
     private data class CellMeta(

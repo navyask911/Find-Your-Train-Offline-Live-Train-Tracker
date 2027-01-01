@@ -3,9 +3,12 @@ package com.findyourtrain.app.ui.screens
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.widget.Toast
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -88,6 +91,7 @@ import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.JourneyProgressCalculator
 import com.findyourtrain.app.core.tracking.JourneyProgressStop
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
+import com.findyourtrain.app.core.tracking.selectDestinationAlarmStation
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.core.util.PlatformChangeAlertPolicy
 import com.findyourtrain.app.data.timetable.HybridLocationMatcher
@@ -275,6 +279,7 @@ private fun LiveTrackerContent(
     val platformConsensusMutex = remember { Mutex() }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var showShareLiveStatusConsent by remember { mutableStateOf(false) }
+    var pendingAlarmConfig by remember(trainNo) { mutableStateOf<DestinationAlarmConfig?>(null) }
     var shareLiveStatus by remember(trainNo) { mutableStateOf(false) }
     var communityRoutePosition by remember(trainNo) { mutableStateOf<CommunityRoutePosition?>(null) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
@@ -299,6 +304,11 @@ private fun LiveTrackerContent(
     var alarmMode by remember { mutableStateOf(AlarmMode.DISTANCE_KM) }
     var alarmThreshold by remember { mutableStateOf(15) }
     var alarmStation by remember(trainNo) { mutableStateOf<StopWithStationRow?>(null) }
+    val batteryOptimizationExempt = remember(context) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .isIgnoringBatteryOptimizations(context.packageName)
+    }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
     var routeLoadError by remember { mutableStateOf<String?>(null) }
@@ -639,13 +649,13 @@ private fun LiveTrackerContent(
         else -> "On time"
     }
 
-    fun startTrackingNow() {
+    fun startTrackingNow(alarmOverride: DestinationAlarmConfig? = null) {
         // A stale permission callback or Compose effect must not start tracking after Clear.
         if (ActiveTrainSelectionPreferences(context).readSelection()?.trainNo != trainNo) return
-        val target = alarmStation ?: stops.lastOrNull()
+        val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
         val sameActiveTrainSession = trackingState.isTracking && trackingState.trainNo == trainNo
         val shouldArmDestinationAlarm = !sameActiveTrainSession || destinationAlarmArmedForTrain
-        val alarm = if (shouldArmDestinationAlarm) target?.let {
+        val alarm = alarmOverride ?: if (shouldArmDestinationAlarm) target?.let {
             DestinationAlarmConfig(
                 trainNo = trainNo,
                 stationCode = it.stationCode,
@@ -664,7 +674,11 @@ private fun LiveTrackerContent(
         )
         try {
             ContextCompat.startForegroundService(context, intent)
-            statusFeedback = "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+            statusFeedback = if (alarmOverride != null) {
+                "Tracking started and destination alarm armed for ${alarmOverride.stationName}."
+            } else {
+                "Hybrid GPS + Cell-ID tracking started. GPS falls back to Cell-ID when unavailable."
+            }
         } catch (_: SecurityException) {
             statusFeedback = "Android blocked the location foreground service. Check location permissions and retry."
         } catch (_: IllegalStateException) {
@@ -672,13 +686,86 @@ private fun LiveTrackerContent(
         }
     }
 
+    fun applyAlarmConfigNow(config: DestinationAlarmConfig) {
+        if (!locationProvider.hasLocationPermission() &&
+            !(trackingState.isTracking && trackingState.trainNo == trainNo)
+        ) {
+            pendingAlarmConfig = config
+            showLocationDisclosure = true
+            return
+        }
+        if (trackingState.isTracking && trackingState.trainNo == trainNo) {
+            try {
+                context.startService(
+                    TelephonyTrackerService.destinationAlarmIntent(
+                        context = context,
+                        armed = true,
+                        alarm = config
+                    )
+                )
+                statusFeedback = "Destination alarm armed for ${config.stationName}."
+            } catch (_: SecurityException) {
+                statusFeedback = "Android blocked alarm setup. Allow notifications and keep tracking enabled."
+            }
+        } else {
+            startTrackingNow(config)
+        }
+    }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) {
-            statusFeedback = "Notification permission was denied. Tracking can still run, but notification alerts may be hidden."
+        val requestedAlarm = pendingAlarmConfig
+        pendingAlarmConfig = null
+        if (requestedAlarm != null) {
+            if (granted) {
+                applyAlarmConfigNow(requestedAlarm)
+            } else {
+                statusFeedback = "Destination alarm was not armed. Allow notifications in Android Settings, then try again."
+            }
+        } else {
+            if (!granted) {
+                statusFeedback = "Notification permission was denied. Tracking can run, but notification alerts may be hidden."
+            }
+            startTrackingNow()
         }
-        startTrackingNow()
+    }
+
+    fun requestAlarmNotificationPermission(config: DestinationAlarmConfig) {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingAlarmConfig = config
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            applyAlarmConfigNow(config)
+        }
+    }
+
+    fun armDestinationAlarm(target: StopWithStationRow?) {
+        if (target == null) {
+            statusFeedback = "Destination alarm is unavailable because this route has no destination."
+            return
+        }
+        alarmStation = target
+        val config = DestinationAlarmConfig(
+            trainNo = trainNo,
+            stationCode = target.stationCode,
+            stationName = target.stationName,
+            targetDistanceKm = target.distanceKm,
+            mode = alarmMode,
+            threshold = alarmThreshold
+        )
+        if (!locationProvider.hasLocationPermission() &&
+            !(trackingState.isTracking && trackingState.trainNo == trainNo)
+        ) {
+            pendingAlarmConfig = config
+            showLocationDisclosure = true
+        } else {
+            requestAlarmNotificationPermission(config)
+        }
     }
 
     fun requestNotificationPermissionThenStart() {
@@ -697,8 +784,14 @@ private fun LiveTrackerContent(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (locationProvider.hasLocationPermission()) {
-            requestNotificationPermissionThenStart()
+            val requestedAlarm = pendingAlarmConfig
+            if (requestedAlarm != null) {
+                requestAlarmNotificationPermission(requestedAlarm)
+            } else {
+                requestNotificationPermissionThenStart()
+            }
         } else {
+            pendingAlarmConfig = null
             statusFeedback = "Location permission denied. Device-based GPS and Cell-ID matching are unavailable; offline timetable estimates can still be shown."
         }
     }
@@ -1132,6 +1225,54 @@ private fun LiveTrackerContent(
                         )
                     }
 
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !batteryOptimizationExempt) {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Improve background alarm reliability",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "Battery optimization may restrict tracking on some phones. Review the system exemption setting.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                        data = Uri.parse("package:${context.packageName}")
+                                    }
+                                    try {
+                                        context.startActivity(request)
+                                    } catch (_: Exception) {
+                                        val settingsIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                        try {
+                                            context.startActivity(settingsIntent)
+                                        } catch (_: Exception) {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                    data = Uri.parse("package:${context.packageName}")
+                                                }
+                                            )
+                                        }
+                                    }
+                                }) {
+                                    Text("Review")
+                                }
+                            }
+                        }
+                    }
+
                     Text(
                         "When",
                         style = MaterialTheme.typography.titleSmall,
@@ -1227,33 +1368,8 @@ private fun LiveTrackerContent(
                             enabled = stops.isNotEmpty(),
                             onCheckedChange = { armed ->
                                 if (armed) {
-                                    val target = stops.lastOrNull()
-                                    val alarm = target?.let {
-                                        DestinationAlarmConfig(
-                                            trainNo = trainNo,
-                                            stationCode = it.stationCode,
-                                            stationName = it.stationName,
-                                            targetDistanceKm = it.distanceKm,
-                                            mode = alarmMode,
-                                            threshold = alarmThreshold
-                                        )
-                                    }
-                                    if (alarm == null) {
-                                        statusFeedback = "Destination alarm is unavailable because this route has no destination."
-                                    } else if (trackingState.isTracking && trackingState.trainNo == trainNo) {
-                                        context.startService(
-                                            TelephonyTrackerService.destinationAlarmIntent(
-                                                context = context,
-                                                armed = true,
-                                                alarm = alarm
-                                            )
-                                        )
-                                        statusFeedback = "Destination alarm armed for ${target?.stationName ?: "destination"}."
-                                    } else if (locationProvider.hasLocationPermission()) {
-                                        startTrackingNow()
-                                    } else {
-                                        showLocationDisclosure = true
-                                    }
+                                    val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
+                                    armDestinationAlarm(target)
                                 } else if (trackingState.isTracking && trackingState.trainNo == trainNo) {
                                     context.startService(
                                         TelephonyTrackerService.destinationAlarmIntent(
@@ -1269,33 +1385,12 @@ private fun LiveTrackerContent(
 
                     Button(
                         onClick = {
-                            val target = alarmStation ?: stops.lastOrNull()
+                            val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
                             if (target == null) {
                                 Toast.makeText(context, "Choose Alarm Station", Toast.LENGTH_SHORT).show()
                                 statusFeedback = "Choose Alarm Station before setting a destination alarm."
                             } else {
-                                val alarm = DestinationAlarmConfig(
-                                    trainNo = trainNo,
-                                    stationCode = target.stationCode,
-                                    stationName = target.stationName,
-                                    targetDistanceKm = target.distanceKm,
-                                    mode = alarmMode,
-                                    threshold = alarmThreshold
-                                )
-                                if (trackingState.isTracking && trackingState.trainNo == trainNo) {
-                                    context.startService(
-                                        TelephonyTrackerService.destinationAlarmIntent(
-                                            context = context,
-                                            armed = true,
-                                            alarm = alarm
-                                        )
-                                    )
-                                    statusFeedback = "Destination alarm armed for ${target.stationName}."
-                                } else if (locationProvider.hasLocationPermission()) {
-                                    startTrackingNow()
-                                } else {
-                                    showLocationDisclosure = true
-                                }
+                                armDestinationAlarm(target)
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -1870,7 +1965,10 @@ private fun LiveTrackerContent(
                 }) { Text("Continue") }
             },
             dismissButton = {
-                TextButton(onClick = { showLocationDisclosure = false }) { Text("Not now") }
+                TextButton(onClick = {
+                    showLocationDisclosure = false
+                    pendingAlarmConfig = null
+                }) { Text("Not now") }
             }
         )
     }
