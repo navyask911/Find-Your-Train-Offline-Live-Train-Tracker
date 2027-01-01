@@ -12,8 +12,8 @@ from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
 DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
 PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
-EXPECTED_TRAIN_COUNT = 101
-EXPECTED_STOP_COUNT = 1780
+EXPECTED_TRAIN_COUNT = 150
+EXPECTED_STOP_COUNT = 2784
 CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 TRAIN_NO = re.compile(r"^\d{5}$")
 ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in", "confirmtkt.com", "www.confirmtkt.com"}
@@ -73,6 +73,7 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
                 "scripts/data/pass_batch_10_manual_batch1.json",
                 "scripts/data/pass_batch_10_manual_batch2.json",
                 "scripts/data/etrain_manual_schedules_53241_54789.json",
+                "scripts/data/etrain_manual_schedules_54790_55171.json",
             } or urls != []:
                 raise ValueError(f"Train {number} has invalid manual batch provenance")
             if not isinstance(train.get("notes"), str) or not train["notes"].strip():
@@ -160,8 +161,8 @@ def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
         raise ValueError("The input audit must document 751 entries / 750 distinct values")
     if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
         raise ValueError("The duplicate source input number 54005 must be disclosed")
-    if len(missing) != 122:
-        raise ValueError("Expected 122 train numbers to remain unresolved after the eTrain schedule import")
+    if len(missing) != 73:
+        raise ValueError("Expected 73 train numbers to remain unresolved after the eTrain schedule import")
     return patch
 
 
