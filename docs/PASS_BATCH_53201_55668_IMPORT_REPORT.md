@@ -217,3 +217,36 @@ The cumulative import patch now contains **101 unique trains and 1,780 stoppages
 The core-schedule row net change is +847 because the refresh replaces earlier schedule rows for the 61 already-imported routes while retaining all 1,780 current patch stops. The 750-number audit is **628 PRESENT_WITH_STOPS / 122 MISSING**, with no supplemental-only, alias-only, or empty records. SQLite `PRAGMA quick_check` returned `ok`. The 25-service CPT–SBC benchmark passed **25/25**, with zero missing routes and zero timing mismatches.
 
 A small set of source station-name variants was observed for shared station codes: `ARX, AZ, CKSR, DNWR, DOT, FBD, JASH, KIE, KJTW, MIW, MPRA, NWSI, PNYA, PTPR, PUF, PYGS, RTRA, SAPT, SGPA, SJV, SNZ, VKNR, VZPH, WRGN, ZNP`. These were reported by the importer; existing station records were left unchanged.
+
+## Batch 4: eTrain schedules 54790–55171 (2027-01-01)
+
+- Parsed **49 unique passenger trains** from the user-supplied eTrain.info text: 42 NER, 6 NWR and 1 ECR.
+- Preserved **1,004 ordered stoppages**, including station codes/names, distance, platform, scheduled arrival/departure, and nullable Day 1/Day 2 arrival/departure markers.
+- All 49 routes are Daily (Monday bit 0, mask 127), unreserved GN, ARP 60 days. Day 2 rollover is retained for trains **55061, 55062, 55085, 55098, 55163 and 55164**.
+- **24 coach compositions** were stored; trains without a supplied composition remain null.
+- **49 trains inserted**, **18 new station codes inserted** with zero-coordinate placeholders, **1,004 core schedule rows** and **1,004 supplemental stop-detail rows** added. Existing station-directory records were not overwritten. No duplicate train/stoppage keys, sequence gaps, or chronology failures were reported; parse failures: **0**.
+- SQLite PRAGMA quick_check: **ok**.
+
+### Timetable database before and after Batch 4
+
+| Metric | Before | After | Delta |
+|---|---:|---:|---:|
+| Stations | 9,046 | 9,064 | +18 |
+| Trains | 5,414 | 5,463 | +49 |
+| Core schedule rows | 399,350 | 400,354 | +1,004 |
+| Train aliases | 16 | 16 | 0 |
+| Supplemental stop details | 4,555 | 5,559 | +1,004 |
+| Coach layouts | 29 | 53 | +24 |
+| timetable.db bytes | 22,695,936 | 22,872,064 | +176,128 |
+
+### Coverage and verification
+
+- 750-number audit: **677 PRESENT_WITH_STOPS, 73 MISSING, 0 PRESENT_EMPTY, 0 supplemental-only, 0 alias-only**. The generated missing_train_numbers list exactly matches the audit.
+- CPT–SBC benchmark: **25 PASS, 0 MISSING, 0 TIMING_MISMATCH**.
+- Offline timetable refresh: [run 53098676846 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53098676846).
+- PR Verification: [run 53098682540 — success](https://github.com/navyask911/Find-Your-Train-Offline-Live-Train-Tracker/actions/runs/53098682540). Python ingestion/audit tests, Room KSP schema export, Kotlin/Compose compile-only, Android JVM tests, PostgreSQL and Deno checks passed. No APK/AAB or release task was run.
+- Raw normalized source: scripts/data/etrain_manual_schedules_54790_55171.json.
+
+### Remaining missing train numbers
+
+54826, 55172, 55173, 55174, 55175, 55176, 55177, 55178, 55179, 55180, 55181, 55182, 55183, 55184, 55223, 55224, 55336, 55340, 55344, 55345, 55346, 55350, 55351, 55352, 55353, 55355, 55356, 55357, 55358, 55359, 55360, 55361, 55362, 55363, 55364, 55365, 55366, 55369, 55371, 55372, 55374, 55375, 55377, 55378, 55422, 55465, 55523, 55524, 55533, 55550, 55563, 55564, 55571, 55572, 55579, 55580, 55581, 55582, 55583, 55584, 55585, 55586, 55587, 55588, 55601, 55602, 55605, 55606, 55619, 55620, 55661, 55662, 55666
