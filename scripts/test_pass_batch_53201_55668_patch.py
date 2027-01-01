@@ -17,20 +17,22 @@ BATCH3_PATH = ROOT / "scripts/data/etrain_manual_schedules_53241_54789.json"
 BATCH3_NUMBERS = ["53376","53408","53435","53436","53479","53480","53486","53488","53489","53495","53496","53497","53498","53515","53516","53523","53524","53525","53526","53555","53556","54010","54019","54191","54194","54201","54202","54214","54338","54423","54424","54610","54652","54761","54762","54763","54764","54767","54768","54789"]
 BATCH4_PATH = ROOT / "scripts/data/etrain_manual_schedules_54790_55171.json"
 BATCH4_NUMBERS = ["54790","54825","54835","54836","54879","54880","55051","55052","55055","55056","55059","55060","55061","55062","55063","55064","55065","55066","55067","55068","55073","55074","55075","55076","55079","55080","55081","55082","55083","55084","55085","55086","55087","55089","55090","55093","55094","55096","55098","55105","55106","55141","55163","55164","55165","55166","55169","55170","55171"]
+BATCH5_PATH = ROOT / "scripts/data/etrain_manual_schedules_54826_55666.json"
+BATCH5_NUMBERS = ["54826","55172","55173","55174","55175","55176","55177","55178","55179","55180","55181","55182","55183","55184","55223","55224","55336","55340","55344","55345","55346","55350","55351","55352","55353","55355","55356","55357","55358","55359","55360","55361","55363","55364","55365","55366","55369","55371","55372","55374","55375","55377","55378","55422","55465","55523","55524","55533","55550","55563","55564","55571","55572","55579","55580","55581","55582","55583","55584","55585","55586","55587","55588","55601","55602","55605","55606","55619","55620","55661","55662","55666"]
 
 class EtrainPassengerImportTests(unittest.TestCase):
     def test_patch_dedup_counts_metadata_and_running_days(self):
         patch = load_and_validate_patch(DEFAULT_PATCH)
-        self.assertEqual((patch["train_count"],patch["stop_count"],len(patch["missing_train_numbers"])),(150,2784,73))
-        self.assertEqual(patch["missing_train_numbers"][:10],["54826","55172","55173","55174","55175","55176","55177","55178","55179","55180"])
+        self.assertEqual((patch["train_count"],patch["stop_count"],len(patch["missing_train_numbers"])),(222,3800,1))
+        self.assertEqual(patch["missing_train_numbers"][:10],["55362"])
         self.assertEqual(len(patch["missing_train_numbers"]),len(set(patch["missing_train_numbers"])))
         all_numbers=[t["train_no"] for t in patch["trains"]]
         self.assertEqual(len(all_numbers),len(set(all_numbers)))
         stop_keys=[(t["train_no"],s["station_code"],s["stop_sequence"]) for t in patch["trains"] for s in t["stops"]]
-        self.assertEqual((len(stop_keys),len(set(stop_keys))),(2784,2784))
+        self.assertEqual((len(stop_keys),len(set(stop_keys))),(3800,3800))
         self.assertEqual(patch["source_input_summary"],{
-            "input_train_heading_count":99,"distinct_train_numbers":99,
-            "already_imported_train_numbers_upserted":10,"new_train_numbers":89,"parse_failed_rows":0,
+            "input_train_heading_count":173,"distinct_train_numbers":171,
+            "already_imported_train_numbers_upserted":10,"new_train_numbers":161,"parse_failed_rows":0,
         })
         self.assertEqual(patch["parse_failed_rows"],[])
         self.assertEqual(patch["batch_3_verification"]["checked_train_numbers"],BATCH3_NUMBERS)
@@ -95,6 +97,58 @@ class EtrainPassengerImportTests(unittest.TestCase):
         self.assertEqual(by_number["54790"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
         self.assertEqual(by_number["55164"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN")
 
+        raw5=json.loads(BATCH5_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(raw5["input_train_heading_count"],74)
+        self.assertEqual((raw5["unique_train_count"],raw5["stop_count"]),(72,1016))
+        self.assertEqual(sorted(raw5["train_numbers"]),BATCH5_NUMBERS)
+        self.assertEqual(sorted(t["train_no"] for t in raw5["trains"]),BATCH5_NUMBERS)
+        self.assertEqual(patch["batch_5_verification"]["checked_train_numbers"],BATCH5_NUMBERS)
+        self.assertEqual(patch["batch_5_verification"]["added_train_numbers"],BATCH5_NUMBERS)
+        self.assertEqual(patch["batch_5_verification"]["stop_count"],1016)
+        self.assertEqual(raw5["train_numbers"].count("54826"),1)
+        self.assertEqual(raw5["train_numbers"].count("55363"),1)
+        self.assertEqual(sum(1 for t in raw5["trains"] if t.get("coach_composition")),48)
+        batch5={t["train_no"]:t for t in raw5["trains"]}
+        expected_masks={"55181":63,"55182":63,"55183":63,"55184":63,
+                        "55601":112,"55602":97,"55605":10,"55606":20,
+                        "55661":95,"55662":95}
+        expected_days={"55181":"MON TUE WED THU FRI SAT","55182":"MON TUE WED THU FRI SAT",
+                       "55183":"MON TUE WED THU FRI SAT","55184":"MON TUE WED THU FRI SAT",
+                       "55601":"SUN FRI SAT","55602":"SUN MON SAT","55605":"TUE THU",
+                       "55606":"WED FRI","55661":"SUN MON TUE WED THU SAT",
+                       "55662":"SUN MON TUE WED THU SAT"}
+        for number in BATCH5_NUMBERS:
+            train=batch5[number]
+            self.assertEqual(train["train_type"],"Passenger")
+            self.assertEqual(train["classes"],["GN"])
+            self.assertEqual(train["available_classes"],"UNRESERVED")
+            self.assertEqual(train["arp_days"],60)
+            self.assertEqual(train["days_of_run_mask"],expected_masks.get(number,127))
+            self.assertEqual(train["running_days"],expected_days.get(number,"Daily"))
+            self.assertEqual(train["origin_code"],train["stops"][0]["station_code"])
+            self.assertEqual(train["destination_code"],train["stops"][-1]["station_code"])
+            self.assertEqual(train["stops"][0]["arrival_time"],None)
+            self.assertEqual(train["stops"][-1]["departure_time"],None)
+            self.assertEqual([s["stop_sequence"] for s in train["stops"]],list(range(1,len(train["stops"])+1)))
+        self.assertEqual(batch5["55369"]["zone"],None)
+        self.assertEqual(batch5["54826"]["zone"],"NWR")
+        self.assertEqual(batch5["55223"]["zone"],"NFR")
+        self.assertEqual(batch5["55224"]["zone"],"ECR")
+        self.assertEqual(batch5["55422"]["zone"],"NFR")
+        self.assertEqual(batch5["55523"]["zone"],"ECR")
+        self.assertEqual(batch5["55666"]["zone"],"NFR")
+        self.assertEqual(batch5["54826"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
+        self.assertEqual(batch5["55351"]["coach_composition"],"ENG1,GRD2,GN3,D4,GN5,GN6,GN7,GN8,GN9,GN10,D11,GN12,D13,GN14,GRD15,GN16,GN")
+        self.assertIsNone(batch5["55523"]["coach_composition"])
+        self.assertEqual(batch5["55336"]["stops"][-1]["arrival_day"],2)
+        self.assertEqual(batch5["55336"]["stops"][-1]["day"],2)
+        self.assertEqual(batch5["55346"]["stops"][-2]["arrival_day"],2)
+        self.assertEqual(batch5["55346"]["stops"][-2]["departure_day"],2)
+        self.assertEqual(batch5["55346"]["stops"][-1]["arrival_day"],2)
+        self.assertEqual(set(patch["missing_train_numbers"]),{"55362"})
+        self.assertEqual(patch["source_input_summary"]["input_train_heading_count"],74+99)
+        self.assertEqual(patch["source_input_summary"]["distinct_train_numbers"],72+99)
+
     def test_transactional_import_preserves_existing_stations_and_is_idempotent(self):
         self.assertTrue(DATABASE.is_file(),f"Missing bundled database {DATABASE}")
         patch=load_and_validate_patch(DEFAULT_PATCH)
@@ -121,12 +175,12 @@ class EtrainPassengerImportTests(unittest.TestCase):
 
             result=apply_patch(staged,DEFAULT_PATCH)
             self.assertEqual(result["sqlite_quick_check"],"ok")
-            self.assertEqual(result["unique_trains_processed"],150)
-            self.assertEqual(result["trains_inserted"],150-existing_train_rows)
+            self.assertEqual(result["unique_trains_processed"],222)
+            self.assertEqual(result["trains_inserted"],222-existing_train_rows)
             self.assertEqual(result["trains_updated"],existing_train_rows)
             self.assertEqual(result["new_stations_added"],len(new_station_codes))
-            self.assertEqual(result["stoppages_inserted"],2784)
-            self.assertEqual(result["core_schedule_rows_inserted"],2784)
+            self.assertEqual(result["stoppages_inserted"],3800)
+            self.assertEqual(result["core_schedule_rows_inserted"],3800)
             self.assertEqual(result["unmapped_station_stop_rows"],0)
             self.assertEqual(result["unmapped_station_codes"],[])
             self.assertEqual(result["parse_failed_row_count"],0)
@@ -134,9 +188,9 @@ class EtrainPassengerImportTests(unittest.TestCase):
             conn=sqlite3.connect(staged)
             after={table:conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in before}
             self.assertEqual(after["stations"],before["stations"]+len(new_station_codes))
-            self.assertEqual(after["trains"],before["trains"]+150-existing_train_rows)
-            self.assertEqual(after["schedules"],before["schedules"]-old_core+2784)
-            self.assertEqual(after["schedule_supplemental_details"],before["schedule_supplemental_details"]-old_details+2784)
+            self.assertEqual(after["trains"],before["trains"]+222-existing_train_rows)
+            self.assertEqual(after["schedules"],before["schedules"]-old_core+3800)
+            self.assertEqual(after["schedule_supplemental_details"],before["schedule_supplemental_details"]-old_details+3800)
             self.assertEqual(after["train_aliases"],before["train_aliases"])
             new_coaches_added=len(expected_coach_numbers-old_coach_numbers)
             self.assertEqual(after["coach_layouts"],before["coach_layouts"]+new_coaches_added)
@@ -180,13 +234,18 @@ class EtrainPassengerImportTests(unittest.TestCase):
                 self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=? ORDER BY stop_sequence DESC LIMIT 1",(int(number),)).fetchone()[0],2)
             self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=55164 AND stop_sequence=8").fetchone(),(2,2))
             self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=55164").fetchone()[0],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN")
+            self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=55336 AND stop_sequence=12").fetchone()[0],2)
+            self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=55346 AND stop_sequence=54").fetchone(),(2,2))
+            self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=55346 AND stop_sequence=55").fetchone()[0],2)
+            self.assertIsNone(conn.execute("SELECT zone FROM train_supplemental_metadata WHERE train_no=55369").fetchone()[0])
+            self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=54826").fetchone()[0],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
             for number in train_ids:
                 count,min_seq,max_seq,distinct=conn.execute(
                     "SELECT COUNT(*),MIN(stop_seq),MAX(stop_seq),COUNT(DISTINCT stop_seq) FROM schedules WHERE train_no=?",
                     (number,)
                 ).fetchone()
                 self.assertEqual((min_seq,max_seq,distinct),(1,count,count),f"Stop number gap in {number}")
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?",(PATCH_ID,)).fetchone()[0],2784)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?",(PATCH_ID,)).fetchone()[0],3800)
             self.assertEqual(conn.execute("PRAGMA quick_check").fetchone()[0],"ok")
             conn.close()
 
@@ -203,8 +262,8 @@ class EtrainPassengerImportTests(unittest.TestCase):
             apply_patch(staged,DEFAULT_PATCH)
             audit=audit_train_numbers(staged,numbers)
             self.assertEqual(audit["counts"],{
-                "PRESENT_WITH_STOPS":677,"PRESENT_SUPPLEMENTAL_ONLY":0,
-                "PRESENT_VIA_ALIAS":0,"PRESENT_EMPTY":0,"MISSING":73,
+                "PRESENT_WITH_STOPS":749,"PRESENT_SUPPLEMENTAL_ONLY":0,
+                "PRESENT_VIA_ALIAS":0,"PRESENT_EMPTY":0,"MISSING":1,
             })
             self.assertEqual(set(audit["categories"]["MISSING"]),set(load_and_validate_patch(DEFAULT_PATCH)["missing_train_numbers"]))
 
