@@ -15,6 +15,9 @@ class RealSourceVerificationTests(unittest.TestCase):
                 "stations": "DataMeet stations.json (CC0)",
                 "trains": "DataMeet trains.json (CC0)",
                 "schedules": "DataMeet schedules.json (CC0)",
+                "train_number_aliases": (
+                    "Reviewed SWR/SR and reputable press notices in datasets/train_aliases.json"
+                ),
                 "railway_geometry": "HOT/OSM India railway linework via HDX",
                 "cell_towers": "KaggleHub sachinxshrivastav/mobile-network-coverage-india",
                 "demo_data": False, "seed_data": False, "synthetic_data": False,
