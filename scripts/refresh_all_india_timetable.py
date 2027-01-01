@@ -26,6 +26,7 @@ from apply_pass_batch_53201_55668_patch import (
     apply_patch as apply_pass_batch_53201_55668_patch,
     audit_train_numbers as audit_range_750,
 )
+from apply_pass_batch_manual_99_patch import apply_patch as apply_pass_batch_manual_99_patch
 from ingest_all_india_timetable import ingest_database, run_corridor_benchmark, validate_complete_corridor_benchmark
 
 DEFAULT_DATABASE = Path("android/app/src/main/assets/timetable.db")
@@ -156,6 +157,11 @@ def main() -> int:
         report["after"] = table_counts(staged_db)
         report["sqlite_quick_check"] = range_patch_report["sqlite_quick_check"]
 
+        manual_99_patch_report = apply_pass_batch_manual_99_patch(staged_db)
+        report["pass_batch_manual_99_patch"] = manual_99_patch_report
+        report["after"] = manual_99_patch_report["after"]
+        report["sqlite_quick_check"] = manual_99_patch_report["sqlite_quick_check"]
+
         range_750_audit = audit_range_750(staged_db, range_numbers)
         expected_range_counts = {
             "PRESENT_WITH_STOPS": 750,
@@ -247,6 +253,7 @@ def main() -> int:
         "pass_batch_120_patch": report.get("pass_batch_120_patch"),
         "pass_batch_80_patch": report.get("pass_batch_80_patch"),
         "pass_batch_53201_55668_patch": report.get("pass_batch_53201_55668_patch"),
+        "pass_batch_manual_99_patch": report.get("pass_batch_manual_99_patch"),
         "passenger_audit": {
             "number_count": len(passenger_numbers),
             "strict_core_schedule_counts": strict_audit["counts"],
@@ -270,6 +277,7 @@ def main() -> int:
             set(report.get("pass_batch_120_patch", {}).get("unmapped_station_codes", []))
             | set(report.get("pass_batch_80_patch", {}).get("unmapped_station_codes", []))
             | set(report.get("pass_batch_53201_55668_patch", {}).get("unmapped_station_codes", []))
+            | set(report.get("pass_batch_manual_99_patch", {}).get("unmapped_station_codes", []))
         ),
         "import_counts": report["counts"],
         "train_type_counts": report["train_type_counts"],
