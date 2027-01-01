@@ -165,7 +165,7 @@ def main() -> int:
 
         etrain_memu_patch_report = apply_etrain_memu_batch_64251_64566_patch(staged_db)
         report["etrain_memu_batch_64251_64566_patch"] = etrain_memu_patch_report
-        report["after"] = etrain_memu_patch_report["after"]
+        report["after"] = table_counts(staged_db)
         report["sqlite_quick_check"] = etrain_memu_patch_report["sqlite_quick_check"]
 
         range_750_audit = audit_range_750(staged_db, range_numbers)
@@ -260,6 +260,7 @@ def main() -> int:
         "pass_batch_80_patch": report.get("pass_batch_80_patch"),
         "pass_batch_53201_55668_patch": report.get("pass_batch_53201_55668_patch"),
         "pass_batch_manual_99_patch": report.get("pass_batch_manual_99_patch"),
+        "etrain_memu_batch_64251_64566_patch": report.get("etrain_memu_batch_64251_64566_patch"),
         "passenger_audit": {
             "number_count": len(passenger_numbers),
             "strict_core_schedule_counts": strict_audit["counts"],
@@ -284,6 +285,7 @@ def main() -> int:
             | set(report.get("pass_batch_80_patch", {}).get("unmapped_station_codes", []))
             | set(report.get("pass_batch_53201_55668_patch", {}).get("unmapped_station_codes", []))
             | set(report.get("pass_batch_manual_99_patch", {}).get("unmapped_station_codes", []))
+            | set(report.get("etrain_memu_batch_64251_64566_patch", {}).get("unmapped_station_codes", []))
         ),
         "import_counts": report["counts"],
         "train_type_counts": report["train_type_counts"],
