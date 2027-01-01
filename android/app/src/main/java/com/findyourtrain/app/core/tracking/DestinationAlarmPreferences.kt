@@ -8,7 +8,7 @@ import java.util.UUID
  * Private, on-device storage for the active tracking session and destination
  * alarm. This deliberately does not use the Room user-data database.
  */
-class DestinationAlarmPreferences(context: Context) : AlarmStateStorage {
+class DestinationAlarmPreferences(context: Context) : AlarmStateStorage, DestinationAlarmFireStorage {
     private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences(
         PREFERENCES_NAME,
         Context.MODE_PRIVATE
@@ -121,6 +121,17 @@ class DestinationAlarmPreferences(context: Context) : AlarmStateStorage {
     @Synchronized
     fun endActiveSession() {
         readActiveSession()?.let(::endSession)
+    }
+
+    override fun isAlarmFired(key: DestinationAlarmFireKey): Boolean =
+        preferences.getBoolean(key.preferenceKey, false)
+
+    override fun markAlarmFired(key: DestinationAlarmFireKey) {
+        preferences.edit().putBoolean(key.preferenceKey, true).commit()
+    }
+
+    override fun clearAlarmFired(key: DestinationAlarmFireKey) {
+        preferences.edit().remove(key.preferenceKey).commit()
     }
 
     private fun readActiveSession(): AlarmSessionKey? {

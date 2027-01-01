@@ -56,3 +56,84 @@ class DestinationAlarmStateHolder(
     /** Cancels this session's alarm and removes its persisted armed flag. */
     fun cancel() = disarm()
 }
+
+/** Stable identity for a destination alarm that has already fired. */
+data class DestinationAlarmFireKey(
+    val trainNo: Int,
+    val stationCode: String
+) {
+    init {
+        require(trainNo > 0) { "trainNo must be positive" }
+        require(stationCode.isNotBlank()) { "stationCode must not be blank" }
+    }
+
+    internal val preferenceKey: String
+        get() = "destination_alarm_fired_${trainNo}_${stationCode.trim().uppercase()}"
+}
+
+interface DestinationAlarmFireStorage {
+    fun isAlarmFired(key: DestinationAlarmFireKey): Boolean
+    fun markAlarmFired(key: DestinationAlarmFireKey)
+    fun clearAlarmFired(key: DestinationAlarmFireKey)
+}
+
+/** Persists the fired marker independently of the short-lived service process. */
+class DestinationAlarmFireState(
+    private val storage: DestinationAlarmFireStorage
+) {
+    fun wasFired(config: DestinationAlarmConfig): Boolean =
+        storage.isAlarmFired(config.toFireKey())
+
+    fun markFired(config: DestinationAlarmConfig) =
+        storage.markAlarmFired(config.toFireKey())
+
+    /** Explicitly arming an alarm again starts a fresh alarm lifetime. */
+    fun resetForNewArm(config: DestinationAlarmConfig) =
+        storage.clearAlarmFired(config.toFireKey())
+
+    private fun DestinationAlarmConfig.toFireKey() =
+        DestinationAlarmFireKey(trainNo = trainNo, stationCode = stationCode)
+}
+
+/**
+ * Small state adapter used by the service and JVM tests. Stopping invokes the
+ * resource cleanup exactly once, which makes STOP_ALARM idempotent.
+ */
+class DestinationAlarmRingingState(
+    private val stopResources: () -> Unit
+) {
+    @Volatile
+    var isRinging: Boolean = false
+        private set
+
+    @Synchronized
+    fun start(): Boolean {
+        if (isRinging) return false
+        isRinging = true
+        return true
+    }
+
+    @Synchronized
+    fun stop(): Boolean {
+        if (!isRinging) return false
+        isRinging = false
+        stopResources()
+        return true
+    }
+}
+
+/** Both alarm controls use this selector so a chosen intermediate stop wins. */
+internal fun <T> selectDestinationAlarmStation(selected: T?, finalStop: T?): T? =
+    selected ?: finalStop
+
+/** Routes the explicit notification action to the same cleanup path as service teardown. */
+class DestinationAlarmStopActionHandler(
+    private val stopRinging: () -> Unit
+) {
+    fun handle(action: String?, stopAction: String): Boolean {
+        if (action != stopAction) return false
+        stopRinging()
+        return true
+    }
+}
+
