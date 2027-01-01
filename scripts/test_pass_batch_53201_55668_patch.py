@@ -1,271 +1,413 @@
 #!/usr/bin/env python3
-"""Regression tests for the 53201-55668 and parsed eTrain passenger timetable batches."""
+"""Validate and apply schedules that were independently checked for the 53201-55668 audit batch."""
 from __future__ import annotations
+import argparse
 import json
-import shutil
+import re
 import sqlite3
-import tempfile
-import unittest
 from pathlib import Path
-from apply_pass_batch_53201_55668_patch import (
-    DEFAULT_PATCH, PATCH_ID, apply_patch, audit_train_numbers, load_and_validate_patch,
-)
-ROOT = Path(__file__).resolve().parents[1]
-DATABASE = ROOT / "android/app/src/main/assets/timetable.db"
-AUDIT_FIXTURE = ROOT / "datasets/passenger_memu_special_53201_55668_750.json"
-BATCH3_PATH = ROOT / "scripts/data/etrain_manual_schedules_53241_54789.json"
-BATCH3_NUMBERS = ["53376","53408","53435","53436","53479","53480","53486","53488","53489","53495","53496","53497","53498","53515","53516","53523","53524","53525","53526","53555","53556","54010","54019","54191","54194","54201","54202","54214","54338","54423","54424","54610","54652","54761","54762","54763","54764","54767","54768","54789"]
-BATCH4_PATH = ROOT / "scripts/data/etrain_manual_schedules_54790_55171.json"
-BATCH4_NUMBERS = ["54790","54825","54835","54836","54879","54880","55051","55052","55055","55056","55059","55060","55061","55062","55063","55064","55065","55066","55067","55068","55073","55074","55075","55076","55079","55080","55081","55082","55083","55084","55085","55086","55087","55089","55090","55093","55094","55096","55098","55105","55106","55141","55163","55164","55165","55166","55169","55170","55171"]
-BATCH5_PATH = ROOT / "scripts/data/etrain_manual_schedules_54826_55666.json"
-BATCH5_NUMBERS = ["54826","55172","55173","55174","55175","55176","55177","55178","55179","55180","55181","55182","55183","55184","55223","55224","55336","55340","55344","55345","55346","55350","55351","55352","55353","55355","55356","55357","55358","55359","55360","55361","55363","55364","55365","55366","55369","55371","55372","55374","55375","55377","55378","55422","55465","55523","55524","55533","55550","55563","55564","55571","55572","55579","55580","55581","55582","55583","55584","55585","55586","55587","55588","55601","55602","55605","55606","55619","55620","55661","55662","55666"]
+from typing import Any
+from urllib.parse import urlparse
+from apply_pass_batch_120_patch import ensure_metadata_columns, stop_minutes
 
-class EtrainPassengerImportTests(unittest.TestCase):
-    def test_patch_dedup_counts_metadata_and_running_days(self):
-        patch = load_and_validate_patch(DEFAULT_PATCH)
-        self.assertEqual((patch["train_count"],patch["stop_count"],len(patch["missing_train_numbers"])),(222,3800,1))
-        self.assertEqual(patch["missing_train_numbers"][:10],["55362"])
-        self.assertEqual(len(patch["missing_train_numbers"]),len(set(patch["missing_train_numbers"])))
-        all_numbers=[t["train_no"] for t in patch["trains"]]
-        self.assertEqual(len(all_numbers),len(set(all_numbers)))
-        stop_keys=[(t["train_no"],s["station_code"],s["stop_sequence"]) for t in patch["trains"] for s in t["stops"]]
-        self.assertEqual((len(stop_keys),len(set(stop_keys))),(3800,3800))
-        self.assertEqual(patch["source_input_summary"],{
-            "input_train_heading_count":173,"distinct_train_numbers":171,
-            "already_imported_train_numbers_upserted":10,"new_train_numbers":161,"parse_failed_rows":0,
-        })
-        self.assertEqual(patch["parse_failed_rows"],[])
-        self.assertEqual(patch["batch_3_verification"]["checked_train_numbers"],BATCH3_NUMBERS)
-        self.assertEqual(patch["batch_3_verification"]["added_train_numbers"],BATCH3_NUMBERS)
-        self.assertEqual(patch["batch_3_verification"]["stop_count"],702)
-        raw=json.loads(BATCH3_PATH.read_text(encoding="utf-8"))
-        self.assertEqual((raw["unique_train_count"],raw["stop_count"]),(40,702))
-        self.assertEqual(sorted(t["train_no"] for t in raw["trains"]),BATCH3_NUMBERS)
-        by_number={t["train_no"]:t for t in patch["trains"]}
-        expected_masks={"54338":118,"53515":119,"53516":119,"53555":63,"53556":63,"54201":32,"54202":32,"53369":63}
-        for number,mask in expected_masks.items():
-            self.assertEqual(by_number[number]["days_of_run_mask"],mask)
-        self.assertTrue(all(by_number[n]["days_of_run_mask"]==127 for n in BATCH3_NUMBERS if n not in expected_masks))
-        self.assertEqual(by_number["54789"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
-        self.assertEqual(by_number["53261"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GN13,GN14,GN15,GN16,GN17,GN18,GN19,GN20,GN21,GN22,GN23,GN24,GRD")
-        self.assertEqual(by_number["53262"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GN13,GN14,GN15,GN16,GN17,GN18,GN19,GN20,GN21,GN22,GN23,GN24,GRD")
-        self.assertEqual(by_number["53357"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GRD")
-        for number in BATCH3_NUMBERS:
-            train=by_number[number]
-            self.assertEqual(train["train_type"],"Passenger")
-            self.assertIn(train["zone"],{"NWR","NR","ER","ECR"})
-            self.assertEqual(train["available_classes"],"UNRESERVED")
-            self.assertEqual(train["classes"],["UNRESERVED"])
-            self.assertEqual(train["arp_days"],60)
-            self.assertEqual(train["source_station_code"],train["stops"][0]["station_code"])
-            self.assertEqual(train["destination_station_code"],train["stops"][-1]["station_code"])
-            self.assertTrue(train["train_name"].strip())
-            for seq,stop in enumerate(train["stops"],1):
-                self.assertEqual(stop["stop_sequence"],seq)
-                self.assertEqual(stop["stop_no"],seq)
-                self.assertTrue(stop["station_name"].strip())
-                self.assertEqual(stop["arrival_day"],1 if stop["arrival_time"] is not None else None)
-                self.assertEqual(stop["departure_day"],1 if stop["departure_time"] is not None else None)
-            self.assertIsNone(train["stops"][0]["arrival_time"])
-            self.assertIsNone(train["stops"][-1]["departure_time"])
+DEFAULT_PATCH = Path(__file__).resolve().parent / "data" / "pass_batch_53201_55668_patch.json"
+PATCH_ID = "PASS_BATCH_53201_55668_2026-12-31"
+EXPECTED_TRAIN_COUNT = 223
+EXPECTED_STOP_COUNT = 3813
+CLOCK = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+TRAIN_NO = re.compile(r"^\d{5}$")
+ALLOWED_SOURCE_HOSTS = {"etrain.info", "erail.in", "confirmtkt.com", "www.confirmtkt.com"}
 
-        raw4=json.loads(BATCH4_PATH.read_text(encoding="utf-8"))
-        self.assertEqual((raw4["unique_train_count"],raw4["stop_count"]),(49,1004))
-        self.assertEqual(sorted(raw4["train_numbers"]),BATCH4_NUMBERS)
-        self.assertEqual(sorted(t["train_no"] for t in raw4["trains"]),BATCH4_NUMBERS)
-        self.assertEqual(patch["batch_4_verification"]["checked_train_numbers"],BATCH4_NUMBERS)
-        self.assertEqual(patch["batch_4_verification"]["added_train_numbers"],BATCH4_NUMBERS)
-        self.assertEqual(patch["batch_4_verification"]["stop_count"],1004)
-        for number in BATCH4_NUMBERS:
-            train=by_number[number]
-            self.assertEqual(train["days_of_run_mask"],127)
-            self.assertEqual(train["classes"],["GN"])
-            self.assertEqual(train["available_classes"],"UNRESERVED")
-            self.assertEqual(train["arp_days"],60)
-            self.assertEqual(train["zone"],"NWR" if number in {"54790","54825","54835","54836","54879","54880"} else ("ECR" if number=="55080" else "NER"))
-            self.assertEqual(train["source_station_code"],train["stops"][0]["station_code"])
-            self.assertEqual(train["destination_station_code"],train["stops"][-1]["station_code"])
-        overnight={"55061","55062","55085","55098","55163","55164"}
-        for number in overnight:
-            train=by_number[number]
-            self.assertEqual(train["stops"][-1]["arrival_day"],2)
-            self.assertEqual(train["stops"][-1]["day"],2)
-        for number,sequence in (("55164",8),("55163",3),("55098",5),("55085",38),("55062",31),("55061",5)):
-            stop=by_number[number]["stops"][sequence-1]
-            self.assertEqual((stop["arrival_day"],stop["departure_day"]),(2,2))
-        self.assertIsNone(by_number["55098"]["coach_composition"])
-        self.assertEqual(by_number["54790"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
-        self.assertEqual(by_number["55164"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN")
+def _clock_minutes(value: str) -> int:
+    hour, minute = (int(part) for part in value.split(":"))
+    return hour * 60 + minute
 
-        raw5=json.loads(BATCH5_PATH.read_text(encoding="utf-8"))
-        self.assertEqual(raw5["input_train_heading_count"],74)
-        self.assertEqual((raw5["unique_train_count"],raw5["stop_count"]),(72,1016))
-        self.assertEqual(sorted(raw5["train_numbers"]),BATCH5_NUMBERS)
-        self.assertEqual(sorted(t["train_no"] for t in raw5["trains"]),BATCH5_NUMBERS)
-        self.assertEqual(patch["batch_5_verification"]["checked_train_numbers"],BATCH5_NUMBERS)
-        self.assertEqual(patch["batch_5_verification"]["added_train_numbers"],BATCH5_NUMBERS)
-        self.assertEqual(patch["batch_5_verification"]["stop_count"],1016)
-        self.assertEqual(raw5["train_numbers"].count("54826"),1)
-        self.assertEqual(raw5["train_numbers"].count("55363"),1)
-        self.assertEqual(sum(1 for t in raw5["trains"] if t.get("coach_composition")),48)
-        batch5={t["train_no"]:t for t in raw5["trains"]}
-        expected_masks={"55181":63,"55182":63,"55183":63,"55184":63,
-                        "55601":112,"55602":97,"55605":10,"55606":20,
-                        "55661":95,"55662":95}
-        expected_days={"55181":"MON TUE WED THU FRI SAT","55182":"MON TUE WED THU FRI SAT",
-                       "55183":"MON TUE WED THU FRI SAT","55184":"MON TUE WED THU FRI SAT",
-                       "55601":"SUN FRI SAT","55602":"SUN MON SAT","55605":"TUE THU",
-                       "55606":"WED FRI","55661":"SUN MON TUE WED THU SAT",
-                       "55662":"SUN MON TUE WED THU SAT"}
-        for number in BATCH5_NUMBERS:
-            train=batch5[number]
-            self.assertEqual(train["train_type"],"Passenger")
-            self.assertEqual(train["classes"],["GN"])
-            self.assertEqual(train["available_classes"],"UNRESERVED")
-            self.assertEqual(train["arp_days"],60)
-            self.assertEqual(train["days_of_run_mask"],expected_masks.get(number,127))
-            self.assertEqual(train["running_days"],expected_days.get(number,"Daily"))
-            self.assertEqual(train["origin_code"],train["stops"][0]["station_code"])
-            self.assertEqual(train["destination_code"],train["stops"][-1]["station_code"])
-            self.assertEqual(train["stops"][0]["arrival_time"],None)
-            self.assertEqual(train["stops"][-1]["departure_time"],None)
-            self.assertEqual([s["stop_sequence"] for s in train["stops"]],list(range(1,len(train["stops"])+1)))
-        self.assertEqual(batch5["55369"]["zone"],None)
-        self.assertEqual(batch5["54826"]["zone"],"NWR")
-        self.assertEqual(batch5["55223"]["zone"],"NFR")
-        self.assertEqual(batch5["55224"]["zone"],"ECR")
-        self.assertEqual(batch5["55422"]["zone"],"NFR")
-        self.assertEqual(batch5["55523"]["zone"],"ECR")
-        self.assertEqual(batch5["55666"]["zone"],"NFR")
-        self.assertEqual(batch5["54826"]["coach_composition"],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
-        self.assertEqual(batch5["55351"]["coach_composition"],"ENG1,GRD2,GN3,D4,GN5,GN6,GN7,GN8,GN9,GN10,D11,GN12,D13,GN14,GRD15,GN16,GN")
-        self.assertIsNone(batch5["55523"]["coach_composition"])
-        self.assertEqual(batch5["55336"]["stops"][-1]["arrival_day"],2)
-        self.assertEqual(batch5["55336"]["stops"][-1]["day"],2)
-        self.assertEqual(batch5["55346"]["stops"][-2]["arrival_day"],2)
-        self.assertEqual(batch5["55346"]["stops"][-2]["departure_day"],2)
-        self.assertEqual(batch5["55346"]["stops"][-1]["arrival_day"],2)
-        self.assertEqual(set(patch["missing_train_numbers"]),{"55362"})
-        self.assertEqual(patch["source_input_summary"]["input_train_heading_count"],74+99)
-        self.assertEqual(patch["source_input_summary"]["distinct_train_numbers"],72+99)
-
-    def test_transactional_import_preserves_existing_stations_and_is_idempotent(self):
-        self.assertTrue(DATABASE.is_file(),f"Missing bundled database {DATABASE}")
-        patch=load_and_validate_patch(DEFAULT_PATCH)
-        train_ids=[int(t["train_no"]) for t in patch["trains"]]
-        placeholders=",".join("?" for _ in train_ids)
-        with tempfile.TemporaryDirectory(prefix="etrain-passenger-") as temp:
-            staged=Path(temp)/"timetable.db"
-            shutil.copy2(DATABASE,staged)
-            conn=sqlite3.connect(staged)
-            table_names={r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            self.assertIn("coach_layouts",table_names)
-            before={table:conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in
-                    ("stations","trains","schedules","train_aliases","schedule_supplemental_details","coach_layouts")}
-            existing_train_rows=conn.execute(f"SELECT COUNT(*) FROM trains WHERE train_no IN ({placeholders})",train_ids).fetchone()[0]
-            old_core=conn.execute(f"SELECT COUNT(*) FROM schedules WHERE train_no IN ({placeholders})",train_ids).fetchone()[0]
-            old_details=conn.execute(f"SELECT COUNT(*) FROM schedule_supplemental_details WHERE train_no IN ({placeholders})",train_ids).fetchone()[0]
-            old_coach_numbers={r[0] for r in conn.execute(f"SELECT train_no FROM coach_layouts WHERE train_no IN ({placeholders})",train_ids)}
-            old_station_rows={r[0].upper():r[1:] for r in conn.execute("SELECT code,name,lat,lon,id FROM stations")}
-            old_station_codes=set(old_station_rows)
-            patch_station_codes={s["station_code"] for t in patch["trains"] for s in t["stops"]}
-            new_station_codes=patch_station_codes-old_station_codes
-            expected_coach_numbers={int(t["train_no"]) for t in patch["trains"] if t.get("coach_composition")}
-            conn.close()
-
-            result=apply_patch(staged,DEFAULT_PATCH)
-            self.assertEqual(result["sqlite_quick_check"],"ok")
-            self.assertEqual(result["unique_trains_processed"],222)
-            self.assertEqual(result["trains_inserted"],222-existing_train_rows)
-            self.assertEqual(result["trains_updated"],existing_train_rows)
-            self.assertEqual(result["new_stations_added"],len(new_station_codes))
-            self.assertEqual(result["stoppages_inserted"],3800)
-            self.assertEqual(result["core_schedule_rows_inserted"],3800)
-            self.assertEqual(result["unmapped_station_stop_rows"],0)
-            self.assertEqual(result["unmapped_station_codes"],[])
-            self.assertEqual(result["parse_failed_row_count"],0)
-
-            conn=sqlite3.connect(staged)
-            after={table:conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in before}
-            self.assertEqual(after["stations"],before["stations"]+len(new_station_codes))
-            self.assertEqual(after["trains"],before["trains"]+222-existing_train_rows)
-            self.assertEqual(after["schedules"],before["schedules"]-old_core+3800)
-            self.assertEqual(after["schedule_supplemental_details"],before["schedule_supplemental_details"]-old_details+3800)
-            self.assertEqual(after["train_aliases"],before["train_aliases"])
-            new_coaches_added=len(expected_coach_numbers-old_coach_numbers)
-            self.assertEqual(after["coach_layouts"],before["coach_layouts"]+new_coaches_added)
-            for code,old_row in old_station_rows.items():
-                stored=conn.execute("SELECT name,lat,lon,id FROM stations WHERE UPPER(code)=?",(code,)).fetchone()
-                self.assertEqual(tuple(stored),tuple(old_row))
-            for code in new_station_codes:
-                row=conn.execute("SELECT name,lat,lon FROM stations WHERE UPPER(code)=?",(code,)).fetchone()
-                self.assertIsNotNone(row)
-                self.assertEqual((row[1],row[2]),(0.0,0.0))
-            for number,composition in (
-                (54789,"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD"),
-                (53261,"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GN13,GN14,GN15,GN16,GN17,GN18,GN19,GN20,GN21,GN22,GN23,GN24,GRD"),
-                (53262,"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GN13,GN14,GN15,GN16,GN17,GN18,GN19,GN20,GN21,GN22,GN23,GN24,GRD"),
-                (53357,"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN11,GN12,GRD"),
+def load_and_validate_patch(path: Path = DEFAULT_PATCH) -> dict[str, Any]:
+    patch = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(patch, dict) or patch.get("schema_version") != "1.0":
+        raise ValueError("Patch root must be an object with schema_version '1.0'")
+    if patch.get("patch_name") != "pass_batch_53201_55668_patch":
+        raise ValueError("Unexpected patch_name")
+    trains = patch.get("trains")
+    if not isinstance(trains, list) or len(trains) != EXPECTED_TRAIN_COUNT:
+        raise ValueError(f"Expected exactly {EXPECTED_TRAIN_COUNT} verified trains")
+    if patch.get("train_count") != EXPECTED_TRAIN_COUNT:
+        raise ValueError("Declared train_count does not match verified train records")
+    missing = patch.get("missing_train_numbers")
+    if not isinstance(missing, list) or any(not isinstance(n, str) or not TRAIN_NO.fullmatch(n) for n in missing):
+        raise ValueError("missing_train_numbers must be five-digit train-number strings")
+    if len(missing) != len(set(missing)):
+        raise ValueError("missing_train_numbers contains duplicates")
+    train_numbers: set[str] = set()
+    stop_keys: set[tuple[str, str, int]] = set()
+    total_stops = 0
+    for train in trains:
+        if not isinstance(train, dict):
+            raise ValueError("Every train record must be an object")
+        number = train.get("train_no")
+        if not isinstance(number, str) or not TRAIN_NO.fullmatch(number):
+            raise ValueError(f"Invalid five-digit train number: {number!r}")
+        if number in train_numbers:
+            raise ValueError(f"Duplicate train record: {number}")
+        if number in missing:
+            raise ValueError(f"Train {number} appears in both trains and missing_train_numbers")
+        train_numbers.add(number)
+        for field in ("train_name", "train_type", "fare_type", "zone", "origin_code", "destination_code", "departure_time", "arrival_time", "distance_km", "duration_minutes", "days_of_run_mask", "stops"):
+            if field not in train:
+                raise ValueError(f"Train {number} lacks required field {field}")
+        if not isinstance(train["train_name"], str) or not train["train_name"].strip():
+            raise ValueError(f"Train {number} has no train_name")
+        mask = train["days_of_run_mask"]
+        if not isinstance(mask, int) or isinstance(mask, bool) or not 0 <= mask <= 127:
+            raise ValueError(f"Train {number} has invalid Monday-bit day mask")
+        if not isinstance(train["departure_time"], str) or not CLOCK.fullmatch(train["departure_time"]):
+            raise ValueError(f"Train {number} has malformed departure_time")
+        if not isinstance(train["arrival_time"], str) or not CLOCK.fullmatch(train["arrival_time"]):
+            raise ValueError(f"Train {number} has malformed arrival_time")
+        distance_total = train["distance_km"]
+        if not isinstance(distance_total, (int, float)) or isinstance(distance_total, bool) or distance_total <= 0:
+            raise ValueError(f"Train {number} has invalid distance_km")
+        urls = train.get("source_urls")
+        if train.get("source_type") == "manual_user_supplied":
+            if train.get("source_file") not in {
+                "scripts/data/pass_batch_10_manual_batch1.json",
+                "scripts/data/pass_batch_10_manual_batch2.json",
+                "scripts/data/etrain_manual_schedules_53241_54789.json",
+                "scripts/data/etrain_manual_schedules_54790_55171.json",
+                "scripts/data/etrain_manual_schedules_54826_55666.json",
+            } or urls != []:
+                raise ValueError(f"Train {number} has invalid manual batch provenance")
+            if not isinstance(train.get("notes"), str) or not train["notes"].strip():
+                raise ValueError(f"Train {number} manual provenance notes are missing")
+        else:
+            if not isinstance(urls, list) or len(urls) < 2:
+                raise ValueError(f"Train {number} must cite at least two public timetable sources")
+            hosts = set()
+            for url in urls:
+                parsed = urlparse(url) if isinstance(url, str) else None
+                if parsed is None or parsed.scheme != "https" or parsed.hostname not in ALLOWED_SOURCE_HOSTS:
+                    raise ValueError(f"Train {number} has an unapproved or malformed source URL: {url!r}")
+                hosts.add(parsed.hostname)
+            if len(hosts) < 2:
+                raise ValueError(f"Train {number} needs two independent source domains")
+        stops = train["stops"]
+        if not isinstance(stops, list) or len(stops) < 2:
+            raise ValueError(f"Train {number} requires at least origin and destination stops")
+        previous_sequence = 0
+        previous_distance = -1.0
+        previous_departure: int | None = None
+        for stop in stops:
+            total_stops += 1
+            if not isinstance(stop, dict):
+                raise ValueError(f"Train {number} contains a non-object stop")
+            sequence = stop.get("stop_sequence")
+            code = stop.get("station_code")
+            if not isinstance(sequence, int) or isinstance(sequence, bool) or sequence != previous_sequence + 1:
+                raise ValueError(f"Train {number} stop_sequence must be contiguous from 1")
+            if not isinstance(code, str) or not code or code != code.strip().upper():
+                raise ValueError(f"Train {number} has an invalid/non-normalized station_code")
+            key = (number, code, sequence)
+            if key in stop_keys:
+                raise ValueError(f"Duplicate stop key: {key}")
+            stop_keys.add(key)
+            previous_sequence = sequence
+            day = stop.get("day")
+            if not isinstance(day, int) or isinstance(day, bool) or day < 1:
+                raise ValueError(f"Train {number}/{code} has invalid day")
+            arr, dep = stop.get("arrival_time"), stop.get("departure_time")
+            for label, value in (("arrival_time", arr), ("departure_time", dep)):
+                if value is not None and (not isinstance(value, str) or not CLOCK.fullmatch(value)):
+                    raise ValueError(f"Train {number}/{code} has malformed {label}")
+            if arr is None and dep is None:
+                raise ValueError(f"Train {number}/{code} has neither arrival nor departure")
+            dist = stop.get("distance_km")
+            if not isinstance(dist, (int, float)) or isinstance(dist, bool) or dist < previous_distance:
+                raise ValueError(f"Train {number}/{code} distance is missing or decreasing")
+            previous_distance = float(dist)
+            arrival, departure = stop_minutes(number, stop)
+            if previous_departure is not None and arrival < previous_departure:
+                raise ValueError(f"Train {number}/{code} is not strictly chronological")
+            previous_departure = departure
+            expected_halt = None if arr is None or dep is None else (_clock_minutes(dep) - _clock_minutes(arr)) % 1440
+            actual_halt = stop.get("halt_min")
+            if arr is None or dep is None:
+                if actual_halt not in (None, 0):
+                    raise ValueError(f"Train {number}/{code} terminal halt_min must be null or zero")
+            elif actual_halt != expected_halt:
+                raise ValueError(f"Train {number}/{code} halt_min disagrees with timetable times")
+            platform = stop.get("platform")
+            if platform is not None and (
+                isinstance(platform, bool) or not isinstance(platform, (str, int)) or not str(platform).strip()
             ):
-                self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=?",(number,)).fetchone()[0],composition)
+                raise ValueError(f"Train {number}/{code} has an invalid platform value")
+        if stops[0].get("arrival_time") is not None:
+            raise ValueError(f"Train {number} origin arrival must remain null")
+        if stops[-1].get("departure_time") is not None:
+            raise ValueError(f"Train {number} destination departure must remain null")
+        first, last = stops[0], stops[-1]
+        if train["origin_code"] != first["station_code"] or train["destination_code"] != last["station_code"]:
+            raise ValueError(f"Train {number} origin/destination code mismatch")
+        if first["departure_time"] != train["departure_time"] or last["arrival_time"] != train["arrival_time"]:
+            raise ValueError(f"Train {number} top-level time does not match origin/destination")
+        elapsed = stop_minutes(number, last)[0] - stop_minutes(number, first)[1]
+        if elapsed != train["duration_minutes"]:
+            raise ValueError(f"Train {number} declared duration does not match day-aware schedule")
+        if abs(float(last["distance_km"]) - float(distance_total)) > 0.001:
+            raise ValueError(f"Train {number} distance_km does not match the destination stop")
+    if train_numbers & set(missing):
+        raise ValueError("Verified and unresolved sets overlap")
+    if patch.get("stop_count") != total_stops or total_stops != EXPECTED_STOP_COUNT:
+        raise ValueError(f"Expected {EXPECTED_STOP_COUNT} stop records, found {total_stops}")
+    if patch.get("distinct_input_count") != 750 or patch.get("input_entry_count") != 751:
+        raise ValueError("The input audit must document 751 entries / 750 distinct values")
+    if patch.get("duplicate_input_train_numbers") != {"54005": 2}:
+        raise ValueError("The duplicate source input number 54005 must be disclosed")
+    if len(missing) != 1 or missing != ["55362"]:
+        raise ValueError("Only train 55362 has no schedule block in the supplied eTrain text")
+    return patch
+
+
+
+def ensure_train_route_metadata_columns(conn: sqlite3.Connection) -> None:
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(train_supplemental_metadata)")}
+    for column in ("source_station_code","destination_station_code","available_classes","running_days"):
+        if column not in existing:
+            conn.execute(f"ALTER TABLE train_supplemental_metadata ADD COLUMN {column} TEXT")
+
+def ensure_schedule_day_columns(conn: sqlite3.Connection) -> None:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(schedule_supplemental_details)")}
+    if "arrival_day" not in columns:
+        conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN arrival_day INTEGER")
+    if "departure_day" not in columns:
+        conn.execute("ALTER TABLE schedule_supplemental_details ADD COLUMN departure_day INTEGER")
+
+def table_counts(conn: sqlite3.Connection) -> dict[str, int]:
+    return {
+        "stations": int(conn.execute("SELECT COUNT(*) FROM stations").fetchone()[0]),
+        "trains": int(conn.execute("SELECT COUNT(*) FROM trains").fetchone()[0]),
+        "core_schedule_rows": int(conn.execute("SELECT COUNT(*) FROM schedules").fetchone()[0]),
+        "aliases": int(conn.execute("SELECT COUNT(*) FROM train_aliases").fetchone()[0]),
+        "supplemental_stop_details": int(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details").fetchone()[0]),
+        "coach_layouts": int(conn.execute("SELECT COUNT(*) FROM coach_layouts").fetchone()[0]),
+    }
+
+def apply_patch(database: Path, patch_path: Path = DEFAULT_PATCH) -> dict[str, Any]:
+    patch = load_and_validate_patch(patch_path)
+    conn = sqlite3.connect(str(database))
+    try:
+        required = {"stations", "trains", "schedules", "train_aliases", "train_supplemental_metadata",
+                    "schedule_supplemental_details", "coach_layouts"}
+        present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if required - present:
+            raise RuntimeError(f"timetable.db is missing required tables: {sorted(required-present)}")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            before = table_counts(conn)
+            station_ids = {str(code).strip().upper(): int(sid) for sid,code in conn.execute("SELECT id,code FROM stations")}
+            existing_train_numbers = {int(row[0]) for row in conn.execute("SELECT train_no FROM trains")}
+            ensure_metadata_columns(conn)
+            ensure_train_route_metadata_columns(conn)
+            ensure_schedule_day_columns(conn)
+
+            # Gather unique station code/name pairs from every route. Existing rows are read-only.
+            station_names: dict[str,str] = {}
+            station_name_conflicts: set[str] = set()
             for train in patch["trains"]:
-                number=int(train["train_no"])
-                metadata=conn.execute(
-                    """SELECT source_station_code,destination_station_code,available_classes,running_days,arp_days,zone
-                       FROM train_supplemental_metadata WHERE train_no=?""",(number,)
+                for stop in train["stops"]:
+                    code = str(stop["station_code"]).strip().upper()
+                    name = str(stop.get("station_name") or "").strip()
+                    if not code or not name:
+                        raise ValueError(f"Train {train['train_no']} has a stop without station code/name")
+                    if code not in station_names:
+                        station_names[code] = name
+                    elif station_names[code] != name:
+                        station_name_conflicts.add(code)
+
+            next_station_id = int(conn.execute("SELECT COALESCE(MAX(id),0)+1 FROM stations").fetchone()[0])
+            new_station_count = 0
+            for code,name in sorted(station_names.items()):
+                if code in station_ids:
+                    continue
+                while True:
+                    result = conn.execute(
+                        "INSERT OR IGNORE INTO stations(id,code,name,lat,lon) VALUES(?,?,?,?,?)",
+                        (next_station_id,code,name,0.0,0.0)
+                    )
+                    if result.rowcount == 1:
+                        station_ids[code] = next_station_id
+                        next_station_id += 1
+                        new_station_count += 1
+                        break
+                    existing = conn.execute("SELECT id FROM stations WHERE UPPER(code)=?",(code,)).fetchone()
+                    if existing is not None:
+                        station_ids[code] = int(existing[0])
+                        break
+                    # Avoid replacing an existing station if its numeric ID collides.
+                    next_station_id += 1
+
+            trains_inserted = 0
+            trains_updated = 0
+            core_rows = 0
+            supplemental_rows = 0
+            coach_layouts_upserted = 0
+            for train in sorted(patch["trains"],key=lambda item:item["train_no"]):
+                raw_no = train["train_no"]
+                number = int(raw_no)
+                alias = conn.execute(
+                    "SELECT alias_train_no,canonical_train_no FROM train_aliases "
+                    "WHERE alias_train_no=? OR canonical_train_no=? LIMIT 1",(number,number)
                 ).fetchone()
-                self.assertIsNotNone(metadata)
-                self.assertEqual(metadata[0],train.get("source_station_code") or train.get("origin_code"))
-                self.assertEqual(metadata[1],train.get("destination_station_code") or train.get("destination_code"))
-                self.assertEqual(metadata[2],"UNRESERVED")
-                self.assertEqual(metadata[3],train.get("running_days") or ("Daily" if train["days_of_run_mask"]==127 else
-                    " ".join(day for bit,day in enumerate(("MON","TUE","WED","THU","FRI","SAT","SUN")) if train["days_of_run_mask"] & (1<<bit))))
-                self.assertEqual(metadata[4],60)
-                self.assertEqual(metadata[5],train["zone"])
-                mask=conn.execute("SELECT run_days FROM trains WHERE train_no=?",(number,)).fetchone()[0]
-                self.assertEqual(mask,train["days_of_run_mask"])
-            self.assertEqual(
-                conn.execute("SELECT source_station_code,destination_station_code,available_classes,running_days FROM train_supplemental_metadata WHERE train_no=54789").fetchone(),
-                ("RE","BKN","UNRESERVED","Daily")
-            )
-            self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=54789 AND stop_sequence=1").fetchone(),(None,1))
-            self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=54789 AND stop_sequence=45").fetchone(),(1,None))
-            for number in (55061,55062,55085,55098,55163,55164):
-                self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=? ORDER BY stop_sequence DESC LIMIT 1",(int(number),)).fetchone()[0],2)
-            self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=55164 AND stop_sequence=8").fetchone(),(2,2))
-            self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=55164").fetchone()[0],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GN")
-            self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=55336 AND stop_sequence=12").fetchone()[0],2)
-            self.assertEqual(conn.execute("SELECT arrival_day,departure_day FROM schedule_supplemental_details WHERE train_no=55346 AND stop_sequence=54").fetchone(),(2,2))
-            self.assertEqual(conn.execute("SELECT arrival_day FROM schedule_supplemental_details WHERE train_no=55346 AND stop_sequence=55").fetchone()[0],2)
-            self.assertIsNone(conn.execute("SELECT zone FROM train_supplemental_metadata WHERE train_no=55369").fetchone()[0])
-            self.assertEqual(conn.execute("SELECT composition FROM coach_layouts WHERE train_no=54826").fetchone()[0],"ENG1,GRD2,GN3,GN4,GN5,GN6,GN7,GN8,GN9,GN10,GRD")
-            for number in train_ids:
-                count,min_seq,max_seq,distinct=conn.execute(
-                    "SELECT COUNT(*),MIN(stop_seq),MAX(stop_seq),COUNT(DISTINCT stop_seq) FROM schedules WHERE train_no=?",
-                    (number,)
-                ).fetchone()
-                self.assertEqual((min_seq,max_seq,distinct),(1,count,count),f"Stop number gap in {number}")
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM schedule_supplemental_details WHERE source_patch_id=?",(PATCH_ID,)).fetchone()[0],3800)
-            self.assertEqual(conn.execute("PRAGMA quick_check").fetchone()[0],"ok")
-            conn.close()
+                if alias:
+                    raise ValueError(f"Train {raw_no} conflicts with existing train alias {alias}")
+                if number in existing_train_numbers:
+                    trains_updated += 1
+                else:
+                    trains_inserted += 1
+                    existing_train_numbers.add(number)
+                conn.execute(
+                    """INSERT INTO trains(train_no,name,run_days,type,previous_train_no) VALUES(?,?,?,?,NULL)
+                       ON CONFLICT(train_no) DO UPDATE SET name=excluded.name,run_days=excluded.run_days,
+                       type=excluded.type,previous_train_no=NULL""",
+                    (number,train["train_name"],int(train["days_of_run_mask"]),train["train_type"])
+                )
+                notes = (
+                    "Manually supplied parsed schedule (" + train["source_file"] + "): " + train["notes"]
+                    if train.get("source_type") == "manual_user_supplied"
+                    else "Verified timetable sources: " + " ; ".join(train.get("source_urls", []))
+                )
+                source_code = str(train.get("source_station_code") or train.get("origin_code") or "").strip().upper()
+                destination_code = str(train.get("destination_station_code") or train.get("destination_code") or "").strip().upper()
+                if not source_code or not destination_code:
+                    raise ValueError(f"Train {raw_no} lacks a source or destination station code")
+                run_mask = int(train["days_of_run_mask"])
+                running_days = train.get("running_days") or (
+                    "Daily" if run_mask == 127 else
+                    " ".join(day for bit,day in enumerate(("MON","TUE","WED","THU","FRI","SAT","SUN")) if run_mask & (1 << bit))
+                )
+                available_classes = train.get("available_classes") or "UNRESERVED"
+                conn.execute(
+                    """INSERT INTO train_supplemental_metadata(
+                         train_no,fare_type,zone,gauge,classes_json,pantry,arp_days,coach_position_json,
+                         source_patch_id,train_no_text,notes,source_station_code,destination_station_code,
+                         available_classes,running_days
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                       ON CONFLICT(train_no) DO UPDATE SET
+                         fare_type=excluded.fare_type,zone=excluded.zone,classes_json=excluded.classes_json,
+                         arp_days=excluded.arp_days,source_patch_id=excluded.source_patch_id,
+                         train_no_text=excluded.train_no_text,notes=excluded.notes,
+                         source_station_code=excluded.source_station_code,
+                         destination_station_code=excluded.destination_station_code,
+                         available_classes=excluded.available_classes,running_days=excluded.running_days""",
+                    (number,train.get("fare_type"),train.get("zone"),None,
+                     json.dumps(train.get("classes",["UNRESERVED"]),ensure_ascii=False),None,
+                     train.get("arp_days",60),None,PATCH_ID,raw_no,notes,source_code,destination_code,
+                     available_classes,running_days)
+                )
+                composition = train.get("coach_composition")
+                if isinstance(composition,str) and composition.strip():
+                    conn.execute(
+                        """INSERT INTO coach_layouts(train_no,composition) VALUES(?,?)
+                           ON CONFLICT(train_no) DO UPDATE SET composition=excluded.composition""",
+                        (number,composition.strip())
+                    )
+                    coach_layouts_upserted += 1
 
-            second=apply_patch(staged,DEFAULT_PATCH)
-            self.assertEqual(second["after"],result["after"])
+                # Delete only the prior route for this train, then reinsert the exact normalized stoppages.
+                conn.execute("DELETE FROM schedules WHERE train_no=?",(number,))
+                conn.execute("DELETE FROM schedule_supplemental_details WHERE train_no=?",(number,))
+                for stop in train["stops"]:
+                    code = str(stop["station_code"]).strip().upper()
+                    station_id = station_ids.get(code)
+                    if station_id is None:
+                        raise RuntimeError(f"New station {code} for train {raw_no} did not insert or map")
+                    day = int(stop["day"])
+                    arrival_day = stop.get("arrival_day",day if stop.get("arrival_time") is not None else None)
+                    departure_day = stop.get("departure_day",day if stop.get("departure_time") is not None else None)
+                    arr,dep = stop_minutes(raw_no,stop)
+                    platform = None if stop.get("platform") is None else str(stop["platform"])
+                    conn.execute(
+                        """INSERT INTO schedule_supplemental_details(
+                             train_no,station_code,stop_sequence,station_name,arrival_time,departure_time,
+                             arrival_min,departure_min,halt_min,distance_km,day,platform,source_patch_id,
+                             arrival_day,departure_day
+                           ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (number,code,stop["stop_sequence"],str(stop["station_name"]).strip(),
+                         stop.get("arrival_time"),stop.get("departure_time"),arr,dep,stop.get("halt_min"),
+                         float(stop["distance_km"]),day,platform,PATCH_ID,arrival_day,departure_day)
+                    )
+                    conn.execute(
+                        """INSERT INTO schedules(
+                             train_no,station_id,stop_seq,arrival_min,departure_min,distance_km,platform_hint
+                           ) VALUES(?,?,?,?,?,?,?)""",
+                        (number,station_id,stop["stop_sequence"],arr,dep,float(stop["distance_km"]),platform)
+                    )
+                    supplemental_rows += 1
+                    core_rows += 1
 
-    def test_final_750_number_audit(self):
-        fixture=json.loads(AUDIT_FIXTURE.read_text(encoding="utf-8"))
-        numbers=fixture["train_numbers"]
-        self.assertEqual((fixture["input_entry_count"],fixture["count"],len(numbers),len(set(numbers))),(751,750,750,750))
-        with tempfile.TemporaryDirectory(prefix="etrain-audit-") as temp:
-            staged=Path(temp)/"timetable.db"
-            shutil.copy2(DATABASE,staged)
-            apply_patch(staged,DEFAULT_PATCH)
-            audit=audit_train_numbers(staged,numbers)
-            self.assertEqual(audit["counts"],{
-                "PRESENT_WITH_STOPS":749,"PRESENT_SUPPLEMENTAL_ONLY":0,
-                "PRESENT_VIA_ALIAS":0,"PRESENT_EMPTY":0,"MISSING":1,
-            })
-            self.assertEqual(set(audit["categories"]["MISSING"]),set(load_and_validate_patch(DEFAULT_PATCH)["missing_train_numbers"]))
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='stations_fts'").fetchone():
+                conn.execute("INSERT INTO stations_fts(stations_fts) VALUES('rebuild')")
+            quick = str(conn.execute("PRAGMA quick_check").fetchone()[0])
+            if quick != "ok":
+                raise sqlite3.DatabaseError(f"PRAGMA quick_check failed: {quick}")
+            after = table_counts(conn)
+            conn.commit()
+            return {
+                "before":before,"after":after,"patched_train_count":len(patch["trains"]),
+                "unique_trains_processed":len(patch["trains"]),"trains_inserted":trains_inserted,
+                "trains_updated":trains_updated,"new_stations_added":new_station_count,
+                "station_name_conflict_codes":sorted(station_name_conflicts),
+                "stoppages_inserted":supplemental_rows,"route_stop_count":supplemental_rows,
+                "core_schedule_rows_inserted":core_rows,"supplemental_stop_rows_preserved":supplemental_rows,
+                "coach_layouts_upserted":coach_layouts_upserted,"unmapped_station_stop_rows":0,
+                "unmapped_station_codes":[],"parse_failed_rows":patch.get("parse_failed_rows",[]),
+                "parse_failed_row_count":len(patch.get("parse_failed_rows",[])),
+                "unresolved_train_numbers":patch["missing_train_numbers"],"sqlite_quick_check":quick
+            }
+        except Exception:
+            conn.rollback()
+            raise
+    finally:
+        conn.close()
 
-if __name__=="__main__":
-    unittest.main(verbosity=2)
+def audit_train_numbers(database: Path, numbers: list[str]) -> dict[str, Any]:
+    if len(numbers) != 750 or len(set(numbers)) != 750 or any(not isinstance(n, str) or not TRAIN_NO.fullmatch(n) for n in numbers):
+        raise ValueError("Audit fixture must contain exactly 750 unique five-digit strings")
+    conn = sqlite3.connect(str(database))
+    try:
+        train_rows = {int(row[0]) for row in conn.execute("SELECT train_no FROM trains")}
+        core = {int(n): int(c) for n,c in conn.execute("SELECT train_no,COUNT(*) FROM schedules GROUP BY train_no")}
+        supplemental = {int(n): int(c) for n,c in conn.execute("SELECT train_no,COUNT(*) FROM schedule_supplemental_details GROUP BY train_no")}
+        aliases = {int(a): int(c) for a,c in conn.execute("SELECT alias_train_no,canonical_train_no FROM train_aliases")}
+        categories = {k: [] for k in ("PRESENT_WITH_STOPS","PRESENT_SUPPLEMENTAL_ONLY","PRESENT_VIA_ALIAS","PRESENT_EMPTY","MISSING")}
+        details = {}
+        for raw in sorted(numbers):
+            number = int(raw)
+            cc, sc = core.get(number,0), supplemental.get(number,0)
+            if number in train_rows and cc >= 2:
+                category = "PRESENT_WITH_STOPS"
+            elif number in train_rows and cc < 2 and sc >= 2:
+                category = "PRESENT_SUPPLEMENTAL_ONLY"
+            elif number in aliases and core.get(aliases[number],0) >= 2:
+                category = "PRESENT_VIA_ALIAS"
+            elif number in train_rows:
+                category = "PRESENT_EMPTY"
+            elif number in aliases:
+                category = "PRESENT_EMPTY"
+            else:
+                category = "MISSING"
+            categories[category].append(raw)
+            details[raw] = {"category":category,"core_schedule_rows":cc,"supplemental_stop_details":sc}
+        return {"number_count":len(numbers),"counts":{k:len(v) for k,v in categories.items()},"categories":categories,"per_train":details}
+    finally:
+        conn.close()
+
+def main() -> int:
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database",type=Path,required=True)
+    parser.add_argument("--patch",type=Path,default=DEFAULT_PATCH)
+    args=parser.parse_args()
+    print(json.dumps(apply_patch(args.database,args.patch),ensure_ascii=False,indent=2))
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
