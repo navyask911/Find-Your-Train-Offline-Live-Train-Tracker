@@ -1,6 +1,7 @@
 package com.findyourtrain.app.ui.screens
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -308,6 +309,11 @@ private fun LiveTrackerContent(
         Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
             (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
                 .isIgnoringBatteryOptimizations(context.packageName)
+    }
+    val fullScreenIntentAllowed = remember(context) {
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .canUseFullScreenIntent()
     }
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
@@ -1275,6 +1281,51 @@ private fun LiveTrackerContent(
                                     }
                                 }) {
                                     Text("Review")
+                                }
+                            }
+                        }
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                        !fullScreenIntentAllowed
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Allow alarm screen on lock screen",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "Android 14+ requires special access for full-screen alarm notifications. Without it, the alarm still rings but may appear only as a notification.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    val request = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                        data = Uri.parse("package:${context.packageName}")
+                                    }
+                                    try {
+                                        context.startActivity(request)
+                                    } catch (_: Exception) {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = Uri.parse("package:${context.packageName}")
+                                            }
+                                        )
+                                    }
+                                }) {
+                                    Text("Allow")
                                 }
                             }
                         }
