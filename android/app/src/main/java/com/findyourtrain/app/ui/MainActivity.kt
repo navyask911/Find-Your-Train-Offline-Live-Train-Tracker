@@ -107,13 +107,6 @@ private fun Context.findActivity(): Activity? {
     return current as? Activity
 }
 
-private enum class BottomTab {
-    SEARCH,
-    LIVE,
-    PNRS,
-    UPDATES
-}
-
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_NOTIFICATION_TRAIN_NO = "train_no"
@@ -479,22 +472,22 @@ private fun FindYourTrainApp(
                 )
             },
             bottomBar = {
-                if (activeTab != BottomTab.LIVE) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    ) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    MAIN_BOTTOM_NAVIGATION_TABS.forEach { destination ->
+                        val icon = when (destination.tab) {
+                            BottomTab.SEARCH -> Icons.Default.Search
+                            BottomTab.LIVE -> Icons.Default.Sensors
+                            BottomTab.PNRS -> Icons.Default.ConfirmationNumber
+                            BottomTab.UPDATES -> Icons.Default.Storage
+                        }
                         NavigationBarItem(
-                            selected = activeTab == BottomTab.PNRS,
-                            onClick = { activeTab = BottomTab.PNRS },
-                            icon = { Icon(Icons.Default.ConfirmationNumber, contentDescription = null) },
-                            label = { Text("PNR") }
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == BottomTab.UPDATES,
-                            onClick = { activeTab = BottomTab.UPDATES },
-                            icon = { Icon(Icons.Default.Storage, contentDescription = null) },
-                            label = { Text("Tickets") }
+                            selected = activeTab == destination.tab,
+                            onClick = { activeTab = destination.tab },
+                            icon = { Icon(icon, contentDescription = destination.label) },
+                            label = { Text(destination.label, maxLines = 1) }
                         )
                     }
                 }
