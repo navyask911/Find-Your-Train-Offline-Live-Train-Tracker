@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a separate, fallback-safe All-India bus SQLite asset from licensed CSV/JSON seeds."""
 from __future__ import annotations
-import argparse, csv, hashlib, json, math, os, re, shutil, sqlite3, subprocess, tempfile, unicodedata
+import argparse, csv, hashlib, json, math, os, re, shutil, sqlite3, subprocess, sys, tempfile, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
