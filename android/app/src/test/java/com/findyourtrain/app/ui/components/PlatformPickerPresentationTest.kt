@@ -21,5 +21,7 @@ class PlatformPickerPresentationTest {
         assertEquals("Hubballi Jn (UBL) · Currently showing PF 2", presentation.detail)
         assertEquals("2", presentation.currentPlatform)
         assertEquals("Platform 2 ✎", platformChipLabel("2"))
+        assertEquals("8+", normalizedPlatformValue("8+"))
+        assertEquals("Platform 8+ ✎", platformChipLabel("8+"))
     }
 }
