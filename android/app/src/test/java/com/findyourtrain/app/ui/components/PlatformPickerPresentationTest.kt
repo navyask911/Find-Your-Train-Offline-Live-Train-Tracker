@@ -15,6 +15,11 @@ class PlatformPickerPresentationTest {
     }
 
     @Test
+    fun emDashDoesNotBecomeAnEmptyPfLabel() {
+        assertEquals("", platformChipLabel(" — "))
+    }
+
+    @Test
     fun knownPlatformKeepsConfirmationPrompt() {
         val presentation = platformPickerPresentation("Hubballi Jn", "UBL", "2")
         assertEquals("Is Platform 2 correct?", presentation.title)

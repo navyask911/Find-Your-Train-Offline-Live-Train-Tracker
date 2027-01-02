@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,6 +101,8 @@ import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
 import com.findyourtrain.app.core.tracking.JourneyProgressCalculator
 import com.findyourtrain.app.core.tracking.JourneyProgressStop
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
+import com.findyourtrain.app.core.tracking.TrackingStartButtonTone
+import com.findyourtrain.app.core.tracking.trackingStartButtonPresentation
 import com.findyourtrain.app.core.tracking.selectDestinationAlarmStation
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.core.util.PlatformChangeAlertPolicy
@@ -245,8 +249,7 @@ fun LiveTrackerScreen(
     activeTrain: SavedLiveTrainEntity?,
     timetableDb: TimetableDatabase,
     userDb: UserDataDatabase,
-    onSearchTrain: () -> Unit,
-    onClearSelection: () -> Unit
+    onSearchTrain: () -> Unit
 ) {
     if (activeTrain == null || activeTrain.trainNo <= 0 || activeTrain.isCompleted) {
         Box(
@@ -271,8 +274,7 @@ fun LiveTrackerScreen(
     LiveTrackerContent(
         trainNo = activeTrain.trainNo,
         timetableDb = timetableDb,
-        userDb = userDb,
-        onClearSelection = onClearSelection
+        userDb = userDb
     )
 }
 
@@ -280,8 +282,7 @@ fun LiveTrackerScreen(
 private fun LiveTrackerContent(
     trainNo: Int,
     timetableDb: TimetableDatabase,
-    userDb: UserDataDatabase,
-    onClearSelection: () -> Unit
+    userDb: UserDataDatabase
 ) {
     val context = LocalContext.current
     val timetablePatchOverlay = remember(context) {
@@ -1167,36 +1168,35 @@ private fun LiveTrackerContent(
                         )
                     }
 
+                    val startButton = trackingStartButtonPresentation(trackingState.isTracking)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                val hasLocationPermission =
-                                    locationProvider.hasLocationPermission()
-                                if (hasLocationPermission) {
-                                    requestNotificationPermissionThenStart()
-                                } else {
-                                    showLocationDisclosure = true
-                                }
+                                val hasLocationPermission = locationProvider.hasLocationPermission()
+                                if (hasLocationPermission) requestNotificationPermissionThenStart()
+                                else showLocationDisclosure = true
                             },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(if (trackingState.isTracking) "Update Alarm" else "Start Live")
-                        }
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = when (startButton.tone) {
+                                    TrackingStartButtonTone.ACTIVE -> RailBlue
+                                    TrackingStartButtonTone.READY -> SignalGreen
+                                },
+                                contentColor = Color.White
+                            )
+                        ) { Text(startButton.label) }
                         OutlinedButton(
                             onClick = {
                                 shareLiveStatus = false
                                 val stopIntent = Intent(context, TelephonyTrackerService::class.java).apply {
                                     action = TelephonyTrackerService.ACTION_STOP
                                 }
-                                context.startService(stopIntent)
-                                statusFeedback = "Tracking stopped and live sharing disabled."
-                            }
-                        ) {
-                            Text("Stop")
-                        }
-                        OutlinedButton(onClick = onClearSelection) {
-                            Text(stringResource(R.string.clear))
-                        }
+                                runCatching { context.startService(stopIntent) }
+                                    .onSuccess { statusFeedback = "Tracking stopped and live sharing disabled." }
+                                    .onFailure { statusFeedback = "Android could not stop tracking. Keep the app open and retry." }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Stop") }
                     }
 
                     // Manual Arrived / Departed buttons
@@ -1690,12 +1690,12 @@ private fun LiveTrackerContent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(88.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
-                        modifier = Modifier.width(34.dp).height(88.dp)
+                        modifier = Modifier.width(34.dp).fillMaxHeight()
                     ) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val centerX = size.width / 2f
@@ -1795,12 +1795,14 @@ private fun LiveTrackerContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = trust.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Medium,
-                                color = if (trust.isVerifiedRecent) SignalGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (trust.label.isNotBlank()) {
+                                Text(
+                                    text = trust.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (trust.isVerifiedRecent) SignalGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             FilterChip(
                                 selected = false,
                                 onClick = { pickerTarget = stop },

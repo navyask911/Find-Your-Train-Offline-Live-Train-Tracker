@@ -2,6 +2,7 @@ package com.findyourtrain.app.ui.screens
 
 import android.content.Context
 import android.widget.Toast
+import com.findyourtrain.app.BuildConfig
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -132,6 +133,7 @@ fun UpdatesAboutScreen(
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var isUpdating by remember { mutableStateOf(false) }
     var showComplianceDialog by remember { mutableStateOf(true) }
+    var showOpenSourceLicenses by remember { mutableStateOf(false) }
     var moreInfoExpanded by remember { mutableStateOf(false) }
     var usefulLinksExpanded by remember { mutableStateOf(false) }
 
@@ -286,6 +288,12 @@ fun UpdatesAboutScreen(
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("About Find Your Train", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "© 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
                     Text(
                         "Privately maintained app; not affiliated with Indian Railways, IRCTC, or CRIS.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -296,13 +304,22 @@ fun UpdatesAboutScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
-                        Text("Privacy Policy")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { showOpenSourceLicenses = true }) {
+                            Text("Open Source Licenses")
+                        }
+                        TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }) {
+                            Text("Privacy Policy")
+                        }
                     }
                 }
             }
         }
         item { Spacer(modifier = Modifier.height(16.dp)) }
+    }
+
+    if (showOpenSourceLicenses) {
+        OpenSourceLicensesDialog(onDismissRequest = { showOpenSourceLicenses = false })
     }
 
     if (showComplianceDialog) {

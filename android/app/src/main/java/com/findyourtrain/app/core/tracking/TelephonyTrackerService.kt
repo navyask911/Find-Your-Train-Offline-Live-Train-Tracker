@@ -350,7 +350,11 @@ class TelephonyTrackerService : Service() {
         when (intent.action) {
             ACTION_STOP -> {
                 stopTracking()
+                stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
+                // Stop is terminal. START_STICKY could restore this still-selected train
+                // and restart GPS/Cell-ID after the user explicitly stopped tracking.
+                return START_NOT_STICKY
             }
 
             ACTION_CLEAR -> {

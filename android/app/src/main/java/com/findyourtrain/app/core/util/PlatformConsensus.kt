@@ -24,7 +24,15 @@ object PlatformConsensus {
         lastVerifiedAt: Long?,
         nowMs: Long = System.currentTimeMillis()
     ): TrustBadge {
-        val number = platformNo ?: fallbackHint ?: "—"
+        val number = sequenceOf(platformNo, fallbackHint)
+            .mapNotNull { value ->
+                value?.trim()?.takeIf {
+                    it.isNotEmpty() && it != "—" && it != "–" && it != "-" &&
+                        !it.equals("n/a", ignoreCase = true)
+                }
+            }
+            .firstOrNull()
+        if (number == null) return TrustBadge("", false, "")
         val recent = lastVerifiedAt != null && (nowMs - lastVerifiedAt) <= VERIFIED_FRESHNESS_MS
         val isVerified = source == "USER_CONFIRMED" && recent
         val label = if (isVerified) {

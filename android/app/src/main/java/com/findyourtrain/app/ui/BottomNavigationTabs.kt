@@ -13,8 +13,8 @@ internal data class BottomNavigationTab(
 )
 
 internal val MAIN_BOTTOM_NAVIGATION_TABS = listOf(
-    BottomNavigationTab(BottomTab.SEARCH, "Search Trains"),
-    BottomNavigationTab(BottomTab.LIVE, "Live Tracking"),
+    BottomNavigationTab(BottomTab.SEARCH, "Search"),
+    BottomNavigationTab(BottomTab.LIVE, "Live"),
     BottomNavigationTab(BottomTab.PNRS, "PNR"),
     BottomNavigationTab(BottomTab.UPDATES, "Tickets")
 )

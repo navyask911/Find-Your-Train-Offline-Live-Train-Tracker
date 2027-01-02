@@ -7,7 +7,7 @@ class BottomNavigationTabsTest {
     @Test
     fun bottomNavigationContainsAllFourPrimaryScreensInOrder() {
         assertEquals(
-            listOf("Search Trains", "Live Tracking", "PNR", "Tickets"),
+            listOf("Search", "Live", "PNR", "Tickets"),
             MAIN_BOTTOM_NAVIGATION_TABS.map { it.label }
         )
         assertEquals(

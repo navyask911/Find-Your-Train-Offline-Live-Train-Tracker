@@ -28,7 +28,7 @@ class LiveTrackViewModelTest {
     }
 
     @Test
-    fun clearSetsNullCancelsAlarmSessionAndWorkAndPersistsClearedState() {
+    fun killClearSetsNullCancelsAlarmSessionAndWorkAndPersistsClearedState() {
         val storage = InMemorySelectionStorage()
         val controller = RecordingSessionController()
         val viewModel = LiveTrackViewModel(storage, controller)
