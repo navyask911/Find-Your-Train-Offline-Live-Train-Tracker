@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import java.io.File
 import java.time.LocalTime
+import java.time.LocalDate
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -113,6 +114,10 @@ import com.findyourtrain.app.data.timetable.StationBoardBuilder
 import com.findyourtrain.app.data.timetable.StationBoardRow
 import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
+import com.findyourtrain.app.data.transit.OfflineTransitDatabaseDao
+import com.findyourtrain.app.data.transit.OfflineTransitDatabaseSnapshot
+import com.findyourtrain.app.data.transit.OfflineTransitDatabaseState
 import com.findyourtrain.app.data.timetable.TrainEntity
 import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.MissingTrainQueueStore
@@ -134,7 +139,7 @@ private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 fun SearchScreen(
     timetableDb: TimetableDatabase,
     userDb: UserDataDatabase,
-    onSelectTrain: (Int) -> Unit,
+    onSelectTrain: (Int, String?, LocalDate?) -> Unit,
     onOpenPnrs: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -179,6 +184,8 @@ fun SearchScreen(
     var stationBoardLoading by remember { mutableStateOf(false) }
     var stationBoardRows by remember { mutableStateOf<List<StationBoardRow>>(emptyList()) }
     var serviceMode by remember { mutableStateOf("Express") }
+    var transitLoading by remember { mutableStateOf(false) }
+    var transitSnapshot by remember { mutableStateOf<OfflineTransitDatabaseSnapshot?>(null) }
     var showFareClassDialog by remember { mutableStateOf(false) }
     var selectedFareClass by remember { mutableStateOf("GN") }
     var sortByDuration by remember { mutableStateOf(false) }
@@ -189,6 +196,32 @@ fun SearchScreen(
         TimetablePatchOverlay.load(File(context.filesDir, TimetablePatchOverlay.FILE_NAME))
     }
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
+
+    LaunchedEffect(serviceMode, context) {
+        if (serviceMode == "Express") {
+            transitSnapshot = null
+            transitLoading = false
+        } else {
+            transitLoading = true
+            val assetName = if (serviceMode == "Metro") {
+                OfflineTransitDatabaseDao.METRO_DATABASE
+            } else {
+                OfflineTransitDatabaseDao.BUS_DATABASE
+            }
+            transitSnapshot = withContext(Dispatchers.IO) {
+                runCatching { OfflineTransitDatabaseDao(context, assetName).loadRoutes() }
+                    .getOrElse {
+                        OfflineTransitDatabaseSnapshot(state = OfflineTransitDatabaseState.UNREADABLE)
+                    }
+            }
+            transitLoading = false
+        }
+    }
+
+    val requestedFromStationDate = TimetablePositionEstimator.dateForRunDay(
+        LocalDate.now(TimetablePositionEstimator.IST),
+        selectedDayBit
+    )
 
     LaunchedEffect(fromQuery) {
         fromSuggestionsSettled = false
@@ -860,7 +893,7 @@ fun SearchScreen(
                                 } else {
                                     item.queryValue.toIntOrNull()?.let { trainNo ->
                                         hideKeyboard()
-                                        onSelectTrain(trainNo)
+                                        onSelectTrain(trainNo, null, null)
                                     }
                                 }
                             },
@@ -992,7 +1025,7 @@ fun SearchScreen(
                             .fillMaxWidth()
                             .clickable {
                                 hideKeyboard()
-                                onSelectTrain(row.trainNo)
+                                onSelectTrain(row.trainNo, row.fromCode, requestedFromStationDate)
                             }
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
@@ -1112,7 +1145,7 @@ fun SearchScreen(
                                         )
                                         UnknownTrainEnrichmentScheduler.enqueueIfOptedIn(context)
                                         hideKeyboard()
-                                        onSelectTrain(manualTrainNumber)
+                                        onSelectTrain(manualTrainNumber, null, null)
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
@@ -1132,7 +1165,7 @@ fun SearchScreen(
                         .fillMaxWidth()
                         .clickable {
                             hideKeyboard()
-                            onSelectTrain(train.trainNo)
+                            onSelectTrain(train.trainNo, null, null)
                         }
                 ) {
                     Row(
@@ -1179,6 +1212,61 @@ fun SearchScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+        } else if (transitLoading) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("Reading local $serviceMode routes…", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        } else if (transitSnapshot?.hasRoutes == true) {
+            item {
+                Text(
+                    "$serviceMode routes",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+            items(
+                transitSnapshot?.routes.orEmpty(),
+                key = { route -> "$serviceMode:${route.id}" }
+            ) { route ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(route.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        val path = listOfNotNull(route.origin, route.destination)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" → ")
+                        if (path.isNotBlank()) {
+                            Text(path, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        val metadata = listOfNotNull(route.operator, route.serviceType, route.detail)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · ")
+                        if (metadata.isNotBlank()) {
+                            Text(metadata, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
         } else {
             item {
                 Card(
@@ -1190,10 +1278,14 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("$serviceMode schedules", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        Text("Coming soon", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("$serviceMode routes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(
-                            "Offline $serviceMode schedules will appear here when their local database is ready.",
+                            "No routes loaded yet — sync when data is published",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "The separate local $serviceMode database is missing, schema-only, or has no published routes.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

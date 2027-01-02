@@ -82,6 +82,8 @@ import com.findyourtrain.app.core.util.UserSettingsData
 import com.findyourtrain.app.core.util.UserSettingsStore
 import com.findyourtrain.app.core.work.ChartPreparedWorker
 import com.findyourtrain.app.data.timetable.TimetableDatabase
+import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
+import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
@@ -93,6 +95,7 @@ import com.findyourtrain.app.ui.screens.SettingsDialog
 import com.findyourtrain.app.ui.screens.UpdatesAboutScreen
 import com.findyourtrain.app.ui.theme.FindYourTrainTheme
 import com.findyourtrain.app.ui.theme.RailBlue
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -287,6 +290,7 @@ private fun FindYourTrainApp(
         factory = remember(context) { LiveTrackViewModel.Factory(context.applicationContext) }
     )
     val activeTrain by liveTrackViewModel.activeTrain.collectAsState()
+    val originDepartureDate by liveTrackViewModel.originDepartureDate.collectAsState()
     val sharedTrackingState by TelephonyTrackerService.state.collectAsState()
     val trackingManuallyStopped = activeTrain?.let { train ->
         liveTrackViewModel.isTrackingManuallyStopped(train.trainNo) &&
@@ -304,23 +308,52 @@ private fun FindYourTrainApp(
     var updateMessage by remember { mutableStateOf("Check the latest offline database bundle.") }
     var updateGeneratedAt by remember { mutableStateOf<String?>(null) }
 
-    fun selectTrain(trainNo: Int) {
+    fun selectTrain(
+        trainNo: Int,
+        fromStationCode: String? = null,
+        fromStationDate: LocalDate? = null
+    ) {
         if (trainNo <= 0) return
         val now = System.currentTimeMillis()
         val previous = activeTrain?.takeIf { it.trainNo == trainNo }
-        liveTrackViewModel.selectTrain(
-            SavedLiveTrainEntity(
-                trainNo = trainNo,
-                addedAt = previous?.addedAt ?: now,
-                lastOpenedAt = now,
-                isCompleted = false
-            )
+        val selection = SavedLiveTrainEntity(
+            trainNo = trainNo,
+            addedAt = previous?.addedAt ?: now,
+            lastOpenedAt = now,
+            isCompleted = false
         )
-        activeTab = BottomTab.LIVE
+        if (!fromStationCode.isNullOrBlank() && fromStationDate != null) {
+            scope.launch {
+                val resolvedOriginDate = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val stops = timetableDb.dao().getScheduleWithPlatforms(trainNo).map { stop ->
+                            TimetableSchedulePoint(
+                                stationCode = stop.stationCode,
+                                stationName = stop.stationName,
+                                arrivalMin = stop.arrivalMin,
+                                departureMin = stop.departureMin,
+                                distanceKm = stop.distanceKm,
+                                stopSequence = stop.stopSeq
+                            )
+                        }
+                        TimetablePositionEstimator.originDepartureDateForStationDeparture(
+                            stops = stops,
+                            stationCode = fromStationCode,
+                            stationDepartureDate = fromStationDate
+                        )
+                    }
+                }.getOrNull() ?: fromStationDate
+                liveTrackViewModel.selectTrain(selection, resolvedOriginDate)
+                activeTab = BottomTab.LIVE
+            }
+        } else {
+            liveTrackViewModel.selectTrain(selection)
+            activeTab = BottomTab.LIVE
+        }
     }
 
     LaunchedEffect(notificationRequest?.requestId) {
-        notificationRequest?.trainNo?.takeIf { it > 0 }?.let(::selectTrain)
+        notificationRequest?.trainNo?.takeIf { it > 0 }?.let { selectTrain(it) }
     }
 
     BackHandler(enabled = activeTab != BottomTab.SEARCH || drawerState.isOpen) {
@@ -544,7 +577,7 @@ private fun FindYourTrainApp(
                     BottomTab.SEARCH -> SearchScreen(
                         timetableDb = timetableDb,
                         userDb = userDb,
-                        onSelectTrain = ::selectTrain,
+                        onSelectTrain = { trainNo, fromCode, fromDate -> selectTrain(trainNo, fromCode, fromDate) },
                         onOpenPnrs = { activeTab = BottomTab.PNRS }
                     )
                     BottomTab.LIVE -> LiveTrackerScreen(
@@ -553,17 +586,19 @@ private fun FindYourTrainApp(
                         userDb = userDb,
                         onSearchTrain = { activeTab = BottomTab.SEARCH },
                         autoStartSuppressed = trackingManuallyStopped,
+                        journeyStartDate = originDepartureDate,
+                        onJourneyStartDateChange = liveTrackViewModel::updateOriginDepartureDate,
                         onTrackingStartRequested = {
                             activeTrain?.let { liveTrackViewModel.allowTrackingStart(it.trainNo) }
                         }
                     )
                     BottomTab.PNRS -> SavedPnrsScreen(
                         userDb = userDb,
-                        onTrackTrain = ::selectTrain
+                        onTrackTrain = { trainNo -> selectTrain(trainNo) }
                     )
                     BottomTab.UPDATES -> UpdatesAboutScreen(
                         userDb = userDb,
-                        onOpenTrain = ::selectTrain,
+                        onOpenTrain = { trainNo -> selectTrain(trainNo) },
                         onOpenSettings = { showSettings = true }
                     )
                 }
