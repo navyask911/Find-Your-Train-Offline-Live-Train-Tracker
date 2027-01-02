@@ -50,6 +50,12 @@ jobs:
       - name: Run eTrain.info 99-train MEMU/EMU schedule patch tests
         run: python scripts/test_etrain_memu_batch_64251_64566_patch.py
 
+      - name: Validate isolated Bus India builder syntax
+        run: python -m py_compile scripts/build_bus_db.py scripts/test_bus_india.py
+
+      - name: Run Bus India database regression tests
+        run: python -m unittest discover -s scripts -p 'test_bus_india.py' -v
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:

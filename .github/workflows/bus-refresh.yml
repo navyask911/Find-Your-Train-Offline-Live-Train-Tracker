@@ -1,0 +1,81 @@
+name: Bus India Weekly Refresh
+
+on:
+  schedule:
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bus-india-refresh
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main branch data and builder
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate builder syntax and regression tests
+        run: |
+          python -m py_compile scripts/build_bus_db.py scripts/test_bus_india.py
+          python -m unittest discover -s scripts -p 'test_bus_india.py' -v
+
+      - name: Build fallback-safe database and manifest
+        run: |
+          python scripts/build_bus_db.py \
+            --input-dir scripts/data/bus_seed \
+            --database android/app/src/main/assets/bus_india.db \
+            --manifest android/app/src/main/assets/bus_manifest.json \
+            --database-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/bus/bus_india.db"
+
+      - name: Re-validate generated database and manifest checksum
+        run: |
+          python - <<'PY'
+          import hashlib, json, sqlite3
+          from pathlib import Path
+          db = Path('android/app/src/main/assets/bus_india.db')
+          manifest = json.loads(Path('android/app/src/main/assets/bus_manifest.json').read_text())
+          digest = hashlib.sha256(db.read_bytes()).hexdigest()
+          if digest != manifest['database']['sha256']:
+              raise SystemExit('Manifest SHA-256 does not match database')
+          con = sqlite3.connect(db)
+          try:
+              if con.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                  raise SystemExit('SQLite quick_check failed')
+              if con.execute('PRAGMA foreign_key_check').fetchall():
+                  raise SystemExit('SQLite foreign_key_check failed')
+          finally:
+              con.close()
+          PY
+
+      - name: Prepare Pages payload
+        run: |
+          mkdir -p dist/bus
+          cp android/app/src/main/assets/bus_india.db dist/bus/bus_india.db
+          cp android/app/src/main/assets/bus_manifest.json dist/bus/bus_manifest.json
+          touch dist/.nojekyll
+
+      - name: Publish bus payload to GitHub Pages gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          destination_dir: .
+          keep_files: true
+          force_orphan: false
+          enable_jekyll: false
