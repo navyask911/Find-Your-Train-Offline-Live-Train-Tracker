@@ -16,7 +16,8 @@ class PlatformPickerPresentationTest {
 
     @Test
     fun emDashDoesNotBecomeAnEmptyPfLabel() {
-        assertEquals("", platformChipLabel(" — "))
+        // The empty PF/EST trust badge is suppressed; the editable chip stays available.
+        assertEquals("Platform not available ✎", platformChipLabel(" — "))
     }
 
     @Test
