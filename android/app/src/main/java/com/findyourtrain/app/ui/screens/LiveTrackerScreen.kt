@@ -65,10 +65,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.onDispose
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +80,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,6 +91,9 @@ import com.findyourtrain.app.R
 import com.findyourtrain.app.core.sync.SupabaseSyncClient
 import com.findyourtrain.app.core.sync.selectPlatformConsensus
 import com.findyourtrain.app.core.tracking.AlarmMode
+import com.findyourtrain.app.core.tracking.alarmPermissionBannerVisibility
+import com.findyourtrain.app.core.tracking.destinationAlarmActionLabel
+import com.findyourtrain.app.core.tracking.resolveDestinationAlarmUiStationCode
 import com.findyourtrain.app.core.tracking.ActiveTrainSelectionPreferences
 import com.findyourtrain.app.core.tracking.DeviceLocationProvider
 import com.findyourtrain.app.core.tracking.DestinationAlarmConfig
@@ -109,6 +117,8 @@ import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
+import com.findyourtrain.app.ui.components.normalizedPlatformValue
+import com.findyourtrain.app.ui.components.platformChipLabel
 import com.findyourtrain.app.ui.notifications.PlatformChangeAlertNotifier
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.SignalGreen
@@ -120,6 +130,20 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+private fun Context.hasBatteryOptimizationExemption(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+        runCatching {
+            (getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .isIgnoringBatteryOptimizations(packageName)
+        }.getOrDefault(false)
+
+private fun Context.canShowFullScreenAlarmIntent(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+        runCatching {
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .canUseFullScreenIntent()
+        }.getOrDefault(false)
 
 
 @Composable
@@ -305,16 +329,39 @@ private fun LiveTrackerContent(
     var alarmMode by remember { mutableStateOf(AlarmMode.DISTANCE_KM) }
     var alarmThreshold by remember { mutableStateOf(15) }
     var alarmStation by remember(trainNo) { mutableStateOf<StopWithStationRow?>(null) }
-    val batteryOptimizationExempt = remember(context) {
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
-            (context.getSystemService(Context.POWER_SERVICE) as PowerManager)
-                .isIgnoringBatteryOptimizations(context.packageName)
+    val destinationAlarmUiStationCode = resolveDestinationAlarmUiStationCode(
+        isArmed = destinationAlarmArmedForTrain,
+        activeAlarmStationCode = trackingState.activeAlarmStation,
+        selectedStationCode = alarmStation?.stationCode,
+        finalStationCode = stops.lastOrNull()?.stationCode
+    )
+    val destinationAlarmUiStationName = stops.firstOrNull {
+        it.stationCode == destinationAlarmUiStationCode
+    }?.stationName ?: destinationAlarmUiStationCode ?: "destination"
+    var batteryOptimizationExempt by remember(context) {
+        mutableStateOf(context.hasBatteryOptimizationExemption())
     }
-    val fullScreenIntentAllowed = remember(context) {
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
-            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                .canUseFullScreenIntent()
+    var fullScreenIntentAllowed by remember(context) {
+        mutableStateOf(context.canShowFullScreenAlarmIntent())
     }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val permissionObserver = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                batteryOptimizationExempt = context.hasBatteryOptimizationExemption()
+                fullScreenIntentAllowed = context.canShowFullScreenAlarmIntent()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(permissionObserver)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(permissionObserver)
+        }
+    }
+    val alarmPermissionBanners = alarmPermissionBannerVisibility(
+        apiLevel = Build.VERSION.SDK_INT,
+        batteryOptimizationExempt = batteryOptimizationExempt,
+        fullScreenIntentAllowed = fullScreenIntentAllowed
+    )
     var pickerTarget by remember { mutableStateOf<StopWithStationRow?>(null) }
     var statusFeedback by remember { mutableStateOf<String?>(null) }
     var routeLoadError by remember { mutableStateOf<String?>(null) }
@@ -1238,7 +1285,7 @@ private fun LiveTrackerContent(
                         )
                     }
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !batteryOptimizationExempt) {
+                    if (alarmPermissionBanners.showBatteryOptimizationBanner) {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -1286,9 +1333,7 @@ private fun LiveTrackerContent(
                         }
                     }
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-                        !fullScreenIntentAllowed
-                    ) {
+                    if (alarmPermissionBanners.showFullScreenIntentBanner) {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer
@@ -1377,8 +1422,14 @@ private fun LiveTrackerContent(
                     ) {
                         stops.forEach { stop ->
                             FilterChip(
-                                selected = alarmStation?.stationCode == stop.stationCode,
-                                onClick = { alarmStation = stop },
+                                selected = destinationAlarmUiStationCode == stop.stationCode,
+                                onClick = {
+                                    if (destinationAlarmArmedForTrain) {
+                                        armDestinationAlarm(stop)
+                                    } else {
+                                        alarmStation = stop
+                                    }
+                                },
                                 label = { Text(stop.stationCode) }
                             )
                         }
@@ -1391,7 +1442,7 @@ private fun LiveTrackerContent(
                         )
                     } else {
                         Text(
-                            "Alarm station: ${alarmStation?.stationName ?: stops.last().stationName}",
+                            "Alarm station: $destinationAlarmUiStationName",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1413,7 +1464,7 @@ private fun LiveTrackerContent(
                             )
                             Text(
                                 text = if (destinationAlarmArmedForTrain) {
-                                    "Armed for ${alarmStation?.stationName ?: stops.lastOrNull()?.stationName ?: "destination"}"
+                                    "Armed for $destinationAlarmUiStationName"
                                 } else {
                                     "Disarmed"
                                 },
@@ -1443,7 +1494,10 @@ private fun LiveTrackerContent(
 
                     Button(
                         onClick = {
-                            val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
+                            val selectedTarget = stops.firstOrNull {
+                                it.stationCode == destinationAlarmUiStationCode
+                            }
+                            val target = selectDestinationAlarmStation(selectedTarget, stops.lastOrNull())
                             if (target == null) {
                                 Toast.makeText(context, "Choose Alarm Station", Toast.LENGTH_SHORT).show()
                                 statusFeedback = "Choose Alarm Station before setting a destination alarm."
@@ -1457,7 +1511,7 @@ private fun LiveTrackerContent(
                             contentColor = Color.White
                         )
                     ) {
-                        Text("Set Destination Alarm")
+                        Text(destinationAlarmActionLabel(destinationAlarmArmedForTrain))
                     }
 
                     Text(
@@ -1751,7 +1805,7 @@ private fun LiveTrackerContent(
                             FilterChip(
                                 selected = false,
                                 onClick = { pickerTarget = stop },
-                                label = { Text("Platform ${stop.platformNo ?: stop.platformHint ?: "—"} ✎") }
+                                label = { Text(platformChipLabel(stop.platformNo ?: stop.platformHint)) }
                             )
                         }
                     }
@@ -1878,7 +1932,7 @@ private fun LiveTrackerContent(
         PlatformPickerSheet(
             stationCode = target.stationCode,
             stationName = target.stationName,
-            currentPlatform = target.platformNo ?: target.platformHint ?: "—",
+            currentPlatform = normalizedPlatformValue(target.platformNo ?: target.platformHint),
             coachReversed = coachReversed,
             onToggleCoachReverse = { coachReversed = !coachReversed },
             pendingReportCounts = pendingReports
