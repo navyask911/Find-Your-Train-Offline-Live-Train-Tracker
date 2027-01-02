@@ -156,7 +156,7 @@ fun PlatformPickerSheet(
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 val pending = pendingReportCounts[pf] ?: 0
-                                if (pf == currentPlatform) {
+                                if (pf == presentation.currentPlatform) {
                                     Text("Current", style = MaterialTheme.typography.labelSmall)
                                 } else if (pending > 0) {
                                     Text(
