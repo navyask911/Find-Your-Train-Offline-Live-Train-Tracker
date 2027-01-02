@@ -120,7 +120,7 @@ import com.findyourtrain.app.data.timetable.TimetablePatchOverlay
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.PlatformPickerSheet
-import com.findyourtrain.app.ui.components.normalizedPlatformValue
+import com.findyourtrain.app.ui.components.resolvePlatformValue
 import com.findyourtrain.app.ui.components.platformChipLabel
 import com.findyourtrain.app.ui.notifications.PlatformChangeAlertNotifier
 import com.findyourtrain.app.ui.theme.RailBlue
@@ -405,9 +405,10 @@ private fun LiveTrackerContent(
                     val currentTarget = currentStops.firstOrNull {
                         it.stationCode.equals(requestedTarget.stationCode, ignoreCase = true)
                     } ?: requestedTarget
-                    val expectedPlatform = currentTarget.platformNo
-                        ?.takeIf { it.isNotBlank() }
-                        ?: currentTarget.platformHint
+                    val expectedPlatform = resolvePlatformValue(
+                        currentTarget.platformNo,
+                        currentTarget.platformHint
+                    )
 
                     if (PlatformChangeAlertNotifier.canNotify(context)) {
                         val alert = platformChangeAlertPolicy.evaluate(
@@ -925,11 +926,6 @@ private fun LiveTrackerContent(
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
-                            )
-                            Text(
-                                "Live train tracking",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.88f)
                             )
                         }
                     }
@@ -1819,7 +1815,7 @@ private fun LiveTrackerContent(
                             FilterChip(
                                 selected = false,
                                 onClick = { pickerTarget = stop },
-                                label = { Text(platformChipLabel(stop.platformNo ?: stop.platformHint)) }
+                                label = { Text(platformChipLabel(resolvePlatformValue(stop.platformNo, stop.platformHint))) }
                             )
                         }
                     }
@@ -1946,7 +1942,7 @@ private fun LiveTrackerContent(
         PlatformPickerSheet(
             stationCode = target.stationCode,
             stationName = target.stationName,
-            currentPlatform = normalizedPlatformValue(target.platformNo ?: target.platformHint),
+            currentPlatform = resolvePlatformValue(target.platformNo, target.platformHint),
             coachReversed = coachReversed,
             onToggleCoachReverse = { coachReversed = !coachReversed },
             pendingReportCounts = pendingReports
@@ -1993,7 +1989,7 @@ private fun LiveTrackerContent(
                             } else {
                                 val priorPending = pendingReports[reportKey] ?: 0
                                 val decision = PlatformConsensus.applyReport(
-                                    currentPlatformNo = existing?.platformNo ?: target.platformHint,
+                                    currentPlatformNo = resolvePlatformValue(existing?.platformNo, target.platformHint),
                                     currentSource = existing?.source,
                                     currentConfidenceCount = existing?.confidenceCount ?: 0,
                                     chosenPlatform = pf,

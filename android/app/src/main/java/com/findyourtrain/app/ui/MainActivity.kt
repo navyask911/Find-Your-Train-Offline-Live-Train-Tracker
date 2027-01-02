@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.ChartPreparedNotificationAction
@@ -438,8 +440,9 @@ private fun FindYourTrainApp(
                     ),
                     title = {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Box(
                                 modifier = Modifier
@@ -457,16 +460,24 @@ private fun FindYourTrainApp(
                             }
                             Text(
                                 text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
                     actions = {
                         if (activeTab == BottomTab.LIVE && activeTrain != null) {
-                            TextButton(onClick = { liveTrackViewModel.clear() }) {
-                                Text("Kill / Clear", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            IconButton(onClick = { liveTrackViewModel.clear() }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Clear active train",
+                                    tint = Color.White
+                                )
                             }
                         }
                         IconButton(

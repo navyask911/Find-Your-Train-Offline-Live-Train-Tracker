@@ -21,6 +21,14 @@ class PlatformPickerPresentationTest {
     }
 
     @Test
+    fun blankOrInvalidJoinedPlatformFallsBackToTimetablePlatformHint() {
+        assertEquals("5", resolvePlatformValue("  ", "5"))
+        assertEquals("7A", resolvePlatformValue("7A", "5"))
+        assertEquals("Platform 5 ✎", platformChipLabel(resolvePlatformValue("—", "5")))
+        assertNull(resolvePlatformValue("—", "-"))
+    }
+
+    @Test
     fun knownPlatformKeepsConfirmationPrompt() {
         val presentation = platformPickerPresentation("Hubballi Jn", "UBL", "2")
         assertEquals("Is Platform 2 correct?", presentation.title)

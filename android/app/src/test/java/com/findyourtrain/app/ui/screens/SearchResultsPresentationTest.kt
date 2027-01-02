@@ -5,11 +5,11 @@ import org.junit.Test
 
 class SearchResultsPresentationTest {
     @Test
-    fun firstResultIndexIncludesConditionalCardsAndHeadings() {
+    fun findTrainsScrollTargetAccountsForCombinedRecentRowAndPointsAtFirstResult() {
         assertEquals(5, firstRouteResultLazyListIndex(false, false))
         assertEquals(6, firstRouteResultLazyListIndex(true, false))
-        assertEquals(7, firstRouteResultLazyListIndex(false, true))
-        assertEquals(8, firstRouteResultLazyListIndex(true, true))
+        assertEquals(6, firstRouteResultLazyListIndex(false, true))
+        assertEquals(7, firstRouteResultLazyListIndex(true, true))
     }
 
     @Test

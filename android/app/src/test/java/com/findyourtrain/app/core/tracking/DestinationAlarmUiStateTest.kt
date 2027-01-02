@@ -5,6 +5,12 @@ import org.junit.Test
 
 class DestinationAlarmUiStateTest {
     @Test
+    fun primaryDestinationAlarmButtonSwitchesBetweenSetAndUpdateLabels() {
+        assertEquals("Set Destination Alarm", destinationAlarmActionLabel(isArmed = false))
+        assertEquals("Update Destination Alarm", destinationAlarmActionLabel(isArmed = true))
+    }
+
+    @Test
     fun armedAlarmUsesServiceStationRatherThanAStaleWhereSelection() {
         assertEquals(
             "UBL",

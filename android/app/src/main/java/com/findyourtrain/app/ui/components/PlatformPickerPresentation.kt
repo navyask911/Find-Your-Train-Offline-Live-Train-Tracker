@@ -7,6 +7,9 @@ internal fun normalizedPlatformValue(platform: String?): String? =
             it.matches(Regex("[A-Za-z0-9]{1,5}\\+?"))
     }
 
+internal fun resolvePlatformValue(platformNo: String?, timetableHint: String?): String? =
+    normalizedPlatformValue(platformNo) ?: normalizedPlatformValue(timetableHint)
+
 internal data class PlatformPickerPresentation(
     val title: String,
     val detail: String,

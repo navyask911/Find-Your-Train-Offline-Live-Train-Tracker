@@ -20,8 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +83,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -118,6 +118,7 @@ import com.findyourtrain.app.data.user.RecentSearchEntity
 import com.findyourtrain.app.data.user.MissingTrainQueueStore
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.components.AdBannerPlaceholder
+import com.findyourtrain.app.ui.components.resolvePlatformValue
 import com.findyourtrain.app.ui.theme.RailBlue
 import com.findyourtrain.app.ui.theme.RailBlueSoft
 import com.findyourtrain.app.ui.theme.SignalGreen
@@ -129,7 +130,6 @@ import kotlinx.coroutines.withContext
 
 private val DAY_LABELS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     timetableDb: TimetableDatabase,
@@ -156,6 +156,7 @@ fun SearchScreen(
     val activeTab by stationSearchViewModel.activeTab.collectAsState()
     var fromFocused by remember { mutableStateOf(false) }
     var toFocused by remember { mutableStateOf(false) }
+    val toStationFocusRequester = remember { FocusRequester() }
     var fromSuggestionsSettled by remember { mutableStateOf(false) }
     var toSuggestionsSettled by remember { mutableStateOf(false) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
@@ -434,9 +435,10 @@ fun SearchScreen(
         hasPerformedRouteSearch,
         routeSearchLoading,
         sortedRouteResults.firstOrNull()?.trainNo,
-        firstRouteResultIndex
+        firstRouteResultIndex,
+        serviceMode
     ) {
-        if (hasPerformedRouteSearch && !routeSearchLoading && sortedRouteResults.isNotEmpty()) {
+        if (serviceMode == "Express" && hasPerformedRouteSearch && !routeSearchLoading && sortedRouteResults.isNotEmpty()) {
             searchListState.animateScrollToItem(firstRouteResultIndex)
         }
     }
@@ -458,20 +460,14 @@ fun SearchScreen(
                 listOf("Express", "Metro", "Bus").forEach { mode ->
                     FilterChip(
                         selected = serviceMode == mode,
-                        onClick = {
-                            if (mode == "Express") serviceMode = mode
-                            else Toast.makeText(
-                                context,
-                                "$mode schedules are not included in the offline train database yet.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        },
+                        onClick = { serviceMode = mode },
                         label = { Text(mode) }
                     )
                 }
             }
         }
 
+        if (serviceMode == "Express") {
         item {
             Spacer(modifier = Modifier.height(2.dp))
             Card(
@@ -600,7 +596,7 @@ fun SearchScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     if (activeTab == 0) {
                         OutlinedTextField(
@@ -629,9 +625,10 @@ fun SearchScreen(
                                 stationSearchViewModel.updateFromQuery(station.code)
                                 fromFocused = false
                                 errorMsg = null
+                                toStationFocusRequester.requestFocus()
                             }
                         }
-                        Box(modifier = Modifier.fillMaxWidth().height(42.dp)) {
+                        Box(modifier = Modifier.fillMaxWidth().height(28.dp)) {
                             IconButton(
                                 onClick = {
                                     val tmp = fromQuery
@@ -642,9 +639,9 @@ fun SearchScreen(
                                     stationSearchViewModel.updateToQuery(toQuery)
                                 },
                                 modifier = Modifier.align(Alignment.Center)
-                                    .size(38.dp).background(RailBlueSoft, CircleShape)
+                                    .size(30.dp).background(RailBlueSoft, CircleShape)
                             ) {
-                                Icon(Icons.Default.SwapVert, contentDescription = "Swap stations", tint = RailBlue)
+                                Icon(Icons.Default.SwapVert, contentDescription = "Swap stations", tint = RailBlue, modifier = Modifier.size(18.dp))
                             }
                         }
                         OutlinedTextField(
@@ -660,6 +657,7 @@ fun SearchScreen(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusRequester(toStationFocusRequester)
                                 .onFocusChanged {
                                     toFocused = it.isFocused
                                     if (it.isFocused) collapseHero()
@@ -710,16 +708,17 @@ fun SearchScreen(
                                 fromQuery = nearby.station.code
                                 invalidateRouteSearch()
                                 stationSearchViewModel.updateFromQuery(nearby.station.code)
+                                toStationFocusRequester.requestFocus()
                             }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
 
                         // Day-of-week filter chips matching web SearchView
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             FilterChip(
                                 selected = selectedDayBit == null,
@@ -1180,9 +1179,31 @@ fun SearchScreen(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+        } else {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("$serviceMode schedules", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("Coming soon", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Offline $serviceMode schedules will appear here when their local database is ready.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
     }
 
-    if (activeTab == 0 && visibleRouteResults.isNotEmpty()) {
+    if (serviceMode == "Express" && activeTab == 0 && visibleRouteResults.isNotEmpty()) {
         Surface(
             color = MaterialTheme.colorScheme.surface,
             shadowElevation = 9.dp,
@@ -1194,7 +1215,9 @@ fun SearchScreen(
             ) {
                 Button(
                     onClick = {
-                        copyQueryAndOpenOfficialNtes(sortedRouteResults.first().trainNo.toString())
+                        if (!ExternalBrowserLauncher.openOfficialNtes(context)) {
+                            Toast.makeText(context, R.string.search_ntes_browser_unavailable, Toast.LENGTH_LONG).show()
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
@@ -1204,11 +1227,6 @@ fun SearchScreen(
                 ) {
                     Text("Check seat availability")
                 }
-                Text(
-                    "Seat inventory and fares are not stored in the offline timetable. This opens the official enquiry in your external browser.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
         }
     }
@@ -1303,9 +1321,10 @@ fun SearchScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
-                                    val platform = departure.platformNo
-                                        ?.takeIf { it.isNotBlank() }
-                                        ?: departure.platformHint?.takeIf { it.isNotBlank() }
+                                    val platform = resolvePlatformValue(
+                                        departure.platformNo,
+                                        departure.platformHint
+                                    )
                                     Text(
                                         text = if (platform == null) {
                                             departure.departureTime.toString()
