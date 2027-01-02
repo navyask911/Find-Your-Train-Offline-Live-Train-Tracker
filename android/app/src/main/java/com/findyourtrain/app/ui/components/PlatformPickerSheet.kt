@@ -14,6 +14,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -23,12 +24,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.findyourtrain.app.core.util.PlatformConsensus
 import com.findyourtrain.app.ui.theme.RailBorder
 import com.findyourtrain.app.ui.theme.SignalGreen
@@ -42,7 +45,7 @@ private val PLATFORM_OPTIONS = listOf("1", "2", "3", "4", "5", "6", "7", "8+")
 fun PlatformPickerSheet(
     stationCode: String,
     stationName: String,
-    currentPlatform: String,
+    currentPlatform: String?,
     coachReversed: Boolean,
     onToggleCoachReverse: () -> Unit,
     onSelectPlatform: (String) -> Unit,
@@ -51,11 +54,26 @@ fun PlatformPickerSheet(
     isSubmitting: Boolean = false,
     statusMessage: String? = null
 ) {
-    var showCorrectionOptions by remember { mutableStateOf(false) }
-    var customPlatform by remember(currentPlatform) {
-        mutableStateOf(currentPlatform.takeUnless { it == "—" }.orEmpty())
+    val availablePlatform = normalizedPlatformValue(currentPlatform)
+    val presentation = platformPickerPresentation(stationName, stationCode, availablePlatform)
+    var showCorrectionOptions by remember(availablePlatform) {
+        mutableStateOf(availablePlatform == null)
     }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    var customPlatform by remember(availablePlatform) {
+        mutableStateOf(availablePlatform.orEmpty())
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val dismissSheet = {
+        scope.launch {
+            sheetState.hide()
+            onDismiss()
+        }
+    }
+    ModalBottomSheet(
+        sheetState = sheetState,
+        onDismissRequest = onDismiss
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -65,38 +83,40 @@ fun PlatformPickerSheet(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Is Platform $currentPlatform correct?",
+                    text = presentation.title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = RailBlue
                 )
                 Text(
-                    text = "$stationName ($stationCode) · Currently showing PF $currentPlatform",
+                    text = presentation.detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = { onSelectPlatform(currentPlatform) },
-                    enabled = !isSubmitting && currentPlatform.matches(Regex("[A-Za-z0-9]{1,6}")),
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SignalGreen,
-                        contentColor = Color.White
-                    )
-                ) { Text("Yes") }
-                OutlinedButton(
-                    onClick = { showCorrectionOptions = true },
-                    enabled = !isSubmitting,
-                    modifier = Modifier.weight(1f)
-                ) { Text("No") }
-                TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-                    Text("Not sure")
+            if (presentation.currentPlatform != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(
+                        onClick = { onSelectPlatform(presentation.currentPlatform) },
+                        enabled = !isSubmitting,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SignalGreen,
+                            contentColor = Color.White
+                        )
+                    ) { Text("Yes") }
+                    OutlinedButton(
+                        onClick = { showCorrectionOptions = true },
+                        enabled = !isSubmitting,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("No") }
+                    TextButton(onClick = dismissSheet, enabled = !isSubmitting) {
+                        Text("Not sure")
+                    }
                 }
             }
 
@@ -113,7 +133,7 @@ fun PlatformPickerSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     rowItems.forEach { pf ->
-                        val isCurrent = pf == currentPlatform
+                        val isCurrent = pf == presentation.currentPlatform
                         OutlinedButton(
                             onClick = { onSelectPlatform(pf) },
                             enabled = !isSubmitting,
@@ -229,7 +249,7 @@ fun PlatformPickerSheet(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.padding(4.dp))
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = dismissSheet, enabled = !isSubmitting) {
                     Text("Skip")
                 }
             }
