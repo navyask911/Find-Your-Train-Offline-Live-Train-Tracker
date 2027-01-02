@@ -1,0 +1,19 @@
+{
+  "coverage": {
+    "operators": 0,
+    "routes": 0,
+    "stop_time_records": 0,
+    "stops": 0,
+    "trips": 0
+  },
+  "database": {
+    "filename": "bus_india.db",
+    "sha256": "887e1a334ca577e7a6db12772ab62b6a5bff1356f77179e557b32a0f84efb177",
+    "size_bytes": 22016,
+    "url": "https://navyask911.github.io/Find-Your-Train-Offline-Live-Train-Tracker/bus/bus_india.db"
+  },
+  "generated_at_utc": "2027-01-02T08:15:06Z",
+  "manifest_version": 1,
+  "schema_version": 1,
+  "sources": []
+}
