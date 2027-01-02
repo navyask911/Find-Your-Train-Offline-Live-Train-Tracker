@@ -64,7 +64,7 @@ fun PlatformPickerSheet(
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val dismissSheet = {
+    fun dismissSheet() {
         scope.launch {
             sheetState.hide()
             onDismiss()
@@ -114,7 +114,7 @@ fun PlatformPickerSheet(
                         enabled = !isSubmitting,
                         modifier = Modifier.weight(1f)
                     ) { Text("No") }
-                    TextButton(onClick = dismissSheet, enabled = !isSubmitting) {
+                    TextButton(onClick = { dismissSheet() }, enabled = !isSubmitting) {
                         Text("Not sure")
                     }
                 }
@@ -249,7 +249,7 @@ fun PlatformPickerSheet(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.padding(4.dp))
-                TextButton(onClick = dismissSheet, enabled = !isSubmitting) {
+                TextButton(onClick = { dismissSheet() }, enabled = !isSubmitting) {
                     Text("Skip")
                 }
             }
