@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.findyourtrain.app.R
 import com.findyourtrain.app.core.pnr.ChartPreparedNotificationAction
+import com.findyourtrain.app.BuildConfig
 import com.findyourtrain.app.core.tracking.LiveTrackViewModel
 import com.findyourtrain.app.core.tracking.TelephonyTrackerService
 import com.findyourtrain.app.core.updater.DatabaseUpdater
@@ -82,6 +84,7 @@ import com.findyourtrain.app.data.towers.TowersDatabase
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
 import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.ui.screens.LiveTrackerScreen
+import com.findyourtrain.app.ui.screens.OpenSourceLicensesDialog
 import com.findyourtrain.app.ui.screens.SavedPnrsScreen
 import com.findyourtrain.app.ui.screens.SearchScreen
 import com.findyourtrain.app.ui.screens.SettingsDialog
@@ -282,10 +285,16 @@ private fun FindYourTrainApp(
         factory = remember(context) { LiveTrackViewModel.Factory(context.applicationContext) }
     )
     val activeTrain by liveTrackViewModel.activeTrain.collectAsState()
+    val sharedTrackingState by TelephonyTrackerService.state.collectAsState()
+    val trackingManuallyStopped = activeTrain?.let { train ->
+        liveTrackViewModel.isTrackingManuallyStopped(train.trainNo) &&
+            !(sharedTrackingState.isTracking && sharedTrackingState.trainNo == train.trainNo)
+    } ?: false
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var activeTab by remember { mutableStateOf(BottomTab.SEARCH) }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showOpenSourceLicenses by remember { mutableStateOf(false) }
     var showPositionHelp by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var updateRunning by remember { mutableStateOf(false) }
@@ -310,6 +319,11 @@ private fun FindYourTrainApp(
 
     LaunchedEffect(notificationRequest?.requestId) {
         notificationRequest?.trainNo?.takeIf { it > 0 }?.let(::selectTrain)
+    }
+
+    BackHandler(enabled = activeTab != BottomTab.SEARCH || drawerState.isOpen) {
+        if (drawerState.isOpen) scope.launch { drawerState.close() }
+        else activeTab = BottomTab.SEARCH
     }
 
     ModalNavigationDrawer(
@@ -450,6 +464,11 @@ private fun FindYourTrainApp(
                         }
                     },
                     actions = {
+                        if (activeTab == BottomTab.LIVE && activeTrain != null) {
+                            TextButton(onClick = { liveTrackViewModel.clear() }) {
+                                Text("Kill / Clear", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 Toast.makeText(
@@ -486,8 +505,20 @@ private fun FindYourTrainApp(
                         NavigationBarItem(
                             selected = activeTab == destination.tab,
                             onClick = { activeTab = destination.tab },
-                            icon = { Icon(icon, contentDescription = destination.label) },
-                            label = { Text(destination.label, maxLines = 1) }
+                            alwaysShowLabel = true,
+                            icon = {
+                                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                                    Icon(icon, contentDescription = destination.label, modifier = Modifier.size(24.dp))
+                                }
+                            },
+                            label = {
+                                Text(
+                                    destination.label,
+                                    maxLines = 1,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
                         )
                     }
                 }
@@ -510,7 +541,10 @@ private fun FindYourTrainApp(
                         timetableDb = timetableDb,
                         userDb = userDb,
                         onSearchTrain = { activeTab = BottomTab.SEARCH },
-                        onClearSelection = { liveTrackViewModel.clear() }
+                        autoStartSuppressed = trackingManuallyStopped,
+                        onTrackingStartRequested = {
+                            activeTrain?.let { liveTrackViewModel.allowTrackingStart(it.trainNo) }
+                        }
                     )
                     BottomTab.PNRS -> SavedPnrsScreen(
                         userDb = userDb,
@@ -547,20 +581,29 @@ private fun FindYourTrainApp(
     if (showAbout) {
         AlertDialog(
             onDismissRequest = { showAbout = false },
-            title = { Text(stringResource(R.string.app_name)) },
+            title = { Text("About Find Your Train") },
             text = {
-                Text(
-                    text = "${stringResource(R.string.disclaimer)}\n\n${stringResource(R.string.attribution_opencellid)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Version ${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.SemiBold)
+                    Text("© 2026 VibeSyncro Technologies Pvt Ltd — All Rights Reserved")
+                    Text(
+                        text = "${stringResource(R.string.disclaimer)}\n\n${stringResource(R.string.attribution_opencellid)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             },
             confirmButton = {
-                TextButton(onClick = { showAbout = false }) {
-                    Text(stringResource(R.string.done))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { showOpenSourceLicenses = true }) { Text("Open Source Licenses") }
+                    TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.done)) }
                 }
             }
         )
+    }
+
+    if (showOpenSourceLicenses) {
+        OpenSourceLicensesDialog(onDismissRequest = { showOpenSourceLicenses = false })
     }
 
     if (showPositionHelp) {

@@ -15,6 +15,9 @@ interface LiveTrackSelectionStorage {
     fun readSelection(): SavedLiveTrainEntity?
     fun persistSelection(train: SavedLiveTrainEntity)
     fun clearSelection()
+    fun markTrackingStopped(trainNo: Int)
+    fun isTrackingStopped(trainNo: Int): Boolean
+    fun clearTrackingStopped(trainNo: Int)
 }
 
 interface LiveTrackSessionController {
@@ -34,8 +37,22 @@ class LiveTrackViewModel(
     fun selectTrain(train: SavedLiveTrainEntity) {
         require(train.trainNo > 0) { "A selected train must have a positive train number." }
         val explicit = train.copy(isCompleted = false)
+        selectionStorage.clearTrackingStopped(train.trainNo)
         selectionStorage.persistSelection(explicit)
         _activeTrain.value = explicit
+    }
+
+    @Synchronized
+    fun markTrackingStopped(trainNo: Int) {
+        if (trainNo > 0) selectionStorage.markTrackingStopped(trainNo)
+    }
+
+    fun isTrackingManuallyStopped(trainNo: Int): Boolean =
+        trainNo > 0 && selectionStorage.isTrackingStopped(trainNo)
+
+    @Synchronized
+    fun allowTrackingStart(trainNo: Int) {
+        if (trainNo > 0) selectionStorage.clearTrackingStopped(trainNo)
     }
 
     @Synchronized
@@ -96,12 +113,28 @@ class ActiveTrainSelectionPreferences(context: Context) : LiveTrackSelectionStor
         prefs.edit().clear().commit()
     }
 
+    @Synchronized
+    override fun markTrackingStopped(trainNo: Int) {
+        if (trainNo > 0) prefs.edit().putInt(KEY_MANUALLY_STOPPED_TRAIN_NO, trainNo).commit()
+    }
+
+    override fun isTrackingStopped(trainNo: Int): Boolean =
+        trainNo > 0 && prefs.getInt(KEY_MANUALLY_STOPPED_TRAIN_NO, 0) == trainNo
+
+    @Synchronized
+    override fun clearTrackingStopped(trainNo: Int) {
+        if (isTrackingStopped(trainNo)) {
+            prefs.edit().remove(KEY_MANUALLY_STOPPED_TRAIN_NO).commit()
+        }
+    }
+
     companion object {
         private const val PREFERENCES_NAME = "active_live_train_selection"
         private const val KEY_TRAIN_NO = "train_no"
         private const val KEY_ADDED_AT = "added_at"
         private const val KEY_LAST_OPENED_AT = "last_opened_at"
         private const val KEY_IS_COMPLETED = "is_completed"
+        private const val KEY_MANUALLY_STOPPED_TRAIN_NO = "manually_stopped_train_no"
     }
 }
 

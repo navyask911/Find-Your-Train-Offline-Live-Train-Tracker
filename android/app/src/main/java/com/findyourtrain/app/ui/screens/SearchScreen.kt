@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -169,6 +170,7 @@ fun SearchScreen(
     var routeResults by remember { mutableStateOf<List<RouteMatchRow>>(emptyList()) }
     var hasPerformedRouteSearch by remember { mutableStateOf(false) }
     var routeSearchLoading by remember { mutableStateOf(false) }
+    var routeSearchRequestId by remember { mutableIntStateOf(0) }
     var lookupErrorMessage by remember { mutableStateOf<String?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var selectedBoardStation by remember { mutableStateOf<StationEntity?>(null) }
@@ -338,29 +340,43 @@ fun SearchScreen(
     val proPass = remember { ProPassManager(context) }
     val trackingState by TelephonyTrackerService.state.collectAsState()
     val recentSearches by userDb.dao().observeRecentSearches().collectAsState(initial = emptyList())
-    fun performRouteSearch() {
+    fun invalidateRouteSearch() {
+        routeSearchRequestId += 1
+        routeResults = emptyList()
+        hasPerformedRouteSearch = false
+        routeSearchLoading = false
+        lookupErrorMessage = null
+    }
+
+    fun performRouteSearch(fromValue: String = fromQuery, toValue: String = toQuery) {
         collapseHero()
+        routeSearchRequestId += 1
+        val requestId = routeSearchRequestId
         hasPerformedRouteSearch = false
         routeResults = emptyList()
         lookupErrorMessage = null
-        val from = fromQuery.trim().uppercase()
-        val to = toQuery.trim().uppercase()
+        val from = fromValue.trim().uppercase()
+        val to = toValue.trim().uppercase()
         if (from.isBlank() || to.isBlank() || from == to) {
             errorMsg = "Enter two different station codes."
+            routeSearchLoading = false
             return
         }
         errorMsg = null
         hasPerformedRouteSearch = true
         routeSearchLoading = true
-        lookupErrorMessage = null
         scope.launch {
             try {
-                // Try SQLite FTS5 prefix lookup first, falling back to the LIKE query.
+                // Suspend DAO methods run on Room's query executor. Ignore stale results
+                // when route fields change or a newer search request supersedes this one.
                 val fromMatch = stationRepository.findStation(from)
                 val toMatch = stationRepository.findStation(to)
+                if (requestId != routeSearchRequestId) return@launch
                 val resolvedFrom = fromMatch?.code ?: from
                 val resolvedTo = toMatch?.code ?: to
-                routeResults = timetableDb.dao().findTrainsBetweenStations(resolvedFrom, resolvedTo)
+                val foundRows = timetableDb.dao().findTrainsBetweenStations(resolvedFrom, resolvedTo)
+                if (requestId != routeSearchRequestId) return@launch
+                routeResults = distinctRouteRowsByKey(foundRows) { it.trainNo }
                 userDb.dao().insertRecentSearch(
                     RecentSearchEntity(
                         queryType = "ROUTE",
@@ -371,10 +387,12 @@ fun SearchScreen(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                routeResults = emptyList()
-                lookupErrorMessage = "The offline timetable search could not be completed."
+                if (requestId == routeSearchRequestId) {
+                    routeResults = emptyList()
+                    lookupErrorMessage = "The offline timetable search could not be completed."
+                }
             } finally {
-                routeSearchLoading = false
+                if (requestId == routeSearchRequestId) routeSearchLoading = false
             }
         }
     }
@@ -407,8 +425,24 @@ fun SearchScreen(
         visibleRouteResults.sortedBy { (it.arrivalMin - it.departureMin + 1440) % 1440 }
     } else visibleRouteResults
 
+    val searchListState = rememberLazyListState()
+    val firstRouteResultIndex = firstRouteResultLazyListIndex(
+        hasNtesFallbackCard = ntesFallbackQuery != null,
+        hasRecentSearches = recentSearches.isNotEmpty()
+    )
+    LaunchedEffect(
+        hasPerformedRouteSearch,
+        routeSearchLoading,
+        sortedRouteResults.firstOrNull()?.trainNo,
+        firstRouteResultIndex
+    ) {
+        if (hasPerformedRouteSearch && !routeSearchLoading && sortedRouteResults.isNotEmpty()) {
+            searchListState.animateScrollToItem(firstRouteResultIndex)
+        }
+    }
     Column(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
+        state = searchListState,
         modifier = Modifier
             .weight(1f)
             .fillMaxWidth()
@@ -434,93 +468,6 @@ fun SearchScreen(
                         },
                         label = { Text(mode) }
                     )
-                }
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 112.dp)
-                        .clickable { stationSearchViewModel.updateActiveTab(1) },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(SignalGreen),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
-                        }
-                        Spacer(modifier = Modifier.height(7.dp))
-                        Text(
-                            "Train No./Name",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            "Find a train",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .heightIn(min = 112.dp)
-                        .clickable {
-                            val station = selectedBoardStation
-                            if (station != null) openStationBoard(station)
-                            else {
-                                stationSearchViewModel.updateActiveTab(0)
-                                Toast.makeText(context, "Select a station to view its departure board.", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(SignalGreen),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
-                        }
-                        Spacer(modifier = Modifier.height(7.dp))
-                        Text(
-                            "Station departure board",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
-                        )
-                        Text(
-                            "Station departures",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
                 }
             }
         }
@@ -661,7 +608,7 @@ fun SearchScreen(
                             onValueChange = {
                                 fromQuery = it
                                 selectedBoardStation = null
-                                hasPerformedRouteSearch = false
+                                invalidateRouteSearch()
                                 stationSearchViewModel.updateFromQuery(it)
                                 errorMsg = null
                             },
@@ -678,29 +625,19 @@ fun SearchScreen(
                             StationSuggestionDropdown(fromSuggestions) { station ->
                                 selectedBoardStation = station
                                 fromQuery = station.code
-                                hasPerformedRouteSearch = false
+                                invalidateRouteSearch()
                                 stationSearchViewModel.updateFromQuery(station.code)
                                 fromFocused = false
                                 errorMsg = null
                             }
                         }
                         Box(modifier = Modifier.fillMaxWidth().height(42.dp)) {
-                            Column(
-                                modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                repeat(3) {
-                                    Box(
-                                        modifier = Modifier.size(4.dp).background(RailBlue, CircleShape)
-                                    )
-                                }
-                            }
                             IconButton(
                                 onClick = {
                                     val tmp = fromQuery
                                     fromQuery = toQuery
                                     toQuery = tmp
-                                    hasPerformedRouteSearch = false
+                                    invalidateRouteSearch()
                                     stationSearchViewModel.updateFromQuery(fromQuery)
                                     stationSearchViewModel.updateToQuery(toQuery)
                                 },
@@ -715,7 +652,7 @@ fun SearchScreen(
                             onValueChange = {
                                 toQuery = it
                                 selectedBoardStation = null
-                                hasPerformedRouteSearch = false
+                                invalidateRouteSearch()
                                 stationSearchViewModel.updateToQuery(it)
                                 errorMsg = null
                             },
@@ -732,7 +669,7 @@ fun SearchScreen(
                             StationSuggestionDropdown(toSuggestions) { station ->
                                 selectedBoardStation = station
                                 toQuery = station.code
-                                hasPerformedRouteSearch = false
+                                invalidateRouteSearch()
                                 stationSearchViewModel.updateToQuery(station.code)
                                 toFocused = false
                                 errorMsg = null
@@ -771,7 +708,7 @@ fun SearchScreen(
                             NearbyStationList(nearbyStations) { nearby ->
                                 selectedBoardStation = nearby.station
                                 fromQuery = nearby.station.code
-                                hasPerformedRouteSearch = false
+                                invalidateRouteSearch()
                                 stationSearchViewModel.updateFromQuery(nearby.station.code)
                             }
                         }
@@ -918,7 +855,7 @@ fun SearchScreen(
                                         fromQuery = parts[0]
                                         toQuery = parts[1]
                                         stationSearchViewModel.updateActiveTab(0)
-                                        performRouteSearch()
+                                        performRouteSearch(parts[0], parts[1])
                                         hideKeyboard()
                                     }
                                 } else {
@@ -1045,7 +982,10 @@ fun SearchScreen(
                         }
                     }
                 }
-                items(sortedRouteResults, key = { it.trainNo }) { row ->
+                items(
+                    sortedRouteResults,
+                    key = { "route-result-${it.trainNo}" }
+                ) { row ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         shape = RoundedCornerShape(14.dp),

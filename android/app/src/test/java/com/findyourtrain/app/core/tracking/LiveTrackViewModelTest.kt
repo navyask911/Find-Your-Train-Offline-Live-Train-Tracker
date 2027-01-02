@@ -28,7 +28,7 @@ class LiveTrackViewModelTest {
     }
 
     @Test
-    fun clearSetsNullCancelsAlarmSessionAndWorkAndPersistsClearedState() {
+    fun killClearSetsNullCancelsAlarmSessionAndWorkAndPersistsClearedState() {
         val storage = InMemorySelectionStorage()
         val controller = RecordingSessionController()
         val viewModel = LiveTrackViewModel(storage, controller)
@@ -37,6 +37,23 @@ class LiveTrackViewModelTest {
         assertNull(viewModel.activeTrain.value)
         assertNull(storage.selection)
         assertEquals(1, controller.stopAndCancelCalls)
+    }
+
+    @Test
+    fun manuallyStoppedStateSurvivesViewModelRecreationUntilExplicitStartOrReselect() {
+        val storage = InMemorySelectionStorage()
+        val first = LiveTrackViewModel(storage, RecordingSessionController())
+        first.selectTrain(train(12627))
+        first.markTrackingStopped(12627)
+
+        val restored = LiveTrackViewModel(storage, RecordingSessionController())
+        assertTrue(restored.isTrackingManuallyStopped(12627))
+
+        restored.allowTrackingStart(12627)
+        assertTrue(!restored.isTrackingManuallyStopped(12627))
+        restored.markTrackingStopped(12627)
+        restored.selectTrain(train(12627))
+        assertTrue(!restored.isTrackingManuallyStopped(12627))
     }
 
     @Test
@@ -61,10 +78,16 @@ class LiveTrackViewModelTest {
 
     private class InMemorySelectionStorage : LiveTrackSelectionStorage {
         var selection: SavedLiveTrainEntity? = null
+        var manuallyStoppedTrainNo: Int? = null
         val savedTrains = mutableListOf<SavedLiveTrainEntity>()
         override fun readSelection(): SavedLiveTrainEntity? = selection
         override fun persistSelection(train: SavedLiveTrainEntity) { selection = train }
-        override fun clearSelection() { selection = null }
+        override fun clearSelection() { selection = null; manuallyStoppedTrainNo = null }
+        override fun markTrackingStopped(trainNo: Int) { manuallyStoppedTrainNo = trainNo }
+        override fun isTrackingStopped(trainNo: Int): Boolean = manuallyStoppedTrainNo == trainNo
+        override fun clearTrackingStopped(trainNo: Int) {
+            if (manuallyStoppedTrainNo == trainNo) manuallyStoppedTrainNo = null
+        }
     }
 
     private class RecordingSessionController : LiveTrackSessionController {

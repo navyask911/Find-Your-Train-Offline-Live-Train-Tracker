@@ -15,6 +15,12 @@ class PlatformPickerPresentationTest {
     }
 
     @Test
+    fun emDashDoesNotBecomeAnEmptyPfLabel() {
+        // The empty PF/EST trust badge is suppressed; the editable chip stays available.
+        assertEquals("Platform not available ✎", platformChipLabel(" — "))
+    }
+
+    @Test
     fun knownPlatformKeepsConfirmationPrompt() {
         val presentation = platformPickerPresentation("Hubballi Jn", "UBL", "2")
         assertEquals("Is Platform 2 correct?", presentation.title)
