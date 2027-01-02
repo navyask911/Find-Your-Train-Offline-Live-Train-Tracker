@@ -249,7 +249,9 @@ fun LiveTrackerScreen(
     activeTrain: SavedLiveTrainEntity?,
     timetableDb: TimetableDatabase,
     userDb: UserDataDatabase,
-    onSearchTrain: () -> Unit
+    onSearchTrain: () -> Unit,
+    autoStartSuppressed: Boolean,
+    onTrackingStartRequested: () -> Unit
 ) {
     if (activeTrain == null || activeTrain.trainNo <= 0 || activeTrain.isCompleted) {
         Box(
@@ -274,7 +276,9 @@ fun LiveTrackerScreen(
     LiveTrackerContent(
         trainNo = activeTrain.trainNo,
         timetableDb = timetableDb,
-        userDb = userDb
+        userDb = userDb,
+        autoStartSuppressed = autoStartSuppressed,
+        onTrackingStartRequested = onTrackingStartRequested
     )
 }
 
@@ -282,7 +286,9 @@ fun LiveTrackerScreen(
 private fun LiveTrackerContent(
     trainNo: Int,
     timetableDb: TimetableDatabase,
-    userDb: UserDataDatabase
+    userDb: UserDataDatabase,
+    autoStartSuppressed: Boolean,
+    onTrackingStartRequested: () -> Unit
 ) {
     val context = LocalContext.current
     val timetablePatchOverlay = remember(context) {
@@ -703,6 +709,7 @@ private fun LiveTrackerContent(
     }
 
     fun startTrackingNow(alarmOverride: DestinationAlarmConfig? = null) {
+        onTrackingStartRequested()
         // A stale permission callback or Compose effect must not start tracking after Clear.
         if (ActiveTrainSelectionPreferences(context).readSelection()?.trainNo != trainNo) return
         val target = selectDestinationAlarmStation(alarmStation, stops.lastOrNull())
@@ -858,8 +865,14 @@ private fun LiveTrackerContent(
 
     // Entering a train's live screen follows the selected train with an active location
     // foreground service. Ask for notification permission before starting that service.
-    LaunchedEffect(trainNo, stops.size, trackingState.trainNo, trackingState.isTracking) {
-        if (trainNo > 0 && stops.isNotEmpty() &&
+    LaunchedEffect(
+        trainNo,
+        stops.size,
+        trackingState.trainNo,
+        trackingState.isTracking,
+        autoStartSuppressed
+    ) {
+        if (!autoStartSuppressed && trainNo > 0 && stops.isNotEmpty() &&
             trackingState.trainNo != trainNo && autoStartAttemptedTrainNo != trainNo
         ) {
             autoStartAttemptedTrainNo = trainNo

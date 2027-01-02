@@ -349,6 +349,10 @@ class TelephonyTrackerService : Service() {
 
         when (intent.action) {
             ACTION_STOP -> {
+                val stoppedTrainNo = _state.value.trainNo.takeIf { it > 0 } ?: activeTrainNo
+                if (stoppedTrainNo > 0) {
+                    ActiveTrainSelectionPreferences(applicationContext).markTrackingStopped(stoppedTrainNo)
+                }
                 stopTracking()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
@@ -462,6 +466,7 @@ class TelephonyTrackerService : Service() {
                 if (activeAlarmSessionKey?.trainNo?.let { it != requestedTrainNo } == true) {
                     clearDestinationAlarmSession()
                 }
+                ActiveTrainSelectionPreferences(applicationContext).clearTrackingStopped(requestedTrainNo)
                 activeTrainNo = requestedTrainNo
                 _state.value = _state.value.copy(hasCheckedLocalCellCache = false)
                 shareLiveStatusEnabled = intent.getBooleanExtra(EXTRA_SHARE_LIVE_STATUS, false)

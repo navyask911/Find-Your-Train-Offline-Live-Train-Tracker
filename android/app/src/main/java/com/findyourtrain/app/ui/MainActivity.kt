@@ -285,6 +285,11 @@ private fun FindYourTrainApp(
         factory = remember(context) { LiveTrackViewModel.Factory(context.applicationContext) }
     )
     val activeTrain by liveTrackViewModel.activeTrain.collectAsState()
+    val sharedTrackingState by TelephonyTrackerService.state.collectAsState()
+    val trackingManuallyStopped = activeTrain?.let { train ->
+        liveTrackViewModel.isTrackingManuallyStopped(train.trainNo) &&
+            !(sharedTrackingState.isTracking && sharedTrackingState.trainNo == train.trainNo)
+    } ?: false
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var activeTab by remember { mutableStateOf(BottomTab.SEARCH) }
     var showSettings by remember { mutableStateOf(false) }
@@ -535,7 +540,11 @@ private fun FindYourTrainApp(
                         activeTrain = activeTrain,
                         timetableDb = timetableDb,
                         userDb = userDb,
-                        onSearchTrain = { activeTab = BottomTab.SEARCH }
+                        onSearchTrain = { activeTab = BottomTab.SEARCH },
+                        autoStartSuppressed = trackingManuallyStopped,
+                        onTrackingStartRequested = {
+                            activeTrain?.let { liveTrackViewModel.allowTrackingStart(it.trainNo) }
+                        }
                     )
                     BottomTab.PNRS -> SavedPnrsScreen(
                         userDb = userDb,
