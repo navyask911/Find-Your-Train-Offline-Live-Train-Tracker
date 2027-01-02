@@ -4,7 +4,7 @@ internal fun normalizedPlatformValue(platform: String?): String? =
     platform?.trim()?.takeIf {
         it.isNotEmpty() && it != "—" && it != "–" && it != "-" &&
             !it.equals("n/a", ignoreCase = true) &&
-            it.matches(Regex("[A-Za-z0-9]{1,6}"))
+            it.matches(Regex("[A-Za-z0-9]{1,5}\\\\+?"))
     }
 
 internal data class PlatformPickerPresentation(
