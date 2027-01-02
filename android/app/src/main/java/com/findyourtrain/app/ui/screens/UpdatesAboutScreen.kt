@@ -336,9 +336,6 @@ fun UpdatesAboutScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showComplianceDialog = false; openNtesLink() }) { Text("Open NTES website") }
-            },
-            dismissButton = {
                 TextButton(onClick = { showComplianceDialog = false }) { Text("Done") }
             }
         )

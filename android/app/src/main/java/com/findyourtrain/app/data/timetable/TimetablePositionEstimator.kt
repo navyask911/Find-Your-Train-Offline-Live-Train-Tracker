@@ -36,7 +36,13 @@ object TimetablePositionEstimator {
         zoneId: ZoneId = IST
     ): TimetablePositionEstimate? {
         if (stops.size < 2 || runDays == 0) return null
-        val ordered = stops.sortedBy { it.distanceKm }
+        // The timetable stop sequence is authoritative route order. Distance values
+        // can be stale/non-monotonic and must not reorder station/time events.
+        val ordered = if (stops.all { it.stopSequence > 0 }) {
+            stops.sortedBy { it.stopSequence }
+        } else {
+            stops
+        }
         if (ordered.any { !it.distanceKm.isFinite() }) return null
 
         val now = Instant.ofEpochMilli(nowMs)
