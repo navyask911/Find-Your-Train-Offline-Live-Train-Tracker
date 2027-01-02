@@ -14,7 +14,9 @@ import com.findyourtrain.app.data.timetable.StationEntity
 import com.findyourtrain.app.data.timetable.StationRoutePoint
 import com.findyourtrain.app.data.timetable.StationSearchTerms
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
+import com.findyourtrain.app.data.timetable.TimetableRunState
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
+import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -271,9 +273,15 @@ class FindYourTrainUnitTest {
             TimetableSchedulePoint("BBB", "Station B", 9 * 60, 9 * 60 + 2, 60.0),
             TimetableSchedulePoint("CCC", "Station C", 10 * 60, 10 * 60, 120.0)
         )
+        val journeyStartDate = LocalDate.of(2026, 12, 21)
         val now = LocalDateTime.of(2026, 12, 21, 8, 32)
             .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
-        val estimate = TimetablePositionEstimator.estimate(points, runDays = 127, nowMs = now)
+        val estimate = TimetablePositionEstimator.estimate(
+            points,
+            runDays = 127,
+            journeyStartDate = journeyStartDate,
+            nowMs = now
+        )
         assertTrue(estimate != null)
         assertEquals(29.45, estimate!!.distanceKm, 0.1)
         assertEquals("AAA", estimate.stationCode)
@@ -282,18 +290,31 @@ class FindYourTrainUnitTest {
     }
 
     @Test
-    fun timetableEstimator_returnsNullOutsideScheduledRunOrOnNonRunningDay() {
+    fun timetableEstimatorReportsPreDepartureAndRejectsANonRunningOriginDate() {
         val points = listOf(
             TimetableSchedulePoint("AAA", "Station A", 8 * 60, 8 * 60, 0.0),
             TimetableSchedulePoint("BBB", "Station B", 9 * 60, 9 * 60, 50.0)
         )
+        val journeyStartDate = LocalDate.of(2026, 12, 21)
         val beforeDeparture = LocalDateTime.of(2026, 12, 21, 7, 0)
             .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
-        assertEquals(null, TimetablePositionEstimator.estimate(points, 127, beforeDeparture))
-        // 2026-12-21 is Monday; a Sunday-only service must not be estimated on Monday.
+        val preDepartureEstimate = TimetablePositionEstimator.estimate(
+            points,
+            runDays = 127,
+            journeyStartDate = journeyStartDate,
+            nowMs = beforeDeparture
+        )
+        assertEquals(TimetableRunState.NOT_YET_DEPARTED, preDepartureEstimate?.state)
+        // 2026-12-21 is Monday; a Sunday-only service is not scheduled for this origin date.
         val duringRun = LocalDateTime.of(2026, 12, 21, 8, 30)
             .atZone(TimetablePositionEstimator.IST).toInstant().toEpochMilli()
-        assertEquals(null, TimetablePositionEstimator.estimate(points, 64, duringRun))
+        val nonRunningEstimate = TimetablePositionEstimator.estimate(
+            points,
+            runDays = 64,
+            journeyStartDate = journeyStartDate,
+            nowMs = duringRun
+        )
+        assertEquals(TimetableRunState.NOT_SCHEDULED, nonRunningEstimate?.state)
     }
 
     @Test

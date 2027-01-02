@@ -6,7 +6,9 @@ import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.findyourtrain.app.core.work.PingSyncScheduler
+import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.user.SavedLiveTrainEntity
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +17,8 @@ interface LiveTrackSelectionStorage {
     fun readSelection(): SavedLiveTrainEntity?
     fun persistSelection(train: SavedLiveTrainEntity)
     fun clearSelection()
+    fun readOriginDepartureDate(): LocalDate? = null
+    fun persistOriginDepartureDate(date: LocalDate) = Unit
     fun markTrackingStopped(trainNo: Int)
     fun isTrackingStopped(trainNo: Int): Boolean
     fun clearTrackingStopped(trainNo: Int)
@@ -33,13 +37,29 @@ class LiveTrackViewModel(
     )
     val activeTrain: StateFlow<SavedLiveTrainEntity?> = _activeTrain.asStateFlow()
 
+    private val _originDepartureDate = MutableStateFlow(selectionStorage.readOriginDepartureDate())
+    val originDepartureDate: StateFlow<LocalDate?> = _originDepartureDate.asStateFlow()
+
     @Synchronized
-    fun selectTrain(train: SavedLiveTrainEntity) {
+    fun selectTrain(train: SavedLiveTrainEntity, originDepartureDate: LocalDate? = null) {
         require(train.trainNo > 0) { "A selected train must have a positive train number." }
+        val sameTrain = _activeTrain.value?.trainNo == train.trainNo
+        val selectedDate = originDepartureDate
+            ?: (if (sameTrain) _originDepartureDate.value else null)
+            ?: LocalDate.now(TimetablePositionEstimator.IST)
         val explicit = train.copy(isCompleted = false)
         selectionStorage.clearTrackingStopped(train.trainNo)
         selectionStorage.persistSelection(explicit)
+        selectionStorage.persistOriginDepartureDate(selectedDate)
         _activeTrain.value = explicit
+        _originDepartureDate.value = selectedDate
+    }
+
+    @Synchronized
+    fun updateOriginDepartureDate(date: LocalDate) {
+        if (_activeTrain.value == null) return
+        selectionStorage.persistOriginDepartureDate(date)
+        _originDepartureDate.value = date
     }
 
     @Synchronized
@@ -59,6 +79,7 @@ class LiveTrackViewModel(
     fun clear() {
         selectionStorage.clearSelection()
         _activeTrain.value = null
+        _originDepartureDate.value = null
         sessionController.stopActiveTrackingAndCancelWork()
     }
 
@@ -77,7 +98,7 @@ class LiveTrackViewModel(
     }
 }
 
-/** Stores only the explicit active train pointer; it never reads or uploads user_data.db. */
+/** Stores the explicit active train pointer and its origin departure date in SharedPreferences. */
 class ActiveTrainSelectionPreferences(context: Context) : LiveTrackSelectionStorage {
     private val prefs = context.applicationContext.getSharedPreferences(
         PREFERENCES_NAME,
@@ -109,6 +130,16 @@ class ActiveTrainSelectionPreferences(context: Context) : LiveTrackSelectionStor
     }
 
     @Synchronized
+    override fun readOriginDepartureDate(): LocalDate? =
+        prefs.getString(KEY_ORIGIN_DEPARTURE_DATE, null)
+            ?.let { value -> runCatching { LocalDate.parse(value) }.getOrNull() }
+
+    @Synchronized
+    override fun persistOriginDepartureDate(date: LocalDate) {
+        prefs.edit().putString(KEY_ORIGIN_DEPARTURE_DATE, date.toString()).commit()
+    }
+
+    @Synchronized
     override fun clearSelection() {
         prefs.edit().clear().commit()
     }
@@ -134,6 +165,7 @@ class ActiveTrainSelectionPreferences(context: Context) : LiveTrackSelectionStor
         private const val KEY_ADDED_AT = "added_at"
         private const val KEY_LAST_OPENED_AT = "last_opened_at"
         private const val KEY_IS_COMPLETED = "is_completed"
+        private const val KEY_ORIGIN_DEPARTURE_DATE = "origin_departure_date"
         private const val KEY_MANUALLY_STOPPED_TRAIN_NO = "manually_stopped_train_no"
     }
 }

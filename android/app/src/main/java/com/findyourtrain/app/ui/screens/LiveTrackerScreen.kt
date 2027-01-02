@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.geometry.Offset
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -113,6 +114,7 @@ import com.findyourtrain.app.data.timetable.StopWithStationRow
 import com.findyourtrain.app.data.timetable.StopHaltCalculator
 import com.findyourtrain.app.data.timetable.StopHaltType
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimate
+import com.findyourtrain.app.data.timetable.TimetableRunState
 import com.findyourtrain.app.data.timetable.TimetablePositionEstimator
 import com.findyourtrain.app.data.timetable.TimetableSchedulePoint
 import com.findyourtrain.app.data.timetable.TimetableDatabase
@@ -251,6 +253,8 @@ fun LiveTrackerScreen(
     userDb: UserDataDatabase,
     onSearchTrain: () -> Unit,
     autoStartSuppressed: Boolean,
+    journeyStartDate: LocalDate?,
+    onJourneyStartDateChange: (LocalDate) -> Unit,
     onTrackingStartRequested: () -> Unit
 ) {
     if (activeTrain == null || activeTrain.trainNo <= 0 || activeTrain.isCompleted) {
@@ -278,6 +282,8 @@ fun LiveTrackerScreen(
         timetableDb = timetableDb,
         userDb = userDb,
         autoStartSuppressed = autoStartSuppressed,
+        journeyStartDate = journeyStartDate,
+        onJourneyStartDateChange = onJourneyStartDateChange,
         onTrackingStartRequested = onTrackingStartRequested
     )
 }
@@ -288,6 +294,8 @@ private fun LiveTrackerContent(
     timetableDb: TimetableDatabase,
     userDb: UserDataDatabase,
     autoStartSuppressed: Boolean,
+    journeyStartDate: LocalDate?,
+    onJourneyStartDateChange: (LocalDate) -> Unit,
     onTrackingStartRequested: () -> Unit
 ) {
     val context = LocalContext.current
@@ -515,28 +523,55 @@ private fun LiveTrackerContent(
 
     val displayedCoaches = if (coachReversed) coaches.reversed() else coaches
     val maxKm = stops.lastOrNull()?.distanceKm ?: 0.0
+    val scheduledStops = remember(stops) {
+        stops.map { stop ->
+            TimetableSchedulePoint(
+                stationCode = stop.stationCode,
+                stationName = stop.stationName,
+                arrivalMin = stop.arrivalMin,
+                departureMin = stop.departureMin,
+                distanceKm = stop.distanceKm,
+                stopSequence = stop.stopSeq
+            )
+        }
+    }
+    val localToday = remember(clockNowMs) {
+        Instant.ofEpochMilli(clockNowMs).atZone(TimetablePositionEstimator.IST).toLocalDate()
+    }
+    val journeyStartRunOptions = remember(scheduledStops, trainRunDays, localToday) {
+        TimetablePositionEstimator.journeyStartRunOptions(
+            stops = scheduledStops,
+            runDays = trainRunDays,
+            today = localToday
+        )
+    }
+    val effectiveJourneyStartDate = journeyStartDate
+        ?.takeIf { date -> journeyStartRunOptions.any { it.originDepartureDate == date } }
+        ?: journeyStartRunOptions.firstOrNull()?.originDepartureDate
+        ?: localToday
 
-    LaunchedEffect(trainNo, stops, trainRunDays) {
+    LaunchedEffect(trainNo, effectiveJourneyStartDate, journeyStartDate) {
+        if (journeyStartDate != effectiveJourneyStartDate) {
+            onJourneyStartDateChange(effectiveJourneyStartDate)
+        }
+    }
+
+    LaunchedEffect(trainNo, scheduledStops, trainRunDays, effectiveJourneyStartDate) {
         while (true) {
             val now = System.currentTimeMillis()
             clockNowMs = now
-            val scheduledStops = stops.map { stop ->
-                TimetableSchedulePoint(
-                    stationCode = stop.stationCode,
-                    stationName = stop.stationName,
-                    arrivalMin = stop.arrivalMin,
-                    departureMin = stop.departureMin,
-                    distanceKm = stop.distanceKm,
-                    stopSequence = stop.stopSeq
+            // A timetable row is evaluated against this exact origin departure date.
+            // Other concurrent runs of the same train number are separate instances.
+            timetableEstimate = if (scheduledStops.size >= 2) {
+                TimetablePositionEstimator.estimate(
+                    stops = scheduledStops,
+                    runDays = trainRunDays,
+                    journeyStartDate = effectiveJourneyStartDate,
+                    nowMs = now
                 )
+            } else {
+                null
             }
-            // Re-evaluate on each IST clock tick so the bottom distance-to-next-stop
-            // readout continues counting down during timetable-only operation.
-            timetableEstimate = TimetablePositionEstimator.estimate(
-                stops = scheduledStops,
-                runDays = trainRunDays,
-                nowMs = now
-            )
             delay(1_000L)
         }
     }
@@ -623,14 +658,19 @@ private fun LiveTrackerContent(
             trackingState.locationSource == "DEAD-RECKONING" -> "DEAD-RECKONING"
         else -> "TIMETABLE-NO-RUN"
     }
-    val sourceLabel = when (displayedSource) {
-        "GPS" -> "Live (GPS)"
-        "CELL-ID" -> "Live (Cell Tower)"
-        "COMMUNITY-GPS" -> context.getString(R.string.community_position)
-        "TIMETABLE" -> "Estimated (Timetable)"
-        "TIMETABLE-NO-RUN" -> "Timetable · No active run"
-        "DEAD-RECKONING" -> "Estimated (Dead Reckoning)"
-        else -> displayedSource
+    val sourceLabel = when (timetableEstimate?.state) {
+        TimetableRunState.NOT_SCHEDULED -> "Not scheduled on selected origin date"
+        TimetableRunState.NOT_YET_DEPARTED -> "Not yet departed"
+        TimetableRunState.ARRIVED -> "Arrived at destination"
+        TimetableRunState.IN_PROGRESS, null -> when (displayedSource) {
+            "GPS" -> "Live (GPS)"
+            "CELL-ID" -> "Live (Cell Tower)"
+            "COMMUNITY-GPS" -> context.getString(R.string.community_position)
+            "TIMETABLE" -> "Estimated (Timetable)"
+            "TIMETABLE-NO-RUN" -> "Timetable · No active run"
+            "DEAD-RECKONING" -> "Estimated (Dead Reckoning)"
+            else -> displayedSource
+        }
     }
     val nearestRouteStationCode = when {
         hasFreshDevicePosition -> trackingState.nearestStationCode
@@ -929,6 +969,31 @@ private fun LiveTrackerContent(
                             )
                         }
                     }
+                    Text(
+                        "Journey start date · selected origin run",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (journeyStartRunOptions.isEmpty()) {
+                            Text(
+                                "No active origin departures match this train's days-of-run schedule.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            journeyStartRunOptions.forEach { option ->
+                                FilterChip(
+                                    selected = option.originDepartureDate == effectiveJourneyStartDate,
+                                    onClick = { onJourneyStartDateChange(option.originDepartureDate) },
+                                    label = { Text(option.label, maxLines = 1) }
+                                )
+                            }
+                        }
+                    }
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         shape = RoundedCornerShape(50)
@@ -953,7 +1018,23 @@ private fun LiveTrackerContent(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (hasFreshDevicePosition) "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered" else if (timetableEstimate != null) "Position estimated from the offline DataMeet timetable in IST." else if (displayedSource == "DEAD-RECKONING") "Position extrapolated from the last local fix." else "No active run at the current IST time.",
+                        text = when (timetableEstimate?.state) {
+                            TimetableRunState.NOT_SCHEDULED ->
+                                "This train does not run on $effectiveJourneyStartDate according to its days-of-run schedule."
+                            TimetableRunState.NOT_YET_DEPARTED ->
+                                "Not yet departed from ${stops.firstOrNull()?.stationCode ?: "origin"} · ${timetableEstimate?.minutesRemaining ?: 0} min until origin departure."
+                            TimetableRunState.ARRIVED ->
+                                "Arrived at ${stops.lastOrNull()?.stationCode ?: "destination"} · this run started on $effectiveJourneyStartDate."
+                            TimetableRunState.IN_PROGRESS ->
+                                "Offline position for the run that departed its origin on $effectiveJourneyStartDate (IST)."
+                            null -> if (hasFreshDevicePosition) {
+                                "Direction: ${trackingState.direction.name.lowercase()} · Confidence: ${trackingState.confidenceLabel} · ${trackingState.recentPings.size}/5 cells buffered"
+                            } else if (displayedSource == "DEAD-RECKONING") {
+                                "Position extrapolated from the last local fix."
+                            } else {
+                                "No current schedule position is available."
+                            }
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
