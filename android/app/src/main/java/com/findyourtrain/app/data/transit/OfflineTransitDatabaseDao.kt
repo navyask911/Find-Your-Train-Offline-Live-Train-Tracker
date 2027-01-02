@@ -85,7 +85,7 @@ class OfflineTransitDatabaseDao(
                     assetName.equals(BUS_DATABASE, ignoreCase = true) &&
                     routeTable.equals("bus_routes", ignoreCase = true)
                 ) {
-                    readBusRoutes(database, limit.coerceIn(1, MAX_LIMIT))
+                    readBusRoutes(database, routeTable, limit.coerceIn(1, MAX_LIMIT))
                 } else {
                     readGenericRoutes(database, routeTable, limit.coerceIn(1, MAX_LIMIT))
                 }

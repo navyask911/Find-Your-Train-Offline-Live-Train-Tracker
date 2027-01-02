@@ -58,6 +58,7 @@ import com.findyourtrain.app.data.user.UserDataDatabase
 import com.findyourtrain.app.data.user.TrainObservationStore
 import com.findyourtrain.app.data.user.TrainObservationSource
 import com.findyourtrain.app.data.user.MissingTrainQueueStore
+import java.time.LocalDate
 import com.findyourtrain.app.ui.MainActivity
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -1551,6 +1552,10 @@ class TelephonyTrackerService : Service() {
         )
     }
 
+    private fun selectedJourneyStartDate(): LocalDate =
+        ActiveTrainSelectionPreferences(this).readOriginDepartureDate()
+            ?: LocalDate.now(TimetablePositionEstimator.IST)
+
     private fun startDeadReckoningLoop() {
         deadReckoningJob?.cancel()
         lastPingTimestampMs = System.currentTimeMillis()
@@ -1567,6 +1572,7 @@ class TelephonyTrackerService : Service() {
                 val timetableEstimate = TimetablePositionEstimator.estimate(
                     stops = timetableStops,
                     runDays = trainRunDays,
+                    journeyStartDate = selectedJourneyStartDate(),
                     nowMs = now
                 )
                 if (timetableEstimate != null) {
@@ -1827,6 +1833,7 @@ class TelephonyTrackerService : Service() {
         val delayReferencePosition = TimetablePositionEstimator.estimate(
             stops = timetableStops,
             runDays = trainRunDays,
+            journeyStartDate = selectedJourneyStartDate(),
             nowMs = etaCalculatedAtMs
         )
         val delayReferenceSpeedKmh = (

@@ -45,7 +45,7 @@ class LiveTrackViewModel(
         require(train.trainNo > 0) { "A selected train must have a positive train number." }
         val sameTrain = _activeTrain.value?.trainNo == train.trainNo
         val selectedDate = originDepartureDate
-            ?: if (sameTrain) _originDepartureDate.value else null
+            ?: (if (sameTrain) _originDepartureDate.value else null)
             ?: LocalDate.now(TimetablePositionEstimator.IST)
         val explicit = train.copy(isCompleted = false)
         selectionStorage.clearTrackingStopped(train.trainNo)
